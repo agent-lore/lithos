@@ -164,6 +164,55 @@ class TestFileWatcherEventEmission:
         assert event.agent == WATCHER_AGENT
         assert event.payload["path"] == str(doc.path)
 
+    async def test_stale_delete_event_keeps_replaced_file(self, server: LithosServer) -> None:
+        """A deleted event for a path that exists again is an update, not a delete.
+
+        git replaces a tracked file with unlink + create, so the watcher sees
+        deleted then created. Handling the stale deleted event must not remove
+        the new file from disk nor drop the document.
+        """
+        doc = (
+            await server.knowledge.create(
+                title="Replaced By Git Doc",
+                content="Old content.",
+                agent="test-agent",
+                path="watched",
+            )
+        ).document
+        server.search.index(KnowledgeManager.to_indexable(doc))
+        server.graph.add_document(doc)
+
+        file_path = server.config.storage.knowledge_path / doc.path
+        replaced = file_path.read_text().replace("Old content.", "New content.")
+        file_path.unlink()
+        file_path.write_text(replaced)
+
+        queue = server.event_bus.subscribe(event_types=[NOTE_DELETED])
+        await server.watch_intake.delete_from_disk(file_path)
+
+        assert file_path.exists()
+        assert "New content." in file_path.read_text()
+        assert server.knowledge.get_id_by_path(doc.path) == doc.id
+        assert queue.empty()
+
+    async def test_watcher_delete_never_unlinks(self, server: LithosServer) -> None:
+        """KnowledgeManager.delete(unlink=False) drops the document, keeps the file."""
+        doc = (
+            await server.knowledge.create(
+                title="Keep File Doc",
+                content="Stays on disk.",
+                agent="test-agent",
+                path="watched",
+            )
+        ).document
+        file_path = server.config.storage.knowledge_path / doc.path
+
+        ok, _ = await server.knowledge.delete(doc.id, unlink=False)
+
+        assert ok
+        assert file_path.exists()
+        assert server.knowledge.get_id_by_path(doc.path) is None
+
     async def test_delete_emits_after_knowledge_delete_completes(
         self, server: LithosServer
     ) -> None:

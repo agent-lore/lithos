@@ -190,6 +190,16 @@ class WatchIntake:
         if path.suffix != ".md":
             return
 
+        # A "deleted" event can be stale. Tools that replace a file with
+        # unlink + create (git checkout/pull/rebase, atomic-save editors) emit
+        # deleted then created; handlers are serialised on ``_update_lock``, so
+        # by the time this one runs the path often holds the new version.
+        # Deleting the document here would unlink that new file. The file is
+        # there, so this is an update.
+        if path.exists():
+            await self.upsert_from_disk(path)
+            return
+
         tracer = get_tracer()
         with tracer.start_as_current_span("lithos.watch_intake.delete") as span:
             span.set_attribute("lithos.deleted", True)
@@ -206,7 +216,10 @@ class WatchIntake:
                     if not doc_id:
                         return
 
-                    await self._knowledge.delete(doc_id)
+                    # unlink=False: the watcher reports a deletion, it never
+                    # performs one. Closes the window between the exists() check
+                    # above and this call.
+                    await self._knowledge.delete(doc_id, unlink=False)
                     await asyncio.to_thread(self._search.remove, doc_id)
                     # graph.remove_document() debounces its own flush (#203)
                     self._graph.remove_document(doc_id)

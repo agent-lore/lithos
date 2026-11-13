@@ -902,8 +902,14 @@ class KnowledgeManager:
             return WriteResult(status="updated", document=doc, warnings=warnings)
 
     @traced("lithos.knowledge.delete")
-    async def delete(self, id: str) -> tuple[bool, str]:
+    async def delete(self, id: str, *, unlink: bool = True) -> tuple[bool, str]:
         """Delete a document.
+
+        Args:
+            id: Document id.
+            unlink: Remove the markdown file from disk. The file watcher passes
+                ``False``: it reports a deletion that already happened, so it must
+                never remove a file itself (the path may already hold a new version).
 
         Returns:
             Tuple of (success, relative_path). Path is empty string if not found.
@@ -929,7 +935,7 @@ class KnowledgeManager:
             assert file_path is not None  # has_document guaranteed it above
             _safe_path, full_path = self._resolve_safe_path(file_path)
 
-            if full_path.exists():
+            if unlink and full_path.exists():
                 full_path.unlink()
 
             # Drop the document from every derived index (maps, provenance graph
