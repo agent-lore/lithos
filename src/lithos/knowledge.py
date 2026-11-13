@@ -1139,6 +1139,15 @@ class KnowledgeManager:
         title = doc.title
 
         doc_id = doc.id
+
+        # The file may now carry another identity than the document known at
+        # this path (its frontmatter id was rewritten). That previous document
+        # no longer exists: drop it before the path is re-bound, or it stays
+        # in the index pointing at a file that is someone else's.
+        previous_id = self._index.id_by_relpath(file_path)
+        if previous_id is not None and previous_id != doc_id:
+            self._index.remove_document(previous_id)
+
         is_new = not self._index.has_document(doc_id)
 
         # Update the path and slug maps (the on-disk path/title may have moved).
