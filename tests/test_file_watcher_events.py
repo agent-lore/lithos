@@ -225,6 +225,63 @@ class TestFileWatcherEventEmission:
         delete_spy.assert_awaited_once_with(doc.id, unlink=False)
         assert server.knowledge.get_id_by_path(doc.path) is None
 
+    async def test_note_without_id_stays_one_document(self, server: LithosServer) -> None:
+        """A note with no ``id`` in its frontmatter is one document, however often
+        the watcher re-reads it.
+
+        The id used to be random per parse, so each modify (and each half of a
+        git-style unlink + create) added a document and left the previous id
+        behind in search and in the graph.
+        """
+        rel = Path("no-id-note.md")
+        note = server.config.storage.knowledge_path / rel
+        note.write_text("---\ntitle: No Id Note\n---\nFirst.\n")
+        await server.watch_intake.upsert_from_disk(note)
+        first_id = server.knowledge.get_id_by_path(rel)
+        assert first_id is not None
+        nodes_before = server.graph.node_count()
+
+        note.write_text("---\ntitle: No Id Note\n---\nSecond.\n")
+        await server.watch_intake.upsert_from_disk(note)
+
+        note.unlink()
+        note.write_text("---\ntitle: No Id Note\n---\nThird.\n")
+        await server.watch_intake.delete_from_disk(note)
+        await server.watch_intake.upsert_from_disk(note)
+
+        assert server.knowledge.get_id_by_path(rel) == first_id
+        assert server.graph.has_node(first_id)
+        assert server.graph.node_count() == nodes_before
+
+    async def test_path_taken_by_another_id_drops_previous_document(
+        self, server: LithosServer
+    ) -> None:
+        """When the file at a known path now declares another id, the document
+        that used to live there is dropped from the index and the graph."""
+        doc = (
+            await server.knowledge.create(
+                title="Identity Swap Doc",
+                content="Same path, new identity.",
+                agent="test-agent",
+                path="watched",
+            )
+        ).document
+        server.search.index(KnowledgeManager.to_indexable(doc))
+        server.graph.add_document(doc)
+
+        file_path = server.config.storage.knowledge_path / doc.path
+        new_id = "11111111-2222-4333-8444-555555555555"
+        text = file_path.read_text()
+        assert doc.id in text
+        file_path.write_text(text.replace(doc.id, new_id))
+
+        await server.watch_intake.upsert_from_disk(file_path)
+
+        assert server.knowledge.get_id_by_path(doc.path) == new_id
+        assert not server.knowledge.has_document(doc.id)
+        assert not server.graph.has_node(doc.id)
+        assert server.graph.has_node(new_id)
+
     async def test_delete_emits_after_knowledge_delete_completes(
         self, server: LithosServer
     ) -> None:

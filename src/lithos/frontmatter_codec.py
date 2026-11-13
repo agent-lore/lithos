@@ -756,6 +756,15 @@ def apply_lcma_defaults(metadata: KnowledgeMetadata, relative_path: Path) -> Non
 # ---------------------------------------------------------------------------
 
 
+def path_derived_id(relative_path: Path) -> str:
+    """Stable id for a note whose frontmatter carries no ``id``.
+
+    Derived from the note's path relative to the knowledge root, so the same
+    file is the same document on every read, in every process.
+    """
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, f"lithos-note:{Path(relative_path).as_posix()}"))
+
+
 def decode(text: str, relative_path: Path) -> KnowledgeDocument:
     """Parse note *text* into a :class:`KnowledgeDocument`.
 
@@ -775,6 +784,12 @@ def decode(text: str, relative_path: Path) -> KnowledgeDocument:
     post = frontmatter.loads(text)
     logger.debug("Frontmatter parsed: path=%s title=%r", relative_path, post.metadata.get("title"))
     metadata = KnowledgeMetadata.from_dict(post.metadata)
+    if not post.metadata.get("id"):
+        # No id in the frontmatter: from_dict() minted a random one. A random
+        # id turns every re-read of the same note (watcher event, restart,
+        # another process) into a new document and strands the previous id
+        # in search and in the graph. Derive it from the path instead.
+        metadata.id = path_derived_id(relative_path)
 
     # LCMA read-time defaults (namespace derived from the relative path)
     apply_lcma_defaults(metadata, relative_path)
