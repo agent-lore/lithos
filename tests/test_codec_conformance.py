@@ -258,6 +258,32 @@ class TestConfidenceContract:
 # ---------------------------------------------------------------------------
 
 
+class TestListFieldHealing:
+    """Reads heal a list field that a writer stored as a scalar."""
+
+    def test_empty_scalar_list_fields_decode_to_empty_lists(self):
+        text = '---\nid: x\ntitle: T\ntags: ""\ncontributors: ""\nentities: ""\naliases:\n---\nBody.'
+        meta = decode(text, Path("a.md")).metadata
+        assert meta.tags == []
+        assert meta.contributors == []
+        assert meta.entities == []
+        assert meta.aliases == []
+
+    def test_comma_separated_tags_decode_to_items(self):
+        text = "---\nid: x\ntitle: T\ntags: java, techlead , ai\n---\nBody."
+        assert decode(text, Path("a.md")).metadata.tags == ["java", "techlead", "ai"]
+
+    def test_scalar_contributor_decodes_to_one_item(self):
+        text = "---\nid: x\ntitle: T\ncontributors: some-agent\n---\nBody."
+        assert decode(text, Path("a.md")).metadata.contributors == ["some-agent"]
+
+    def test_list_fields_pass_through_unchanged(self):
+        text = "---\nid: x\ntitle: T\ntags: [a, b]\ncontributors: [c]\n---\nBody."
+        meta = decode(text, Path("a.md")).metadata
+        assert meta.tags == ["a", "b"]
+        assert meta.contributors == ["c"]
+
+
 class TestPurity:
     def test_decode_takes_text_not_a_path(self):
         """decode's first argument is bytes-already-read; a nonexistent path in

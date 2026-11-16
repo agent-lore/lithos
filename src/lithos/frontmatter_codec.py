@@ -118,6 +118,25 @@ def _parse_version(value: object) -> int:
     return parsed
 
 
+def _parse_str_list(value: object, *, split_commas: bool = False) -> list:
+    """Read a frontmatter list field that some writers store as a scalar.
+
+    ``contributors: ""`` and ``tags: a, b`` both load as ``str``. Left as a
+    string the field crashes callers that append to it (``update`` adding a
+    contributor) and iterates per character where items are expected. An
+    empty or null value is an empty list; a non-empty string is one item,
+    or its comma-separated items when ``split_commas`` is set.
+    """
+    if value is None:
+        return []
+    if isinstance(value, str):
+        parts = value.split(",") if split_commas else [value]
+        return [part.strip() for part in parts if part.strip()]
+    if isinstance(value, (tuple, set)):
+        return list(value)
+    return value  # type: ignore[return-value]
+
+
 def _parse_confidence(value: object) -> float:
     """Parse a confidence value from frontmatter, falling back to 1.0 on bad input (#312).
 
@@ -688,10 +707,10 @@ class KnowledgeMetadata:
             author=data.get("author", "unknown"),
             created_at=created_at,
             updated_at=updated_at,
-            tags=data.get("tags", []),
-            aliases=data.get("aliases", []),
+            tags=_parse_str_list(data.get("tags"), split_commas=True),
+            aliases=_parse_str_list(data.get("aliases")),
             confidence=_parse_confidence(data.get("confidence", 1.0)),
-            contributors=data.get("contributors", []),
+            contributors=_parse_str_list(data.get("contributors")),
             source=data.get("source"),
             source_url=data.get("source_url"),
             supersedes=data.get("supersedes"),
@@ -705,7 +724,7 @@ class KnowledgeMetadata:
             note_type=data.get("note_type"),
             status=data.get("status"),
             summaries=summaries,
-            entities=data.get("entities", []),
+            entities=_parse_str_list(data.get("entities")),
             entities_extractor=entities_extractor,
         )
 
