@@ -37,6 +37,7 @@ from lithos.frontmatter_codec import (
     normalize_derived_from_ids_lenient,
     normalize_url,
     parse_wiki_links,
+    path_derived_id,
     slugify,
     truncate_content,
     validate_confidence,
@@ -310,17 +311,21 @@ class KnowledgeManager:
             for rel_path, md_file in candidates:
                 try:
                     post = frontmatter.load(str(md_file))
-                    doc_id: str | None = post.metadata.get("id")  # type: ignore[assignment]
-                    if doc_id:
-                        title = post.metadata.get("title", "")
-                        scanned.append(
-                            ScannedNote(
-                                doc_id=doc_id,
-                                title=title if isinstance(title, str) else "",
-                                frontmatter=dict(post.metadata),
-                                rel_path=rel_path,
-                            )
+                    # A note with no ``id`` is still a document. The watcher
+                    # indexes it under its path-derived id; the scan uses the
+                    # same id, or a restart would drop every such note until
+                    # something touched it again.
+                    declared_id = post.metadata.get("id")
+                    doc_id = declared_id if declared_id else path_derived_id(rel_path)
+                    title = post.metadata.get("title", "")
+                    scanned.append(
+                        ScannedNote(
+                            doc_id=doc_id,
+                            title=title if isinstance(title, str) else "",
+                            frontmatter=dict(post.metadata),
+                            rel_path=rel_path,
                         )
+                    )
                 except Exception as e:
                     logger.warning("Skipping invalid file %s: %s", md_file, e)
         self._index.rebuild(scanned)

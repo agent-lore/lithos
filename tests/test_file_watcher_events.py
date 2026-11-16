@@ -253,6 +253,23 @@ class TestFileWatcherEventEmission:
         assert server.graph.has_node(first_id)
         assert server.graph.node_count() == nodes_before
 
+    async def test_note_without_id_is_in_the_startup_scan(self, server: LithosServer) -> None:
+        """The startup scan and the watcher agree on a note with no ``id``.
+
+        The scan used to skip it, so the note was indexed only once something
+        touched it, and a rescan dropped it again.
+        """
+        rel = Path("scan-no-id-note.md")
+        note = server.config.storage.knowledge_path / rel
+        note.write_text("---\ntitle: Scan No Id\n---\nBody.\n")
+        await server.watch_intake.upsert_from_disk(note)
+        watched_id = server.knowledge.get_id_by_path(rel)
+        assert watched_id is not None
+
+        server.knowledge.rescan()
+
+        assert server.knowledge.get_id_by_path(rel) == watched_id
+
     async def test_path_taken_by_another_id_drops_previous_document(
         self, server: LithosServer
     ) -> None:
