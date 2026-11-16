@@ -156,11 +156,16 @@ class WatchIntake:
                     previous_id = self._knowledge.get_id_by_path(relative_path)
                     is_new = not previous_id
                     doc = await self._knowledge.sync_from_disk(relative_path)
-                    if previous_id and previous_id != doc.id:
+                    if (
+                        previous_id
+                        and previous_id != doc.id
+                        and not self._knowledge.has_document(previous_id)
+                    ):
                         # Same path, different identity. sync_from_disk dropped
                         # the previous document from the corpus index; drop it
                         # from the views too, or it lingers as a ghost search
-                        # hit and a ghost graph node.
+                        # hit and a ghost graph node. (It keeps the document
+                        # when it lives at another path: a duplicated id.)
                         await asyncio.to_thread(self._search.remove, previous_id)
                         self._graph.remove_document(previous_id)
                     indexable = KnowledgeManager.to_indexable(doc)
