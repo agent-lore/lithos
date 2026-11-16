@@ -299,6 +299,41 @@ class TestFileWatcherEventEmission:
         assert not server.graph.has_node(doc.id)
         assert server.graph.has_node(new_id)
 
+    async def test_duplicate_id_copy_getting_its_own_id_keeps_the_document(
+        self, server: LithosServer
+    ) -> None:
+        """Two files declare the same id; one of them is the document. When the
+        other file gets an id of its own, the document stays."""
+        doc = (
+            await server.knowledge.create(
+                title="Id Owner",
+                content="The document.",
+                agent="test-agent",
+                path="watched",
+            )
+        ).document
+        server.search.index(KnowledgeManager.to_indexable(doc))
+        server.graph.add_document(doc)
+
+        owner_path = server.config.storage.knowledge_path / doc.path
+        # "0-" sorts before the slug, so the scan sees the copy first and the
+        # original keeps the id (last one scanned wins).
+        copy_path = owner_path.with_name("0-" + owner_path.name)
+        copy_path.write_text(owner_path.read_text())
+        server.knowledge.rescan()
+        copy_rel = copy_path.relative_to(server.config.storage.knowledge_path)
+        assert server.knowledge.get_id_by_path(doc.path) == doc.id
+        assert server.knowledge.get_id_by_path(copy_rel) == doc.id
+
+        new_id = "22222222-3333-4444-8555-666666666666"
+        copy_path.write_text(copy_path.read_text().replace(doc.id, new_id))
+        await server.watch_intake.upsert_from_disk(copy_path)
+
+        assert server.knowledge.get_id_by_path(copy_rel) == new_id
+        assert server.knowledge.has_document(doc.id)
+        assert server.knowledge.get_id_by_path(doc.path) == doc.id
+        assert server.graph.has_node(doc.id)
+
     async def test_delete_emits_after_knowledge_delete_completes(
         self, server: LithosServer
     ) -> None:

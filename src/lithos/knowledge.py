@@ -1149,8 +1149,16 @@ class KnowledgeManager:
         # this path (its frontmatter id was rewritten). That previous document
         # no longer exists: drop it before the path is re-bound, or it stays
         # in the index pointing at a file that is someone else's.
+        #
+        # Only when that document really lives here. Two files can declare the
+        # same id: the scan maps both paths to it, but one file is the
+        # document. The other file getting its own id must not drop it.
         previous_id = self._index.id_by_relpath(file_path)
-        if previous_id is not None and previous_id != doc_id:
+        if (
+            previous_id is not None
+            and previous_id != doc_id
+            and self._index.relpath_of(previous_id) == file_path
+        ):
             self._index.remove_document(previous_id)
 
         is_new = not self._index.has_document(doc_id)
