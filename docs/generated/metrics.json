@@ -150,7 +150,7 @@
         "qualname": "lithos.search.TantivyIndex.search"
       }
     ],
-    "total_functions": 1018
+    "total_functions": 1011
   },
   "components": {
     "Codec": {
@@ -3400,15 +3400,6 @@
         "src/lithos/edge_store.py"
       ]
     },
-    "lithos.edge_store.EdgeStore.retract_inferred": {
-      "complexity": 4,
-      "length": 32,
-      "module": "lithos.edge_store",
-      "path": "src/lithos/edge_store.py",
-      "paths": [
-        "src/lithos/edge_store.py"
-      ]
-    },
     "lithos.edge_store.EdgeStore.update_conflict_resolution": {
       "complexity": 1,
       "length": 19,
@@ -4408,15 +4399,6 @@
         "src/lithos/intake.py"
       ]
     },
-    "lithos.intake.CorpusIntake.retract_inferred_edges": {
-      "complexity": 1,
-      "length": 28,
-      "module": "lithos.intake",
-      "path": "src/lithos/intake.py",
-      "paths": [
-        "src/lithos/intake.py"
-      ]
-    },
     "lithos.intake.CorpusIntake.write": {
       "complexity": 21,
       "length": 183,
@@ -4985,8 +4967,8 @@
       ]
     },
     "lithos.lcma.edge_inference.EdgeInferenceEngine._maybe_infer": {
-      "complexity": 20,
-      "length": 145,
+      "complexity": 23,
+      "length": 161,
       "module": "lithos.lcma.edge_inference",
       "path": "src/lithos/lcma/edge_inference.py",
       "paths": [
@@ -4996,15 +4978,6 @@
     "lithos.lcma.edge_inference.EdgeInferenceEngine._namespace_of": {
       "complexity": 2,
       "length": 3,
-      "module": "lithos.lcma.edge_inference",
-      "path": "src/lithos/lcma/edge_inference.py",
-      "paths": [
-        "src/lithos/lcma/edge_inference.py"
-      ]
-    },
-    "lithos.lcma.edge_inference.EdgeInferenceEngine._reconcile_pairs": {
-      "complexity": 7,
-      "length": 43,
       "module": "lithos.lcma.edge_inference",
       "path": "src/lithos/lcma/edge_inference.py",
       "paths": [
@@ -5023,15 +4996,6 @@
     "lithos.lcma.edge_inference.EdgeInferenceEngine._with_note": {
       "complexity": 2,
       "length": 7,
-      "module": "lithos.lcma.edge_inference",
-      "path": "src/lithos/lcma/edge_inference.py",
-      "paths": [
-        "src/lithos/lcma/edge_inference.py"
-      ]
-    },
-    "lithos.lcma.edge_inference.EdgeInferenceEngine._write_edge": {
-      "complexity": 4,
-      "length": 38,
       "module": "lithos.lcma.edge_inference",
       "path": "src/lithos/lcma/edge_inference.py",
       "paths": [
@@ -5112,7 +5076,7 @@
     },
     "lithos.lcma.edge_inference.parse_adjudications": {
       "complexity": 18,
-      "length": 79,
+      "length": 77,
       "module": "lithos.lcma.edge_inference",
       "path": "src/lithos/lcma/edge_inference.py",
       "paths": [
@@ -6730,15 +6694,6 @@
         "src/lithos/lcma/note_view.py"
       ]
     },
-    "lithos.lcma.note_view.view_sha": {
-      "complexity": 1,
-      "length": 12,
-      "module": "lithos.lcma.note_view",
-      "path": "src/lithos/lcma/note_view.py",
-      "paths": [
-        "src/lithos/lcma/note_view.py"
-      ]
-    },
     "lithos.lcma.retrieve._days_since": {
       "complexity": 5,
       "length": 17,
@@ -7081,15 +7036,6 @@
         "src/lithos/lcma/stats.py"
       ]
     },
-    "lithos.lcma.stats.StatsStore._migrate_add_edge_inference_view_sha": {
-      "complexity": 3,
-      "length": 11,
-      "module": "lithos.lcma.stats",
-      "path": "src/lithos/lcma/stats.py",
-      "paths": [
-        "src/lithos/lcma/stats.py"
-      ]
-    },
     "lithos.lcma.stats.StatsStore._migrate_add_enrich_queue_attempts": {
       "complexity": 3,
       "length": 9,
@@ -7110,7 +7056,7 @@
     },
     "lithos.lcma.stats.StatsStore._run_migrations": {
       "complexity": 1,
-      "length": 6,
+      "length": 5,
       "module": "lithos.lcma.stats",
       "path": "src/lithos/lcma/stats.py",
       "paths": [
@@ -7396,15 +7342,6 @@
         "src/lithos/lcma/stats.py"
       ]
     },
-    "lithos.lcma.stats.StatsStore.latest_inferred_view": {
-      "complexity": 2,
-      "length": 20,
-      "module": "lithos.lcma.stats",
-      "path": "src/lithos/lcma/stats.py",
-      "paths": [
-        "src/lithos/lcma/stats.py"
-      ]
-    },
     "lithos.lcma.stats.StatsStore.list_all_node_ids": {
       "complexity": 2,
       "length": 6,
@@ -7434,7 +7371,7 @@
     },
     "lithos.lcma.stats.StatsStore.purge_edge_inference_log": {
       "complexity": 2,
-      "length": 21,
+      "length": 25,
       "module": "lithos.lcma.stats",
       "path": "src/lithos/lcma/stats.py",
       "paths": [
@@ -7470,7 +7407,7 @@
     },
     "lithos.lcma.stats.StatsStore.record_edge_inference": {
       "complexity": 1,
-      "length": 22,
+      "length": 17,
       "module": "lithos.lcma.stats",
       "path": "src/lithos/lcma/stats.py",
       "paths": [
@@ -8757,7 +8694,7 @@
     },
     "lithos.telemetry._LithosMetrics.lcma_edge_inference_skips": {
       "complexity": 2,
-      "length": 9,
+      "length": 8,
       "module": "lithos.telemetry",
       "path": "src/lithos/telemetry.py",
       "paths": [
@@ -10847,7 +10784,7 @@
         "tests/test_quality.py"
       ]
     },
-    "source_hash": "f4576abfc213ca02cb8599e1920912d32839b89227c7b75dcb4999dbd7096d40",
+    "source_hash": "6417955dba43ba89a5d62a98fe007a33e9b3b041ec92c4b697da3def9a7883be",
     "tools": {
       "grimp": "3.14",
       "networkx": "3.6.1"
@@ -10936,11 +10873,11 @@
     },
     "lithos.edge_store": {
       "component": "Graph",
-      "functions": 12,
-      "lines": 463,
+      "functions": 11,
+      "lines": 430,
       "max_complexity": 7,
       "path": "src/lithos/edge_store.py",
-      "sloc": 425
+      "sloc": 394
     },
     "lithos.envelopes": {
       "component": "Errors",
@@ -10992,11 +10929,11 @@
     },
     "lithos.intake": {
       "component": "Intake",
-      "functions": 9,
-      "lines": 715,
+      "functions": 8,
+      "lines": 686,
       "max_complexity": 21,
       "path": "src/lithos/intake.py",
-      "sloc": 609
+      "sloc": 582
     },
     "lithos.knowledge": {
       "component": "Knowledge",
@@ -11024,11 +10961,11 @@
     },
     "lithos.lcma.edge_inference": {
       "component": "LCMA",
-      "functions": 22,
-      "lines": 793,
-      "max_complexity": 20,
+      "functions": 20,
+      "lines": 707,
+      "max_complexity": 23,
       "path": "src/lithos/lcma/edge_inference.py",
-      "sloc": 673
+      "sloc": 598
     },
     "lithos.lcma.edge_reinforce": {
       "component": "LCMA",
@@ -11113,7 +11050,7 @@
     "lithos.lcma.eval.retrieval.cases": {
       "component": "LCMA",
       "functions": 21,
-      "lines": 322,
+      "lines": 325,
       "max_complexity": 9,
       "path": "src/lithos/lcma/eval/retrieval/cases.py",
       "sloc": 270
@@ -11176,11 +11113,11 @@
     },
     "lithos.lcma.note_view": {
       "component": "LCMA",
-      "functions": 17,
-      "lines": 273,
+      "functions": 16,
+      "lines": 258,
       "max_complexity": 15,
       "path": "src/lithos/lcma/note_view.py",
-      "sloc": 211
+      "sloc": 199
     },
     "lithos.lcma.retrieve": {
       "component": "LCMA",
@@ -11208,11 +11145,11 @@
     },
     "lithos.lcma.stats": {
       "component": "LCMA",
-      "functions": 60,
-      "lines": 1424,
+      "functions": 58,
+      "lines": 1386,
       "max_complexity": 11,
       "path": "src/lithos/lcma/stats.py",
-      "sloc": 1222
+      "sloc": 1189
     },
     "lithos.lcma.utils": {
       "component": "LCMA",
@@ -11273,10 +11210,10 @@
     "lithos.telemetry": {
       "component": "Telemetry",
       "functions": 79,
-      "lines": 1312,
+      "lines": 1311,
       "max_complexity": 19,
       "path": "src/lithos/telemetry.py",
-      "sloc": 1022
+      "sloc": 1021
     },
     "lithos.tools": {
       "component": "Entrypoints",
@@ -11540,13 +11477,13 @@
       },
       "Graph": {
         "classes": 8,
-        "functions": 48,
+        "functions": 47,
         "largest_module": "lithos.graph",
         "largest_module_lines": 877,
-        "lines": 1340,
+        "lines": 1307,
         "modules": 2,
         "public_symbols": 8,
-        "sloc": 1117
+        "sloc": 1086
       },
       "IdResolution": {
         "classes": 2,
@@ -11560,13 +11497,13 @@
       },
       "Intake": {
         "classes": 8,
-        "functions": 9,
+        "functions": 8,
         "largest_module": "lithos.intake",
-        "largest_module_lines": 715,
-        "lines": 715,
+        "largest_module_lines": 686,
+        "lines": 686,
         "modules": 1,
         "public_symbols": 8,
-        "sloc": 609
+        "sloc": 582
       },
       "Knowledge": {
         "classes": 9,
@@ -11579,14 +11516,14 @@
         "sloc": 1752
       },
       "LCMA": {
-        "classes": 32,
-        "functions": 312,
+        "classes": 31,
+        "functions": 307,
         "largest_module": "lithos.lcma.stats",
-        "largest_module_lines": 1424,
-        "lines": 8763,
+        "largest_module_lines": 1386,
+        "lines": 8627,
         "modules": 27,
-        "public_symbols": 127,
-        "sloc": 7207
+        "public_symbols": 125,
+        "sloc": 7087
       },
       "Logging": {
         "classes": 1,
@@ -11632,11 +11569,11 @@
         "classes": 9,
         "functions": 79,
         "largest_module": "lithos.telemetry",
-        "largest_module_lines": 1312,
-        "lines": 1312,
+        "largest_module_lines": 1311,
+        "lines": 1311,
         "modules": 1,
         "public_symbols": 13,
-        "sloc": 1022
+        "sloc": 1021
       }
     },
     "max_module": "lithos.coordination",
@@ -11655,13 +11592,13 @@
       "lithos.telemetry",
       "lithos.tools.tasks"
     ],
-    "total_lines": 30924,
+    "total_lines": 30725,
     "total_modules": 62,
-    "total_sloc": 25182
+    "total_sloc": 25003
   },
   "tests": {
     "ratio": 1.71,
-    "src_lines": 30924,
-    "test_lines": 52968
+    "src_lines": 30725,
+    "test_lines": 52510
   }
 }
