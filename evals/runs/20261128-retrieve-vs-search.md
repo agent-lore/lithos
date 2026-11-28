@@ -135,9 +135,11 @@ similarity floors as well as semantic search does, at 30× the latency.
    Best ranking on every general slice, 177 ms median.
 2. **Supply-only-if-relevant callers: `lithos_search` with
    `semantic_only` and a 0.35 similarity floor.** Robot recall and priming.
-   7 ms median, clean floor on the robot slice. Robot-companion should move
-   its recall path to this (it currently calls retrieve); see task 179e87d9
-   for the query-quality follow-ups that the robot slice surfaced.
+   7 ms median, clean floor on the robot slice. Robot-companion already
+   runs this (V53: semantic search, cue threshold 0.35, deliberate 0.25,
+   path-scoped), so this run confirms its setting on a labelled set rather
+   than asking it to change; see task 179e87d9 for the query-quality
+   follow-ups that the robot slice surfaced.
 3. **`lithos_retrieve` is not the default.** It stays for association-style
    exploration ("what is connected to this") and as the subject of K0.1.
    Re-run this eval, same set and labels, when K0.1 lands; the comparison
