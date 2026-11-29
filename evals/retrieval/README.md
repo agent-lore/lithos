@@ -101,5 +101,5 @@ relevant-versus-rest), which set the labelling standard above and replaced
 of the proposed `not` pairs (146 of 1929). Dave's 100 labels carry
 labeller `dave`, the rest `claude-code-dns`. The decision run is
 `evals/runs/20261128-retrieve-vs-search.md`: hybrid search is the default,
-semantic search with a 0.35 floor for supply-only-if-relevant callers,
-retrieve re-measured after K0.1.
+semantic search with a 0.35 floor confirmed for robot recall (the floor
+did not hold on the general slices), retrieve re-measured after K0.1.

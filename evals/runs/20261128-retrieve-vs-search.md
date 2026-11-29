@@ -7,10 +7,14 @@ search. This is the first measurement. The run document is
 the set and the labelling standard.
 
 **Decision: switch the default to `lithos_search`.** Hybrid search is the
-default for general knowledge queries. Semantic search with a 0.35 floor is
-the default for callers that supply a note only when it fits (robot recall,
-priming). `lithos_retrieve` stays available for association-style
-exploration and is re-measured after K0.1 (c837b021) lands.
+default for general knowledge queries. For robot recall, semantic search
+with a 0.35 similarity floor is confirmed: it is the only setting measured
+here that supplies nothing when nothing fits. That floor is a robot-slice
+result; on the general slices it rejected none of the queries with no
+relevant note, so no floor is recommended for general priming until one
+is validated on that query population. `lithos_retrieve` stays available
+for association-style exploration and is re-measured after K0.1
+(c837b021) lands.
 
 ## What was scored
 
@@ -41,9 +45,13 @@ exploration and is re-measured after K0.1 (c837b021) lands.
 | semantic (`lithos_search`, `semantic_only`) | 0.602 | 0.310 | 0.226 | 0.714 | **7** | **24** |
 | retrieve (`lithos_retrieve`) | 0.450 | 0.200 | 0.153 | 0.644 | 216 | 289 |
 
-Means are over the 82 queries with at least one relevant note in the pool;
-the 33 queries with none (16 robot filler turns, 17 general) are counted
-only in the floor sweep.
+Populations differ by metric. nDCG@10 is a mean over the 96 queries whose
+pool holds a note with positive gain (82 with a `relevant` note, 14 with
+only `related` notes). MRR is over the 82 with a `relevant` note. P@3, P@5
+and latency are over all 115 queries, so a query with nothing relevant in
+its pool contributes 0 precision. The 33 queries with no relevant note in
+the pool (20 robot, 13 general) also form the negative bucket of the floor
+sweep.
 
 Paired per query, hybrid beats retrieve on nDCG@10 on 86 of 96 queries,
 loses on 8, ties on 2. The mean difference is +0.31 nDCG, bootstrap 95%
@@ -114,32 +122,45 @@ All 115 queries, floor 0.35:
 | retrieve composite score | 0.341 | 0.394 |
 | retrieve's vector-scout similarity | 0.415 | 0.182 |
 
-Robot slice only (24 answerable, 16 filler), floor 0.35:
+The aggregate hides two opposite results. Split by slice:
 
-| signal | hit | false supply |
-|---|---:|---:|
-| semantic similarity | 17/20 | **0/20** |
-| retrieve composite score | 10/20 | 7/20 |
-| retrieve's vector-scout similarity | 17/20 | 0/20 |
+| signal | robot hit | robot false supply | general hit | general false supply |
+|---|---:|---:|---:|---:|
+| semantic similarity | 17/20 | **0/20** | 31/62 | **13/13** |
+| retrieve composite score | 10/20 | 7/20 | 18/62 | 6/13 |
+| retrieve's vector-scout similarity | 17/20 | 0/20 | 17/62 | 6/13 |
 
-(20 answerable turns have their relevant note in the pool; 4 do not.) On
-the robot slice semantic similarity at 0.35 supplies a relevant memory on
-17 of 20 answerable turns and nothing on every filler turn. Retrieve's
-composite score cannot be floored: at 0.35 it supplies something on 7 of 20
-filler turns while hitting half as often. Retrieve's internal vector
+Robot slice (40 turns: 24 answerable, 16 filler). The positive bucket is
+the 20 answerable turns whose relevant memory is in the pool; the negative
+bucket is the 16 filler turns plus the 4 answerable turns whose answer is
+not in the pool. Semantic similarity at 0.35 supplies a relevant memory on
+17 of the 20 and nothing on any of the 20 negatives. Retrieve's composite
+score cannot be floored: at 0.35 it supplies something on 7 of the 20
+negatives while hitting half as often. Retrieve's internal vector
 similarity floors as well as semantic search does, at 30× the latency.
+
+General slices (75 queries: 62 with a relevant note, 13 without). The same
+0.35 floor on semantic similarity rejects none of the 13 negatives and
+passes a relevant top result on half of the positives. Knowledge-base
+notes are long documents that score around 0.4 against most queries, so a
+similarity floor does not separate "nothing fits" from "something fits"
+there the way it does over one-sentence robot memories. A floor for
+general priming would need its own calibration on that population, and
+nothing here says 0.35 is it.
 
 ## Decision and what changes
 
 1. **General knowledge queries: `lithos_search` (hybrid) is the default.**
    Best ranking on every general slice, 177 ms median.
-2. **Supply-only-if-relevant callers: `lithos_search` with
-   `semantic_only` and a 0.35 similarity floor.** Robot recall and priming.
-   7 ms median, clean floor on the robot slice. Robot-companion already
-   runs this (V53: semantic search, cue threshold 0.35, deliberate 0.25,
-   path-scoped), so this run confirms its setting on a labelled set rather
-   than asking it to change; see task 179e87d9 for the query-quality
-   follow-ups that the robot slice surfaced.
+2. **Robot recall: `lithos_search` with `semantic_only` and a 0.35
+   similarity floor.** 7 ms median, clean floor on the robot slice.
+   Robot-companion already runs this (V53: semantic search, cue threshold
+   0.35, deliberate 0.25, path-scoped), so this run confirms its setting
+   on a labelled set rather than asking it to change; see task 179e87d9
+   for the query-quality follow-ups that the robot slice surfaced. The
+   floor is **not** recommended for general priming: on the general
+   slices it passed every negative. A supply-only-if-relevant caller over
+   the knowledge base needs a floor calibrated on its own queries first.
 3. **`lithos_retrieve` is not the default.** It stays for association-style
    exploration ("what is connected to this") and as the subject of K0.1.
    Re-run this eval, same set and labels, when K0.1 lands; the comparison
@@ -179,7 +200,9 @@ The Morrow pilot (b7db6ba6) was waiting on this answer and is unblocked.
   the cheap way to check drift.
 - **Not measured:** result quality below rank 10, scope-filtered queries
   (every pooled query ran unscoped except as the caller did), Lithos
-  versions other than 0.6.0, and the effect of K0.1.
+  versions other than 0.6.0, the effect of K0.1, and any floor value for
+  general-slice priming (only 13 general negatives, and 0.35 rejected
+  none of them).
 
 Cost: no LLM calls; the pool took about four minutes per method on the
 copies, the label passes about two hours of Claude time and about two
