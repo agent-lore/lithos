@@ -8,8 +8,10 @@ the set and the labelling standard.
 
 **Decision: switch the default to `lithos_search`.** Hybrid search is the
 default for general knowledge queries. For robot recall, semantic search
-with a 0.35 similarity floor is confirmed: it is the only setting measured
-here that supplies nothing when nothing fits. That floor is a robot-slice
+with a 0.35 similarity floor is confirmed: it supplies nothing when
+nothing fits, and it does so at 19 ms median on that slice against 207 ms
+for retrieve, whose vector-scout similarity floors equally well but
+inside a slower pipeline. That floor is a robot-slice
 result; on the general slices it rejected none of the queries with no
 relevant note, so no floor is recommended for general priming until one
 is validated on that query population. `lithos_retrieve` stays available
@@ -137,7 +139,9 @@ not in the pool. Semantic similarity at 0.35 supplies a relevant memory on
 17 of the 20 and nothing on any of the 20 negatives. Retrieve's composite
 score cannot be floored: at 0.35 it supplies something on 7 of the 20
 negatives while hitting half as often. Retrieve's internal vector
-similarity floors as well as semantic search does, at 30× the latency.
+similarity ties semantic search on this slice (17/20 hit, 0/20 false
+supply), but reaching it costs the whole retrieve pipeline: 207 ms median
+on the robot slice against 19 ms for semantic search, about 11×.
 
 General slices (75 queries: 62 with a relevant note, 13 without). The same
 0.35 floor on semantic similarity rejects none of the 13 negatives and
@@ -153,7 +157,9 @@ nothing here says 0.35 is it.
 1. **General knowledge queries: `lithos_search` (hybrid) is the default.**
    Best ranking on every general slice, 177 ms median.
 2. **Robot recall: `lithos_search` with `semantic_only` and a 0.35
-   similarity floor.** 7 ms median, clean floor on the robot slice.
+   similarity floor.** 19 ms median on the robot slice (207 ms for
+   retrieve), clean floor; retrieve's vector-scout similarity ties on the
+   floor but not on latency.
    Robot-companion already runs this (V53: semantic search, cue threshold
    0.35, deliberate 0.25, path-scoped), so this run confirms its setting
    on a labelled set rather than asking it to change; see task 179e87d9
