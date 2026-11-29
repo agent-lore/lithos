@@ -57,7 +57,6 @@ Retiring leftovers: `lithos_agent_archive(id="test-agent", agent="<your-id>")` h
 **2. Search before you work**
 ```
 lithos_search(query="<topic>")
-lithos_retrieve(query="<topic>")
 ```
 Do not re-research or re-solve something another agent already documented. If you find relevant prior work, read it with `lithos_read(id=...)`.
 
@@ -72,7 +71,7 @@ Check before starting a task — someone may already be working on it. Look up a
 
 ### Research and Write
 1. `lithos_cache_lookup(source_url="https://...")` — is this exact source already stored? No URL? Use `lithos_cache_lookup(query="<topic>")`: a hit there has `match="semantic"` — a similar note, not necessarily the same source, so read it before deciding not to write
-2. `lithos_search(query="<topic>")` or `lithos_retrieve(query="<topic>")` — find related docs
+2. `lithos_search(query="<topic>")` — find related docs
 3. Do your research
 4. `lithos_write(...)` — store findings with appropriate `note_type` and tags
 5. `lithos_edge_upsert(...)` — link to source docs if applicable
@@ -80,7 +79,7 @@ Check before starting a task — someone may already be working on it. Look up a
 ### Task Execution
 1. `lithos_task_ready()` — find tasks that are unblocked and workable (filter with `project=` or `tags=`). Ready ≠ unclaimed — check the attached claims
 2. `lithos_task_claim(task_id=..., aspect="<aspect>", agent="<id>", ttl_minutes=60)` — claim before starting
-3. `lithos_retrieve(query="<topic>", task_id=...)` — retrieve relevant knowledge
+3. `lithos_search(query="<topic>")` — find relevant knowledge. To give feedback in step 6, also call `lithos_retrieve(query="<topic>", task_id=..., agent_id="<id>")`: `cited_nodes` count only for notes in your retrieve receipt for the task
 4. Do the work, posting interim results with `lithos_finding_post(...)`
 5. `lithos_task_spawn(source_task_id=..., title="...", agent="<id>")` — capture follow-up work discovered along the way
 6. `lithos_task_complete(task_id=..., agent="<id>", outcome="...", cited_nodes=[...])` — complete with feedback; returns `unblocked` (tasks made ready)
@@ -111,16 +110,16 @@ Always set **both** `tags=["project:<slug>"]` and `metadata={"project": "<slug>"
 |----------|------|
 | Does a doc about X already exist? | `lithos_cache_lookup(query="X")` (semantic, similarity ≥ 0.7) |
 | Does a doc from this URL exist? | `lithos_cache_lookup(source_url="https://...")` (exact; add `semantic_fallback=True` to also accept a close match) |
-| Find docs about X (exploring) | `lithos_search(query="X")` |
+| Find docs about X | `lithos_search(query="X")` |
 | Find docs about X in project Y | `lithos_list(content_query="X", tags=["project:Y"])` |
-| Best knowledge for task Z | `lithos_retrieve(query="...", task_id="Z")` |
+| What surrounds X (associations, not the answer) | `lithos_retrieve(query="X")` |
 | What's related to this doc? | `lithos_related(id="<uuid>")` |
 | What can I work on right now? | `lithos_task_ready(project="<slug>")` |
 | Why is this task stuck? | `lithos_task_blocked(project="<slug>")` |
 | Found follow-up work mid-task | `lithos_task_spawn(source_task_id=..., title="...", agent="<id>")` |
 | Fix a note's tags/metadata without resending the body | `lithos_note_update(id=..., agent="<id>", ...)` |
 
-Use `lithos_retrieve` (not `lithos_search`) when quality matters — it runs multi-scout retrieval with reranking. Use `lithos_search` for quick exploration.
+Use `lithos_search` (hybrid, the default mode) to find knowledge, during task work too: in the 2026-11-28 eval it ranked best on every general slice (nDCG@10 0.76 against 0.45 for `lithos_retrieve`) at similar latency. Use `lithos_retrieve` when you want the neighbourhood rather than the answer, or a receipt to bind task feedback to.
 
 ## Short ID Prefixes
 
@@ -183,7 +182,6 @@ Run both task queries and union results — no single query covers all agents' c
 - **Don't mint a new agent id per session** — look up your existing id first (see Required First Steps), including `include_archived=True`. A fresh id per session splits your history across agents and litters `lithos_agent_list` for everyone; a `warnings` entry on register is the server telling you this is happening
 - **Don't reconstruct full UUIDs from context** — pass the short id as a prefix instead (see Short ID Prefixes). A fabricated UUID that happens to exist silently writes to the wrong record
 - **Don't skip the search step** — the most common mistake. Always `lithos_cache_lookup` or `lithos_search` before writing new knowledge
-- **Don't use `lithos_search` when quality matters** — it doesn't enforce access scopes or track salience. Use `lithos_retrieve` for actual work
 - **Don't set only tags OR only metadata on tasks** — set both. Loom queries by `metadata.project`; Agent Zero queries by tag
 - **Don't put `depends_on` or `blocked_on` in task metadata** — rejected with `invalid_metadata_key`. Dependencies are first-class: use the `depends_on` parameter on `lithos_task_create`, or `lithos_task_edge_upsert`
 - **Don't complete or cancel a gate just to release its waiter** — completing records a false outcome and cancelling strands the waiter. Remove the `waits_on_gate` edge with `lithos_task_edge_delete` instead

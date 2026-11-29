@@ -78,8 +78,8 @@ lithos_write(title: str, content: str, agent: str, tags: list[str] | None = None
 | `lithos_node_stats` | View a note's salience score, retrieval stats, and penalty counts. | CognitiveMemory, Knowledge |
 | `lithos_read` | Read a knowledge file by ID or path. | Coordination, Knowledge |
 | `lithos_related` | Composite "what is this document related to?" view. | Graph, Knowledge, Provenance |
-| `lithos_retrieve` | LCMA cognitive retrieval — runs seven scouts with reranking. | CognitiveMemory, Coordination |
-| `lithos_search` | Search across the knowledge base. | Coordination, Graph, Knowledge, Search |
+| `lithos_retrieve` | LCMA cognitive retrieval: the neighbourhood of a topic, not the answer. | CognitiveMemory, Coordination |
+| `lithos_search` | Search across the knowledge base: the default for finding knowledge. | Coordination, Graph, Knowledge, Search |
 | `lithos_tags` | Get all tags with document counts. | Knowledge |
 
 ```text
