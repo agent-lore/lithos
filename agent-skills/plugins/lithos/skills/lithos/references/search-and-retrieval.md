@@ -6,9 +6,10 @@
 |----------|------|
 | "Does a doc about X already exist?" (before writing) | `lithos_cache_lookup(query="X")` — similarity match |
 | "Does a doc from this URL exist?" | `lithos_cache_lookup(source_url="https://...")` — exact match |
-| "Find docs about X" (browsing/exploring) | `lithos_search(query="X")` |
+| "Find docs about X" (the default, during task work too) | `lithos_search(query="X")` |
 | "Find docs about X in project Y" | `lithos_list(content_query="X", tags=["project:Y"])` |
-| "Get the best knowledge for task Z" | `lithos_retrieve(query="...", task_id="Z")` |
+| "What surrounds X?" (associations, not the answer) | `lithos_retrieve(query="X")` |
+| Bind completion feedback to task Z | `lithos_retrieve(query="...", task_id="Z", agent_id="<id>")` |
 | "What's related to this document?" | `lithos_related(id="<uuid>")` |
 
 ---
@@ -43,7 +44,7 @@ It answers one of two questions, depending on what you pass:
 
 ## `lithos_search` — "Find documents matching this query"
 
-Use for **exploratory discovery** — quick keyword or semantic lookups:
+The default for finding knowledge, whether exploring or during task work. On 115 labelled queries (2026-11-28, `evals/runs/20261128-retrieve-vs-search.md` in the Lithos repo) hybrid scored nDCG@10 0.76, semantic 0.60 and `lithos_retrieve` 0.45; hybrid led every general slice at 177 ms median (retrieve 216 ms).
 
 ```
 lithos_search(query="inbox processing pipeline", mode="hybrid", limit=5)
@@ -61,21 +62,21 @@ Four modes:
 - `graph` mode takes `seed_ids=[...]` (starting documents) and `graph_depth` (1–3)
 - `entities=["..."]` filters results to docs whose extracted entities contain every listed value (exact match)
 
-**Important**: `lithos_search` does NOT enforce LCMA access scopes and does NOT track retrieval for salience scoring. Use only for exploration.
+`lithos_search` does not apply LCMA access-scope gating (`access_scope` is advisory, not a security boundary), does not record retrieval for salience, and writes no receipt, so task-completion feedback cannot bind to its results.
 
 ---
 
-## `lithos_retrieve` — "Give me the best knowledge for this task"
+## `lithos_retrieve` — "What surrounds this topic?"
 
-Use for **comprehensive retrieval during actual work** — when quality matters:
+Use when you want the neighbourhood rather than the answer (associations, context around a topic), or a receipt to bind task feedback to. For finding the answer, `lithos_search` ranks better: beside the lexical and vector scouts, retrieve's association scouts (coactivation, graph, source URL, tags/recency, provenance) mostly return notes unrelated to the query, and the rerank does not push them out. The comparison will be re-run once the coactivation scout is reworked.
 
 ```
-lithos_retrieve(query="inbox error handling patterns", task_id="...", limit=10)
+lithos_retrieve(query="inbox error handling patterns", task_id="...", agent_id="<id>", limit=10)
 ```
 
 - Runs 10 scouts across multiple backends with Terrace 1 reranking
 - Enforces access scopes (`agent_private`, `task` visibility)
-- Writes audit receipts — the returned `receipt_id` can be passed to `lithos_task_complete(receipt_id=...)` to bind cited/misleading feedback to this exact retrieval
+- Writes audit receipts — the returned `receipt_id` can be passed to `lithos_task_complete(receipt_id=...)` to bind cited/misleading feedback to this exact retrieval; without it, completion uses your latest receipt for the task, matched on `agent_id`
 - `task_id` activates the task_context scout (extra retrieval dimension)
 - **Requires LCMA enabled** — returns `{status: "error", code: "lcma_disabled"}` when off; fall back to `lithos_search` yourself
 
