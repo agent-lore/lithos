@@ -61,6 +61,7 @@ Four modes:
 
 - `graph` mode takes `seed_ids=[...]` (starting documents) and `graph_depth` (1–3)
 - `entities=["..."]` filters results to docs whose extracted entities contain every listed value (exact match)
+- A caller that must get nothing when nothing fits uses `mode="semantic"` with `threshold`. 0.35 is validated on one-sentence robot memories only; on general knowledge queries it rejected none of the queries that had no relevant note, so calibrate on your own queries first
 
 `lithos_search` does not apply LCMA access-scope gating (`access_scope` is advisory, not a security boundary), does not record retrieval for salience, and writes no receipt, so task-completion feedback cannot bind to its results.
 

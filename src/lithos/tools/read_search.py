@@ -128,7 +128,10 @@ def register(mcp: FastMCP, server: LithosServer) -> None:
         entities: list[str] | None = None,
         agent_id: str | None = None,
     ) -> dict[str, Any]:
-        """Search across the knowledge base.
+        """Search across the knowledge base: the default for finding knowledge.
+
+        Hybrid mode ranked best in the 2026-11-28 eval (nDCG@10 0.76 against
+        0.45 for ``lithos_retrieve``; ``evals/runs/20261128-retrieve-vs-search.md``).
 
         Note: this tool does not apply LCMA ``namespace``/``access_scope``
         gating or record retrieval for salience. Scope-aware retrieval is
@@ -303,9 +306,15 @@ def register(mcp: FastMCP, server: LithosServer) -> None:
         tags: list[str] | None = None,
         path_prefix: str | None = None,
     ) -> dict[str, Any]:
-        """LCMA cognitive retrieval — runs seven scouts with reranking.
+        """LCMA cognitive retrieval: the neighbourhood of a topic, not the answer.
 
-        Orchestrates parallel scouts against the knowledge base, applies
+        Use it for associations, provenance and task context around a topic,
+        for ``access_scope`` gating, or for the receipt that
+        ``lithos_task_complete`` feedback binds to. To find knowledge,
+        ``lithos_search`` (hybrid) ranks better: nDCG@10 0.76 against 0.45 in
+        the 2026-11-28 eval.
+
+        Runs seven scouts in parallel against the knowledge base, applies
         merge-and-normalize, Terrace 1 reranking, and writes an audit
         receipt on every call.
 
