@@ -10847,7 +10847,7 @@
         "tests/test_quality.py"
       ]
     },
-    "source_hash": "f4576abfc213ca02cb8599e1920912d32839b89227c7b75dcb4999dbd7096d40",
+    "source_hash": "3b82abb5e63bae02840c651f844d081ee6dbae4cf27a1a4d18cdb1d22db66487",
     "tools": {
       "grimp": "3.14",
       "networkx": "3.6.1"
@@ -11113,7 +11113,7 @@
     "lithos.lcma.eval.retrieval.cases": {
       "component": "LCMA",
       "functions": 21,
-      "lines": 322,
+      "lines": 325,
       "max_complexity": 9,
       "path": "src/lithos/lcma/eval/retrieval/cases.py",
       "sloc": 270
@@ -11583,7 +11583,7 @@
         "functions": 312,
         "largest_module": "lithos.lcma.stats",
         "largest_module_lines": 1424,
-        "lines": 8763,
+        "lines": 8766,
         "modules": 27,
         "public_symbols": 127,
         "sloc": 7207
@@ -11655,13 +11655,13 @@
       "lithos.telemetry",
       "lithos.tools.tasks"
     ],
-    "total_lines": 30924,
+    "total_lines": 30927,
     "total_modules": 62,
     "total_sloc": 25182
   },
   "tests": {
     "ratio": 1.71,
-    "src_lines": 30924,
+    "src_lines": 30927,
     "test_lines": 52968
   }
 }

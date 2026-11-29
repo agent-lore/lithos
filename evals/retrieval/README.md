@@ -12,7 +12,7 @@ that supply a note only when it is relevant. K7.1(b) of
 | File | What |
 |---|---|
 | `cases.jsonl` | The public slice: one query per line with its caller, slice and scope filters, each method's ranked ids and scores (retrieve also with its scouts and the vector scout's similarity), the per-call latency, a title/path/text head for every pooled note, and the snapshot it was pooled from. Only queries whose pooled notes are all in the `influx` namespace are committed here. |
-| `labels.jsonl` | Human labels on the public slice, one per (case, note): `relevant`, `superseded` or `not`, labeller, date, status. Only `status: reviewed` rows are scored. |
+| `labels.jsonl` | Human labels on the public slice, one per (case, note): `relevant`, `related` or `not`, labeller, date, status. Only `status: reviewed` rows are scored. |
 | `seed/` | A hand-computed synthetic set that `tests/test_eval_retrieval_smoke.py` pins the scorer on. |
 
 The personal slices (Dave's queries, garuda's planning queries, the robot
@@ -52,7 +52,7 @@ the public slice; nothing in them is duplicated here.
 
 Per method, overall and per slice:
 
-- **nDCG@10**, graded: `relevant` 2, `superseded` 1, `not` 0. A pair without
+- **nDCG@10**, graded: `relevant` 2, `related` 1, `not` 0. A pair without
   a label counts as `not`; the share of such slots in each method's top 10
   is reported as `unlabelled`, so a thin pool shows rather than flatters.
   Queries with no relevant note in their pool are left out of the mean
@@ -71,12 +71,35 @@ Per method, overall and per slice:
 ## Labelling standard
 
 `relevant`: the note answers the query or directly bears on it; the caller
-would be glad to have it. `superseded`: it did, but a newer note replaces
-it. `not`: everything else, including a shared topic, source or author
-without bearing on the query. Label the pair, not the method: a note is
+would be glad to have it. `related`: same project or topic, and the caller would see why it came
+back and might skim it for the purpose behind the query, but it does not
+answer the query: the previous month's review when a month's roadmap was
+asked for, the project's design doc when its current status was asked for.
+It earns partial gain in nDCG and counts as a miss for precision and MRR.
+`not`: everything else, including the wrong week's plan when a week was
+named and notes that merely share the query's words. A newer copy of a relevant note does not demote the older one: label
+what the note says, not where it sits in the vault's history. Label the pair, not the method: a note is
 relevant or not regardless of who ranked it where.
 
 ## Status
 
-Harness only (PR 1). The public `cases.jsonl` and `labels.jsonl` land with
-the first pooled set.
+First pooled set, 2026-11-23: 115 queries (Dave 27, garuda 16,
+codex-agent-foundations 20, ai-agents-briefing 6, hema-events-scout 6, robot
+40) pooled at depth 10 on copies of the production vault (7779 notes) and of
+staging (robot slice). Only one query (`codex-agent-foundations-019`) pooled
+nothing but `influx` notes, so the public `cases.jsonl` holds that one case
+and the other 114 are in the private repo: the vault is mixed enough that
+almost every top-10 touches a personal namespace. The queries that
+produced the public case are in `queries.jsonl` beside it.
+
+Labelled and scored, 2026-11-28: all 2252 pairs are `reviewed`. Every pair
+was first proposed blind by Claude passes (two grades); Dave then labelled
+100 random pairs blind (84% agreement, kappa 0.42, the proposals too
+strict) and adjudicated the 20 differing pairs (94/100 exact, 97/100 on
+relevant-versus-rest), which set the labelling standard above and replaced
+`superseded` with `related`; a second Claude pass then split `related` out
+of the proposed `not` pairs (146 of 1929). Dave's 100 labels carry
+labeller `dave`, the rest `claude-code-dns`. The decision run is
+`evals/runs/20261128-retrieve-vs-search.md`: hybrid search is the default,
+semantic search with a 0.35 floor confirmed for robot recall (the floor
+did not hold on the general slices), retrieve re-measured after K0.1.
