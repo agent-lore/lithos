@@ -1144,23 +1144,7 @@ class KnowledgeManager:
         title = doc.title
 
         doc_id = doc.id
-
-        # The file may now carry another identity than the document known at
-        # this path (its frontmatter id was rewritten). That previous document
-        # no longer exists: drop it before the path is re-bound, or it stays
-        # in the index pointing at a file that is someone else's.
-        #
-        # Only when that document really lives here. Two files can declare the
-        # same id: the scan maps both paths to it, but one file is the
-        # document. The other file getting its own id must not drop it.
-        previous_id = self._index.id_by_relpath(file_path)
-        if (
-            previous_id is not None
-            and previous_id != doc_id
-            and self._index.relpath_of(previous_id) == file_path
-        ):
-            self._index.remove_document(previous_id)
-
+        self._release_previous_identity(file_path, doc_id)
         is_new = not self._index.has_document(doc_id)
 
         # Update the path and slug maps (the on-disk path/title may have moved).
@@ -1209,6 +1193,31 @@ class KnowledgeManager:
         self._index.reindex_document(doc_id, cached)
 
         return doc
+
+    def _release_previous_identity(self, known_path: Path, doc_id: str) -> None:
+        """Drop the document the index knows at *known_path* if the file is now *doc_id*.
+
+        The file may carry another identity than that document (its frontmatter
+        id was rewritten). The previous document no longer exists: it is dropped
+        before the path is re-bound, or it stays in the index pointing at a file
+        that is someone else's. Its source URLs go with it, or the file could not
+        claim its own ``source_url``.
+
+        Only when that document really lives at *known_path*. Two files can
+        declare the same id: the scan maps both paths to it, but one file is the
+        document. The other file getting its own id must not drop it.
+
+        Search and the graph are the caller's to update: they still hold the id.
+        """
+        previous_id = self._index.id_by_relpath(known_path)
+        if (
+            previous_id is None
+            or previous_id == doc_id
+            or self._index.relpath_of(previous_id) != known_path
+        ):
+            return
+        self._index.remove_document(previous_id)
+        self._index.clear_source_urls_for(previous_id)
 
     # ==================== Derived-index read accessors ====================
     # These delegate to the CorpusIndex so callers keep a stable manager-level

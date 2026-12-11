@@ -3778,6 +3778,40 @@ class TestSyncFromDiskSourceUrlCollision:
         assert mgr._index._source_url_to_id[norm] == id_a
 
 
+class TestSyncFromDiskIdentityChange:
+    """sync_from_disk when the file no longer is the document the index knows."""
+
+    async def test_file_with_a_new_id_keeps_its_source_url(self, test_config: LithosConfig):
+        """The frontmatter id of a known file is rewritten: the previous
+        document is released with its URL, so the file owns its ``source_url``.
+
+        The released id used to stay in the URL map, the sync saw it as the
+        owner and skipped the assignment, and the lookup then found nothing.
+        """
+        knowledge_path = test_config.storage.knowledge_path
+        old_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+        new_id = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+        url = "https://example.com/identity-change"
+        note = knowledge_path / "note.md"
+        note.write_text(
+            fm.dumps(fm.Post("# Note\n\nContent.", id=old_id, title="Note", source_url=url))
+        )
+
+        mgr = KnowledgeManager(test_config)
+        owner = await mgr.find_by_source_url(url)
+        assert owner is not None and owner.id == old_id
+
+        note.write_text(
+            fm.dumps(fm.Post("# Note\n\nContent.", id=new_id, title="Note", source_url=url))
+        )
+        await mgr.sync_from_disk(Path("note.md"))
+
+        assert not mgr.has_document(old_id)
+        found = await mgr.find_by_source_url(url)
+        assert found is not None
+        assert found.id == new_id
+
+
 class TestSyncFromDiskWriteLock:
     """Tests for sync_from_disk write lock acquisition."""
 
