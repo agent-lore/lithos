@@ -3811,6 +3811,35 @@ class TestSyncFromDiskIdentityChange:
         assert found is not None
         assert found.id == new_id
 
+    async def test_moved_idless_note_releases_the_id_of_its_old_path(
+        self, test_config: LithosConfig
+    ):
+        """An id-less note takes a new path-derived id when it moves. Told where
+        the file came from, the sync releases the id of the old path and the
+        note keeps its ``source_url``."""
+        knowledge_path = test_config.storage.knowledge_path
+        url = "https://example.com/moved-idless"
+        src = knowledge_path / "before.md"
+        src.write_text(f"---\ntitle: Moved\nsource_url: {url}\n---\nBody.\n")
+
+        mgr = KnowledgeManager(test_config)
+        old_id = mgr.get_id_by_path("before.md")
+        assert old_id is not None
+
+        src.rename(knowledge_path / "after.md")
+        doc = await mgr.sync_from_disk(Path("after.md"), moved_from=Path("before.md"))
+
+        assert doc.id != old_id
+        assert not mgr.has_document(old_id)
+        assert mgr.get_id_by_path("before.md") is None
+        assert mgr.get_id_by_path("after.md") == doc.id
+        # Reconcile reads the corpus through scan_corpus, which raises when a
+        # known document cannot be read: a stranded id would do that.
+        assert [d.id for d in await mgr.scan_corpus()] == [doc.id]
+        found = await mgr.find_by_source_url(url)
+        assert found is not None
+        assert found.id == doc.id
+
 
 class TestSyncFromDiskWriteLock:
     """Tests for sync_from_disk write lock acquisition."""

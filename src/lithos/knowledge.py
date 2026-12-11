@@ -1117,7 +1117,9 @@ class KnowledgeManager:
         except FileNotFoundError:
             return None
 
-    async def sync_from_disk(self, path: Path) -> KnowledgeDocument:
+    async def sync_from_disk(
+        self, path: Path, *, moved_from: Path | None = None
+    ) -> KnowledgeDocument:
         """Re-read a file from disk and update all manager indexes.
 
         Handles both new files and modified files uniformly.
@@ -1125,15 +1127,21 @@ class KnowledgeManager:
 
         Args:
             path: Relative path under knowledge_path (e.g. Path("my-note.md"))
+            moved_from: Relative path the file had before a rename. A note
+                with no frontmatter id takes a new path-derived id when it
+                moves; naming the old path lets the sync release the id that
+                was derived from it.
 
         Raises:
             FileNotFoundError: If the file does not exist on disk.
             ValueError: If the file cannot be parsed.
         """
         async with self._write_lock:
-            return self._sync_from_disk_unlocked(path)
+            return self._sync_from_disk_unlocked(path, moved_from)
 
-    def _sync_from_disk_unlocked(self, path: Path) -> KnowledgeDocument:
+    def _sync_from_disk_unlocked(
+        self, path: Path, moved_from: Path | None = None
+    ) -> KnowledgeDocument:
         """Internal sync logic, called with _write_lock held."""
         file_path, full_path = self._resolve_safe_path(path)
         if not full_path.exists():
@@ -1145,6 +1153,8 @@ class KnowledgeManager:
 
         doc_id = doc.id
         self._release_previous_identity(file_path, doc_id)
+        if moved_from is not None:
+            self._release_previous_identity(self._resolve_safe_path(moved_from)[0], doc_id)
         is_new = not self._index.has_document(doc_id)
 
         # Update the path and slug maps (the on-disk path/title may have moved).
@@ -1197,11 +1207,12 @@ class KnowledgeManager:
     def _release_previous_identity(self, known_path: Path, doc_id: str) -> None:
         """Drop the document the index knows at *known_path* if the file is now *doc_id*.
 
-        The file may carry another identity than that document (its frontmatter
-        id was rewritten). The previous document no longer exists: it is dropped
-        before the path is re-bound, or it stays in the index pointing at a file
-        that is someone else's. Its source URLs go with it, or the file could not
-        claim its own ``source_url``.
+        The file may carry another identity than that document: its frontmatter
+        id was rewritten, or it has none and was renamed, so its path-derived id
+        changed. The previous document no longer exists: it is dropped before
+        the path is re-bound, or it stays in the index pointing at a file that
+        is someone else's or gone. Its source URLs go with it, or the file could
+        not claim its own ``source_url``.
 
         Only when that document really lives at *known_path*. Two files can
         declare the same id: the scan maps both paths to it, but one file is the
