@@ -503,6 +503,83 @@ class TestFileWatcherEventEmission:
         assert server.graph._path_to_node.get(str(doc.path)) is None
         assert server.graph._path_to_node.get(str(dest_rel)) == doc.id
 
+    async def test_renaming_note_without_id_releases_the_id_of_the_old_path(
+        self, server: LithosServer
+    ) -> None:
+        """An id-less note takes a new path-derived id when it is renamed. The
+        id of the old path is released from the corpus index, Search and the
+        graph, and ``note.renamed`` carries the id the note has now."""
+        knowledge_path = server.config.storage.knowledge_path
+        src_rel = Path("no-id-before.md")
+        dest_rel = Path("no-id-after.md")
+        src_path = knowledge_path / src_rel
+        dest_path = knowledge_path / dest_rel
+        src_path.write_text("---\ntitle: No Id Rename\n---\nBody.\n")
+        await server.watch_intake.upsert_from_disk(src_path)
+        old_id = server.knowledge.get_id_by_path(src_rel)
+        assert old_id is not None
+        indexed_before = server.search.count_documents()
+        nodes_before = server.graph.node_count()
+
+        src_path.rename(dest_path)
+        queue = server.event_bus.subscribe(event_types=[NOTE_RENAMED])
+        await server.watch_intake.rename_on_disk(src_path, dest_path)
+
+        new_id = server.knowledge.get_id_by_path(dest_rel)
+        assert new_id is not None
+        assert new_id != old_id
+        assert server.knowledge.get_id_by_path(src_rel) is None
+        assert not server.knowledge.has_document(old_id)
+        assert server.search.count_documents() == indexed_before
+        assert not server.graph.has_node(old_id)
+        assert server.graph.has_node(new_id)
+        assert server.graph.node_count() == nodes_before
+        # Reconcile reads the corpus through scan_corpus, which raises when a
+        # known document cannot be read.
+        assert [d.id for d in await server.knowledge.scan_corpus()] == [new_id]
+        event = queue.get_nowait()
+        assert event.payload["id"] == new_id
+        assert event.payload["src_path"] == str(src_rel)
+        assert event.payload["dest_path"] == str(dest_rel)
+
+    async def test_rename_over_another_document_releases_it_from_the_views(
+        self, server: LithosServer
+    ) -> None:
+        """A file renamed over the path of another document replaces it: the
+        overwritten document leaves the corpus index, Search and the graph."""
+        kept = (
+            await server.knowledge.create(
+                title="Rename Winner",
+                content="This file is moved over the other one.",
+                agent="test-agent",
+                path="watched",
+            )
+        ).document
+        overwritten = (
+            await server.knowledge.create(
+                title="Rename Loser",
+                content="This file is overwritten by the move.",
+                agent="test-agent",
+                path="watched",
+            )
+        ).document
+        for doc in (kept, overwritten):
+            server.search.index(KnowledgeManager.to_indexable(doc))
+            server.graph.add_document(doc)
+        indexed_before = server.search.count_documents()
+
+        knowledge_path = server.config.storage.knowledge_path
+        src_path = knowledge_path / kept.path
+        dest_path = knowledge_path / overwritten.path
+        src_path.replace(dest_path)
+        await server.watch_intake.rename_on_disk(src_path, dest_path)
+
+        assert server.knowledge.get_id_by_path(overwritten.path) == kept.id
+        assert not server.knowledge.has_document(overwritten.id)
+        assert server.search.count_documents() == indexed_before - 1
+        assert not server.graph.has_node(overwritten.id)
+        assert server.graph.has_node(kept.id)
+
     async def test_file_change_update_rebuilds_graph_edges(self, server: LithosServer) -> None:
         """upsert_from_disk rebuilds graph edges when a file is modified."""
         target_alpha = (
