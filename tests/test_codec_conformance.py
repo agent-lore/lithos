@@ -262,7 +262,9 @@ class TestListFieldHealing:
     """Reads heal a list field that a writer stored as a scalar."""
 
     def test_empty_scalar_list_fields_decode_to_empty_lists(self):
-        text = '---\nid: x\ntitle: T\ntags: ""\ncontributors: ""\nentities: ""\naliases:\n---\nBody.'
+        text = (
+            '---\nid: x\ntitle: T\ntags: ""\ncontributors: ""\nentities: ""\naliases:\n---\nBody.'
+        )
         meta = decode(text, Path("a.md")).metadata
         assert meta.tags == []
         assert meta.contributors == []
@@ -282,6 +284,20 @@ class TestListFieldHealing:
         meta = decode(text, Path("a.md")).metadata
         assert meta.tags == ["a", "b"]
         assert meta.contributors == ["c"]
+
+    def test_non_string_scalar_decodes_to_one_string_item(self):
+        text = "---\nid: x\ntitle: T\ntags: 2026\naliases: 1.5\n---\nBody."
+        meta = decode(text, Path("a.md")).metadata
+        assert meta.tags == ["2026"]
+        assert meta.aliases == ["1.5"]
+
+    def test_mapping_and_set_decode_to_empty_lists_with_a_warning(self, caplog):
+        text = "---\nid: x\ntitle: T\ntags: {a: 1}\nentities: !!set {b, c}\n---\nBody."
+        with caplog.at_level("WARNING", logger="lithos.frontmatter_codec"):
+            meta = decode(text, Path("a.md")).metadata
+        assert meta.tags == []
+        assert meta.entities == []
+        assert caplog.text.count("parse_str_list") == 2
 
 
 class TestPurity:

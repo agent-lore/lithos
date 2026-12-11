@@ -228,6 +228,21 @@ What changed:
 The agent skill documents the identity vs similarity split and the `match`
 check before updating `stale_id`; plugin 0.4.2 → 0.4.3.
 
+### Fixed
+
+- **List fields stored as a scalar no longer break updates.** `tags`,
+  `aliases`, `contributors` and `entities` were read with
+  `data.get(key, [])`, which only defaults an absent key, so
+  `contributors: ""` loaded as a string. `update` by any agent but the
+  author then failed on `contributors.append`, so the enrich worker failed
+  on the note every time, and a `tags` string was indexed one character
+  per tag. Both YAML ingestion points (the full decode and the startup
+  scan, which used to read a scalar `tags` or `entities` as no tags at all)
+  now heal these fields the same way: an empty or null value is an empty
+  list, any other scalar is one item, and `tags: a, b` is two tags. A
+  mapping is read as an empty list and logged. The file is rewritten with
+  real lists on its next update.
+
 ## [0.6.0] — 2026-10-04
 
 A week of work on `main` since 0.5.0:

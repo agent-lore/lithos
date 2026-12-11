@@ -118,23 +118,34 @@ def _parse_version(value: object) -> int:
     return parsed
 
 
-def _parse_str_list(value: object, *, split_commas: bool = False) -> list:
+def parse_str_list(value: object, *, split_commas: bool = False) -> list[str]:
     """Read a frontmatter list field that some writers store as a scalar.
 
     ``contributors: ""`` and ``tags: a, b`` both load as ``str``. Left as a
     string the field crashes callers that append to it (``update`` adding a
-    contributor) and iterates per character where items are expected. An
-    empty or null value is an empty list; a non-empty string is one item,
-    or its comma-separated items when ``split_commas`` is set.
+    contributor) and iterates per character where items are expected. Both
+    YAML ingestion points (``KnowledgeMetadata.from_dict``,
+    ``CachedMeta.from_frontmatter``) read list fields through here, so the
+    full decode and the startup scan agree.
+
+    A list passes through, items untouched. ``None`` and an empty string are
+    an empty list. Any other scalar is one string item, or — for a string,
+    when ``split_commas`` is set — its comma-separated items.
     """
-    if value is None:
-        return []
+    if isinstance(value, list):
+        return value
     if isinstance(value, str):
         parts = value.split(",") if split_commas else [value]
         return [part.strip() for part in parts if part.strip()]
-    if isinstance(value, (tuple, set)):
-        return list(value)
-    return value  # type: ignore[return-value]
+    if isinstance(value, (int, float)):  # bool included: a scalar is one item
+        return [str(value)]
+    if value is not None:
+        # A mapping or ``!!set`` has no item order and no one-item reading: drop it, loudly.
+        logger.warning(
+            "parse_str_list: non-list value %r in a frontmatter list field; defaulting to []",
+            value,
+        )
+    return []
 
 
 def _parse_confidence(value: object) -> float:
@@ -707,10 +718,10 @@ class KnowledgeMetadata:
             author=data.get("author", "unknown"),
             created_at=created_at,
             updated_at=updated_at,
-            tags=_parse_str_list(data.get("tags"), split_commas=True),
-            aliases=_parse_str_list(data.get("aliases")),
+            tags=parse_str_list(data.get("tags"), split_commas=True),
+            aliases=parse_str_list(data.get("aliases")),
             confidence=_parse_confidence(data.get("confidence", 1.0)),
-            contributors=_parse_str_list(data.get("contributors")),
+            contributors=parse_str_list(data.get("contributors")),
             source=data.get("source"),
             source_url=data.get("source_url"),
             supersedes=data.get("supersedes"),
@@ -724,7 +735,7 @@ class KnowledgeMetadata:
             note_type=data.get("note_type"),
             status=data.get("status"),
             summaries=summaries,
-            entities=_parse_str_list(data.get("entities")),
+            entities=parse_str_list(data.get("entities")),
             entities_extractor=entities_extractor,
         )
 
