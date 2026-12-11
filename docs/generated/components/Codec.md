@@ -11,12 +11,13 @@ The corpus file format: Markdown + YAML frontmatter <-> KnowledgeDocument, with 
 
 | Module | Size | Classes | Functions |
 |---|---|---:|---:|
-| `lithos.frontmatter_codec` | L | 3 | 18 |
+| `lithos.frontmatter_codec` | L | 3 | 19 |
 
 ## Public API
 
 ### `lithos.frontmatter_codec`
 - def `normalize_datetime` — Return *dt* in UTC, treating a naive value as already-UTC.
+- def `parse_str_list` — Read a frontmatter list field that some writers store as a scalar.
 - def `normalize_derived_from_ids_lenient` — Normalize derived_from_ids leniently for disk ingestion.
 - def `validate_extra_metadata` — Validate free-form document metadata before it is stored in ``extra`` (#305).
 - def `validate_confidence` — Validate a confidence value at the write boundary (#312).
