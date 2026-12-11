@@ -773,6 +773,12 @@ def decode(text: str, relative_path: Path) -> KnowledgeDocument:
     from. No disk access — callers pass bytes they have already read, which is
     what makes the round-trip law testable without a filesystem.
 
+    *relative_path* also gives identity to a note whose frontmatter has no
+    ``id`` (absent, empty or null): the id is :func:`path_derived_id` of it,
+    the same on every read, and it changes when the note moves. A note that
+    declares an id keeps it wherever it lives. :func:`encode` writes the id
+    out, so the first Lithos write to an id-less note makes its id permanent.
+
     Content is returned whole and links are parsed from the whole of it. A
     caller wanting an excerpt truncates afterwards, so that no reader's links
     depend on another reader's length limit.

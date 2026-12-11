@@ -262,7 +262,8 @@ class TestConfidenceContract:
 class TestPurity:
     def test_decode_takes_text_not_a_path(self):
         """decode's first argument is bytes-already-read; a nonexistent path in
-        the second argument is fine because it is only used for namespace."""
+        the second argument is fine because it is only used for namespace (and
+        for the id of a note that declares none)."""
         text = "---\nid: x\ntitle: T\n---\nBody."
         back = decode(text, Path("does/not/exist/on/disk.md"))
         assert back.title == "T"
