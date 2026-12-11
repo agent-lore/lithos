@@ -9,6 +9,12 @@
   filling the call log, exporting and labelling the golden set, running and
   gating candidates (hosted or local), the staging canary and prod cutover,
   troubleshooting.
+- `docs/case-studies/`: reports from deployments. The first one covers a
+  self-hosted multi-agent vault that is mostly Brazilian Portuguese: 71
+  questions, a paired A/B that changes only `search.embedding_model`
+  (hybrid top 10 from 44 to 57 with a multilingual model of the same vector
+  size), the limits of the method and how it maps to `evals/retrieval/`
+  (#470).
 
 ### Behaviour changes — read before upgrading
 
