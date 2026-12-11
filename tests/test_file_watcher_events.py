@@ -239,6 +239,7 @@ class TestFileWatcherEventEmission:
         await server.watch_intake.upsert_from_disk(note)
         first_id = server.knowledge.get_id_by_path(rel)
         assert first_id is not None
+        indexed_before = server.search.count_documents()
         nodes_before = server.graph.node_count()
 
         note.write_text("---\ntitle: No Id Note\n---\nSecond.\n")
@@ -250,6 +251,7 @@ class TestFileWatcherEventEmission:
         await server.watch_intake.upsert_from_disk(note)
 
         assert server.knowledge.get_id_by_path(rel) == first_id
+        assert server.search.count_documents() == indexed_before
         assert server.graph.has_node(first_id)
         assert server.graph.node_count() == nodes_before
 
@@ -274,7 +276,7 @@ class TestFileWatcherEventEmission:
         self, server: LithosServer
     ) -> None:
         """When the file at a known path now declares another id, the document
-        that used to live there is dropped from the index and the graph."""
+        that used to live there is dropped from the index, Search and the graph."""
         doc = (
             await server.knowledge.create(
                 title="Identity Swap Doc",
@@ -285,6 +287,7 @@ class TestFileWatcherEventEmission:
         ).document
         server.search.index(KnowledgeManager.to_indexable(doc))
         server.graph.add_document(doc)
+        indexed_before = server.search.count_documents()
 
         file_path = server.config.storage.knowledge_path / doc.path
         new_id = "11111111-2222-4333-8444-555555555555"
@@ -296,6 +299,7 @@ class TestFileWatcherEventEmission:
 
         assert server.knowledge.get_id_by_path(doc.path) == new_id
         assert not server.knowledge.has_document(doc.id)
+        assert server.search.count_documents() == indexed_before
         assert not server.graph.has_node(doc.id)
         assert server.graph.has_node(new_id)
 
