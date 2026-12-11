@@ -1,7 +1,7 @@
 """Tests for event emission from the WatchIntake Module (ADR-0007)."""
 
 from pathlib import Path
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -163,6 +163,67 @@ class TestFileWatcherEventEmission:
         assert event.type == NOTE_DELETED
         assert event.agent == WATCHER_AGENT
         assert event.payload["path"] == str(doc.path)
+
+    async def test_stale_delete_event_keeps_replaced_file(self, server: LithosServer) -> None:
+        """A deleted event for a path that exists again is an update, not a delete.
+
+        git replaces a tracked file with unlink + create, so the watcher sees
+        deleted then created. Handling the stale deleted event must not remove
+        the new file from disk nor drop the document.
+        """
+        doc = (
+            await server.knowledge.create(
+                title="Replaced By Git Doc",
+                content="Old content.",
+                agent="test-agent",
+                path="watched",
+            )
+        ).document
+        server.search.index(KnowledgeManager.to_indexable(doc))
+        server.graph.add_document(doc)
+
+        file_path = server.config.storage.knowledge_path / doc.path
+        replaced = file_path.read_text().replace("Old content.", "New content.")
+        file_path.unlink()
+        file_path.write_text(replaced)
+
+        deleted = server.event_bus.subscribe(event_types=[NOTE_DELETED])
+        updated = server.event_bus.subscribe(event_types=[NOTE_UPDATED])
+        await server.watch_intake.delete_from_disk(file_path)
+
+        assert file_path.exists()
+        assert "New content." in file_path.read_text()
+        assert server.knowledge.get_id_by_path(doc.path) == doc.id
+        assert deleted.empty()
+        # The new content was picked up: exactly one note.updated for the doc.
+        event = updated.get_nowait()
+        assert event.payload["id"] == doc.id
+        assert event.agent == WATCHER_AGENT
+        assert updated.empty()
+
+    async def test_watcher_delete_passes_unlink_false(self, server: LithosServer) -> None:
+        """The watcher path asks KnowledgeManager.delete not to touch the file.
+
+        The stale-event check and the delete call are not atomic: a file can
+        reappear between them. ``unlink=False`` is what keeps the watcher from
+        removing it, so pin the call site.
+        """
+        doc = (
+            await server.knowledge.create(
+                title="Watcher Unlink False Doc",
+                content="Removed by another tool.",
+                agent="test-agent",
+                path="watched",
+            )
+        ).document
+        file_path = server.config.storage.knowledge_path / doc.path
+        file_path.unlink()
+
+        with patch.object(server.knowledge, "delete", wraps=server.knowledge.delete) as delete_spy:
+            await server.watch_intake.delete_from_disk(file_path)
+
+        delete_spy.assert_awaited_once_with(doc.id, unlink=False)
+        assert server.knowledge.get_id_by_path(doc.path) is None
 
     async def test_delete_emits_after_knowledge_delete_completes(
         self, server: LithosServer
