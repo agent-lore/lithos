@@ -561,7 +561,7 @@ Unified search across the knowledge base.
 | `tags` | string[] | No | Filter by tags (AND) |
 | `author` | string | No | Filter by author |
 | `path_prefix` | string | No | Filter by path prefix |
-| `threshold` | float | No | Minimum similarity 0-1 for semantic/hybrid/graph (default: 0.5) |
+| `threshold` | float | No | Minimum similarity 0-1 for semantic/hybrid/graph (default: `search.semantic_threshold`, 0.3) |
 | `seed_ids` | string[] | No | Starting document IDs for `graph` mode. When omitted, seeds are discovered via a fast hybrid pass on `query`. |
 | `graph_depth` | int | No | BFS hop depth for `graph` mode, 1–3 (default: 2) |
 | `entities` | string[] | No | Filter results to documents whose `entities` frontmatter contains every named entity (exact match, AND). Applies to all modes; resolved via an inverted index and applied as a post-filter (#316). |
