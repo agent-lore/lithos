@@ -3690,6 +3690,36 @@ class TestScanExistingNormalization:
         assert mgr.get_doc_sources(doc_id) == []
 
 
+class TestScanIndexesIdlessNote:
+    """The startup scan and ``sync_from_disk`` agree on a note without an id."""
+
+    async def test_scan_indexes_note_without_id_under_the_id_sync_uses(
+        self, test_config: LithosConfig
+    ):
+        """A note with no frontmatter ``id`` is a document after a startup scan,
+        under the same id a later ``sync_from_disk`` reads from the file.
+
+        The scan used to skip it and the sync minted a random id per read, so
+        the note left the index on every restart and came back as a new
+        document on the next file event.
+        """
+        knowledge_path = test_config.storage.knowledge_path
+        (knowledge_path / "no-id.md").write_text("---\ntitle: No Id\n---\nBody.\n")
+
+        mgr = KnowledgeManager(test_config)
+
+        scanned_id = mgr.get_id_by_path("no-id.md")
+        assert scanned_id is not None
+        assert [d.id for d in await mgr.scan_corpus()] == [scanned_id]
+
+        doc = await mgr.sync_from_disk(Path("no-id.md"))
+        assert doc.id == scanned_id
+        mgr.rescan()
+        assert mgr.get_id_by_path("no-id.md") == scanned_id
+        _, total = await mgr.list_all(limit=0)
+        assert total == 1
+
+
 class TestDuplicateUrlCountReset:
     """Tests for duplicate_url_count reset on rescan."""
 
