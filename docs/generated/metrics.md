@@ -62,7 +62,7 @@
       "tests/test_quality.py"
     ]
   },
-  "source_hash": "7fb8d59c522f77875d8269a5decebcd7db7a382e18390e9a005d2d8f1a0da9e7",
+  "source_hash": "6578d774422540a5bf79dffa92631345f8bbde55352e6f70e19fec5ed1d4ca44",
   "tools": {
     "grimp": "3.14",
     "networkx": "3.6.1"
@@ -227,11 +227,11 @@ in the same PR. Lower thresholds when that protects useful improvements.
 | unchanged | function_length | lithos.tools.notes.register | 565 | 565 | review | — |
 | unchanged | function_length | lithos.tools.notes.register.lithos_note_update | 159 | 159 | review | — |
 | unchanged | function_length | lithos.tools.notes.register.lithos_write | 364 | 364 | review | — |
-| unchanged | function_length | lithos.tools.read_search.register | 728 | 728 | review | — |
+| unchanged | function_length | lithos.tools.read_search.register | 729 | 729 | review | — |
 | unchanged | function_length | lithos.tools.read_search.register.lithos_list | 196 | 196 | review | — |
 | unchanged | function_length | lithos.tools.read_search.register.lithos_related | 123 | 123 | review | — |
 | unchanged | function_length | lithos.tools.read_search.register.lithos_retrieve | 87 | 87 | review | — |
-| unchanged | function_length | lithos.tools.read_search.register.lithos_search | 176 | 176 | review | — |
+| unchanged | function_length | lithos.tools.read_search.register.lithos_search | 177 | 177 | review | — |
 | unchanged | function_length | lithos.tools.tasks.register | 1006 | 1006 | review | register is a flat closure factory (complexity 1) over 18 separately measured lithos_task_* handlers: 375 of its 1006 lines are the agent-facing MCP docstrings and 118 are tool signatures, leaving ~28 lines of adapter code per handler (the span/log preamble now lives in tool_span, task 8a6c9418). Domain grouping plus the late-binding rule in lithos.tools keep registration together; a lifecycle/task-graph split would yield two registers still far above 75 and reduce, not remove, the finding. Headroom is for wiring edits or one new handler, not orchestration — that belongs in the service layer (task 3706b7f7). (Lithos task dcfebfd1; PR #457; ratcheted in task 8a6c9418. Revisit when register gains branching (complexity above 1), when Phase 4 priority/roll-up work touches the lifecycle vs task-graph seam anyway, or when the span exceeds 1100 (the exception then lapses and the finding returns unaccepted).) |
 | unchanged | function_length | lithos.tools.tasks.register.lithos_task_create | 80 | 80 | review | — |
 | unchanged | function_length | lithos.tools.tasks.register.lithos_task_update | 118 | 118 | review | — |
@@ -289,7 +289,7 @@ Instability I = fan-out / (fan-in + fan-out): 0 = stable (many dependents),
 | CognitiveMemory | 1 | 1576 | 1331 | 1 | 12 | 0.92 | 26 (`lithos.cognitive_memory.CognitiveMemory.validate_task_feedback`) | 3 |
 | Config | 1 | 620 | 424 | 11 | 1 | 0.08 | 14 (`lithos.config.LithosConfig._apply_backward_compat_env_overrides`) | 1 |
 | Coordination | 3 | 3217 | 2717 | 4 | 5 | 0.56 | 21 (`lithos.coordination.CoordinationService.create_task`) | 7 |
-| Entrypoints | 13 | 6649 | 5405 | 0 | 13 | 1.00 | 70 (`lithos.tools.notes.register.lithos_write`) | 14 |
+| Entrypoints | 13 | 6650 | 5406 | 0 | 13 | 1.00 | 70 (`lithos.tools.notes.register.lithos_write`) | 14 |
 | Errors | 2 | 276 | 205 | 8 | 0 | 0.00 | 2 (`lithos.envelopes.error_envelope`) | 0 |
 | Events | 1 | 351 | 282 | 4 | 2 | 0.33 | 7 (`lithos.events.EventBus.emit`) | 0 |
 | Graph | 2 | 1340 | 1117 | 7 | 4 | 0.36 | 12 (`lithos.graph.KnowledgeGraph._plan_reconcile_to`) | 3 |
@@ -305,7 +305,7 @@ Instability I = fan-out / (fan-in + fan-out): 0 = stable (many dependents),
 
 ## Size
 
-- Modules: **62**, lines: **30936**, SLOC: **25189**
+- Modules: **62**, lines: **30937**, SLOC: **25190**
 - Largest module: `lithos.coordination` (2866 lines)
 - Modules over 800 lines: **12**
   - `lithos.cli`
@@ -403,4 +403,4 @@ Private-name reaches across module seams. Both counts can be pinned as
 
 - Domain models: **45** (26 associations, 0 without docstrings)
 - MCP tools: **39** (0 without docstrings)
-- Test-to-source line ratio: **1.71** (52968 test lines / 30936 source lines)
+- Test-to-source line ratio: **1.71** (52968 test lines / 30937 source lines)
