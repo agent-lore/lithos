@@ -309,6 +309,8 @@ def recalibrate_salience(ctx: click.Context, floor: float | None, dry_run: bool)
 @click.pass_context
 def validate(ctx: click.Context, fix: bool) -> None:
     """Validate knowledge base integrity."""
+    import frontmatter
+
     from lithos.graph import KnowledgeGraph
     from lithos.knowledge import KnowledgeManager
 
@@ -333,7 +335,9 @@ def validate(ctx: click.Context, fix: bool) -> None:
             try:
                 doc, _ = await knowledge.read(path=str(relative_path))
 
-                if not doc.id:
+                # The decoded document always has an id (path-derived when the
+                # frontmatter has none), so ask the frontmatter itself.
+                if not frontmatter.load(str(file_path)).metadata.get("id"):
                     issues.append((str(relative_path), "missing_id", "No UUID in frontmatter"))
 
                 if not doc.title:

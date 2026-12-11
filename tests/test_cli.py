@@ -2,6 +2,7 @@
 
 import asyncio
 
+import frontmatter as fm
 import pytest
 from click.testing import CliRunner
 
@@ -166,6 +167,45 @@ class TestExtractEntitiesCommand:
         assert meta.entities == []
         assert meta.entities_extractor is None
         assert meta.version == version_before
+
+
+class TestValidateMissingId:
+    """`lithos validate` on a note whose frontmatter carries no ``id``.
+
+    Such a note is a document under a path-derived id, so the id of the decoded
+    document is never empty: the check has to look at the frontmatter itself.
+    """
+
+    @pytest.mark.parametrize("id_line", ["", "id:\n", 'id: ""\n'])
+    def test_reports_missing_id(self, test_config, id_line):
+        note = test_config.storage.knowledge_path / "no-id.md"
+        note.write_text(f"---\n{id_line}title: No Id\nauthor: someone\n---\nBody.\n")
+
+        runner = CliRunner()
+        result = runner.invoke(cli, ["--data-dir", str(test_config.storage.data_dir), "validate"])
+
+        assert result.exit_code == 0, result.output
+        assert "MISSING_ID (1):" in result.output
+        assert "no-id.md: No UUID in frontmatter" in result.output
+
+    def test_fix_writes_the_id_the_note_already_has(self, test_config):
+        """``--fix`` persists the path-derived id, so the note keeps the entries
+        Search and the graph hold for it, and the next run is clean."""
+        note = test_config.storage.knowledge_path / "no-id.md"
+        note.write_text("---\ntitle: No Id\nauthor: someone\n---\nBody.\n")
+        derived_id = KnowledgeManager(test_config).get_id_by_path("no-id.md")
+        assert derived_id is not None
+
+        runner = CliRunner()
+        args = ["--data-dir", str(test_config.storage.data_dir), "validate"]
+        fixed = runner.invoke(cli, [*args, "--fix"])
+
+        assert fixed.exit_code == 0, fixed.output
+        assert "Fixed 1 issues" in fixed.output
+        assert fm.load(str(note)).metadata["id"] == derived_id
+        again = runner.invoke(cli, args)
+        assert again.exit_code == 0, again.output
+        assert "No issues found" in again.output
 
 
 class TestRecalibrateSalienceCommand:
