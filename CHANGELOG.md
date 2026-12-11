@@ -230,7 +230,7 @@ check before updating `stale_id`; plugin 0.4.2 → 0.4.3.
 
 ### Fixed — file watcher
 
-#### The watcher no longer deletes a note that another tool replaced (#467)
+#### The watcher no longer deletes a note that another tool replaced (#467, #468)
 
 Git replaces a changed tracked file with unlink + create, so the watcher
 sees `deleted` then `created`. The `deleted` handler ran after the new file
