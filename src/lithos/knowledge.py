@@ -906,7 +906,6 @@ class KnowledgeManager:
         """Delete a document.
 
         Args:
-            id: Document id.
             unlink: Remove the markdown file from disk. The file watcher passes
                 ``False``: it reports a deletion that already happened, so it must
                 never remove a file itself (the path may already hold a new version).

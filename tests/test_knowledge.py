@@ -588,6 +588,26 @@ class TestKnowledgeManager:
             await knowledge_manager.read(id=created.id)
 
     @pytest.mark.asyncio
+    async def test_delete_with_unlink_false_keeps_the_file(
+        self, knowledge_manager: KnowledgeManager
+    ):
+        """unlink=False drops the document from the index and leaves the file on disk."""
+        created = (
+            await knowledge_manager.create(
+                title="Keep File",
+                content="Stays on disk.",
+                agent="agent",
+            )
+        ).document
+        file_path = knowledge_manager.knowledge_path / created.path
+
+        success, _path = await knowledge_manager.delete(created.id, unlink=False)
+
+        assert success
+        assert file_path.exists()
+        assert knowledge_manager.get_id_by_path(created.path) is None
+
+    @pytest.mark.asyncio
     async def test_delete_nonexistent_returns_false(self, knowledge_manager: KnowledgeManager):
         """Deleting nonexistent document returns False."""
         success, _path = await knowledge_manager.delete("nonexistent-id")

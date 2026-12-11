@@ -10,7 +10,10 @@ The Module owns three filesystem operations and the watchdog ``Observer``
 lifecycle:
 
     * ``upsert_from_disk``   — file appeared or changed on disk;
-    * ``delete_from_disk``   — file disappeared from disk;
+    * ``delete_from_disk``   — file disappeared from disk (a ``deleted``
+                                 event for a path that exists again is
+                                 handled as an upsert; the watcher never
+                                 unlinks a file);
     * ``rename_on_disk``     — file moved (in-corpus, into corpus, or out of
                                  corpus; pure-outside moves are no-ops).
 
@@ -186,17 +189,20 @@ class WatchIntake:
         view syncs have been kicked off — matching ``CorpusIntake.delete``'s
         emit-after-mutate order. The previously-claimed emit-before-delete
         invariant is retracted (ADR-0007).
+
+        A ``deleted`` event for a path that exists is stale: the file was
+        replaced (unlink + create) before this handler ran. It is handled as
+        ``upsert_from_disk`` and no ``NOTE_DELETED`` fires. The watcher never
+        removes a file: it calls ``KnowledgeManager.delete(unlink=False)``.
         """
         if path.suffix != ".md":
             return
 
-        # A "deleted" event can be stale. Tools that replace a file with
-        # unlink + create (git checkout/pull/rebase, atomic-save editors) emit
-        # deleted then created; handlers are serialised on ``_update_lock``, so
-        # by the time this one runs the path often holds the new version.
-        # Deleting the document here would unlink that new file. The file is
-        # there, so this is an update.
+        # Stale event: a tool replaced the file with unlink + create (git
+        # checkout/pull/rebase, atomic-save editors) and the new version is
+        # already on disk. The file is there, so this is an update.
         if path.exists():
+            logger.debug("Stale deleted event for %s: file exists, handling as update", path)
             await self.upsert_from_disk(path)
             return
 

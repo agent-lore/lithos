@@ -1,7 +1,7 @@
 """Tests for event emission from the WatchIntake Module (ADR-0007)."""
 
 from pathlib import Path
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -187,30 +187,42 @@ class TestFileWatcherEventEmission:
         file_path.unlink()
         file_path.write_text(replaced)
 
-        queue = server.event_bus.subscribe(event_types=[NOTE_DELETED])
+        deleted = server.event_bus.subscribe(event_types=[NOTE_DELETED])
+        updated = server.event_bus.subscribe(event_types=[NOTE_UPDATED])
         await server.watch_intake.delete_from_disk(file_path)
 
         assert file_path.exists()
         assert "New content." in file_path.read_text()
         assert server.knowledge.get_id_by_path(doc.path) == doc.id
-        assert queue.empty()
+        assert deleted.empty()
+        # The new content was picked up: exactly one note.updated for the doc.
+        event = updated.get_nowait()
+        assert event.payload["id"] == doc.id
+        assert event.agent == WATCHER_AGENT
+        assert updated.empty()
 
-    async def test_watcher_delete_never_unlinks(self, server: LithosServer) -> None:
-        """KnowledgeManager.delete(unlink=False) drops the document, keeps the file."""
+    async def test_watcher_delete_passes_unlink_false(self, server: LithosServer) -> None:
+        """The watcher path asks KnowledgeManager.delete not to touch the file.
+
+        The stale-event check and the delete call are not atomic: a file can
+        reappear between them. ``unlink=False`` is what keeps the watcher from
+        removing it, so pin the call site.
+        """
         doc = (
             await server.knowledge.create(
-                title="Keep File Doc",
-                content="Stays on disk.",
+                title="Watcher Unlink False Doc",
+                content="Removed by another tool.",
                 agent="test-agent",
                 path="watched",
             )
         ).document
         file_path = server.config.storage.knowledge_path / doc.path
+        file_path.unlink()
 
-        ok, _ = await server.knowledge.delete(doc.id, unlink=False)
+        with patch.object(server.knowledge, "delete", wraps=server.knowledge.delete) as delete_spy:
+            await server.watch_intake.delete_from_disk(file_path)
 
-        assert ok
-        assert file_path.exists()
+        delete_spy.assert_awaited_once_with(doc.id, unlink=False)
         assert server.knowledge.get_id_by_path(doc.path) is None
 
     async def test_delete_emits_after_knowledge_delete_completes(
