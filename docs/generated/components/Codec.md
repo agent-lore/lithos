@@ -11,7 +11,7 @@ The corpus file format: Markdown + YAML frontmatter <-> KnowledgeDocument, with 
 
 | Module | Size | Classes | Functions |
 |---|---|---:|---:|
-| `lithos.frontmatter_codec` | L | 3 | 18 |
+| `lithos.frontmatter_codec` | L | 3 | 19 |
 
 ## Public API
 
@@ -35,6 +35,7 @@ The corpus file format: Markdown + YAML frontmatter <-> KnowledgeDocument, with 
 - class `KnowledgeMetadata` — Document metadata stored in YAML frontmatter.
 - class `KnowledgeDocument` — A knowledge document with content and metadata.
 - def `apply_lcma_defaults` — Apply LCMA read-time defaults in-place.
+- def `path_derived_id` — Stable id for a note whose frontmatter carries no ``id``.
 - def `decode` — Parse note *text* into a :class:`KnowledgeDocument`.
 - def `encode` — Serialise *doc* to Markdown with YAML frontmatter.
 
