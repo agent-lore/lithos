@@ -588,6 +588,26 @@ class TestKnowledgeManager:
             await knowledge_manager.read(id=created.id)
 
     @pytest.mark.asyncio
+    async def test_delete_with_unlink_false_keeps_the_file(
+        self, knowledge_manager: KnowledgeManager
+    ):
+        """unlink=False drops the document from the index and leaves the file on disk."""
+        created = (
+            await knowledge_manager.create(
+                title="Keep File",
+                content="Stays on disk.",
+                agent="agent",
+            )
+        ).document
+        file_path = knowledge_manager.knowledge_path / created.path
+
+        success, _path = await knowledge_manager.delete(created.id, unlink=False)
+
+        assert success
+        assert file_path.exists()
+        assert knowledge_manager.get_id_by_path(created.path) is None
+
+    @pytest.mark.asyncio
     async def test_delete_nonexistent_returns_false(self, knowledge_manager: KnowledgeManager):
         """Deleting nonexistent document returns False."""
         success, _path = await knowledge_manager.delete("nonexistent-id")
@@ -3670,6 +3690,36 @@ class TestScanExistingNormalization:
         assert mgr.get_doc_sources(doc_id) == []
 
 
+class TestScanIndexesIdlessNote:
+    """The startup scan and ``sync_from_disk`` agree on a note without an id."""
+
+    async def test_scan_indexes_note_without_id_under_the_id_sync_uses(
+        self, test_config: LithosConfig
+    ):
+        """A note with no frontmatter ``id`` is a document after a startup scan,
+        under the same id a later ``sync_from_disk`` reads from the file.
+
+        The scan used to skip it and the sync minted a random id per read, so
+        the note left the index on every restart and came back as a new
+        document on the next file event.
+        """
+        knowledge_path = test_config.storage.knowledge_path
+        (knowledge_path / "no-id.md").write_text("---\ntitle: No Id\n---\nBody.\n")
+
+        mgr = KnowledgeManager(test_config)
+
+        scanned_id = mgr.get_id_by_path("no-id.md")
+        assert scanned_id is not None
+        assert [d.id for d in await mgr.scan_corpus()] == [scanned_id]
+
+        doc = await mgr.sync_from_disk(Path("no-id.md"))
+        assert doc.id == scanned_id
+        mgr.rescan()
+        assert mgr.get_id_by_path("no-id.md") == scanned_id
+        _, total = await mgr.list_all(limit=0)
+        assert total == 1
+
+
 class TestDuplicateUrlCountReset:
     """Tests for duplicate_url_count reset on rescan."""
 
@@ -3726,6 +3776,69 @@ class TestSyncFromDiskSourceUrlCollision:
         await mgr.sync_from_disk(Path("b.md"))
         # A should still own the URL
         assert mgr._index._source_url_to_id[norm] == id_a
+
+
+class TestSyncFromDiskIdentityChange:
+    """sync_from_disk when the file no longer is the document the index knows."""
+
+    async def test_file_with_a_new_id_keeps_its_source_url(self, test_config: LithosConfig):
+        """The frontmatter id of a known file is rewritten: the previous
+        document is released with its URL, so the file owns its ``source_url``.
+
+        The released id used to stay in the URL map, the sync saw it as the
+        owner and skipped the assignment, and the lookup then found nothing.
+        """
+        knowledge_path = test_config.storage.knowledge_path
+        old_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+        new_id = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+        url = "https://example.com/identity-change"
+        note = knowledge_path / "note.md"
+        note.write_text(
+            fm.dumps(fm.Post("# Note\n\nContent.", id=old_id, title="Note", source_url=url))
+        )
+
+        mgr = KnowledgeManager(test_config)
+        owner = await mgr.find_by_source_url(url)
+        assert owner is not None and owner.id == old_id
+
+        note.write_text(
+            fm.dumps(fm.Post("# Note\n\nContent.", id=new_id, title="Note", source_url=url))
+        )
+        await mgr.sync_from_disk(Path("note.md"))
+
+        assert not mgr.has_document(old_id)
+        found = await mgr.find_by_source_url(url)
+        assert found is not None
+        assert found.id == new_id
+
+    async def test_moved_idless_note_releases_the_id_of_its_old_path(
+        self, test_config: LithosConfig
+    ):
+        """An id-less note takes a new path-derived id when it moves. Told where
+        the file came from, the sync releases the id of the old path and the
+        note keeps its ``source_url``."""
+        knowledge_path = test_config.storage.knowledge_path
+        url = "https://example.com/moved-idless"
+        src = knowledge_path / "before.md"
+        src.write_text(f"---\ntitle: Moved\nsource_url: {url}\n---\nBody.\n")
+
+        mgr = KnowledgeManager(test_config)
+        old_id = mgr.get_id_by_path("before.md")
+        assert old_id is not None
+
+        src.rename(knowledge_path / "after.md")
+        doc = await mgr.sync_from_disk(Path("after.md"), moved_from=Path("before.md"))
+
+        assert doc.id != old_id
+        assert not mgr.has_document(old_id)
+        assert mgr.get_id_by_path("before.md") is None
+        assert mgr.get_id_by_path("after.md") == doc.id
+        # Reconcile reads the corpus through scan_corpus, which raises when a
+        # known document cannot be read: a stranded id would do that.
+        assert [d.id for d in await mgr.scan_corpus()] == [doc.id]
+        found = await mgr.find_by_source_url(url)
+        assert found is not None
+        assert found.id == doc.id
 
 
 class TestSyncFromDiskWriteLock:

@@ -1,7 +1,7 @@
 """Tests for event emission from the WatchIntake Module (ADR-0007)."""
 
 from pathlib import Path
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -163,6 +163,180 @@ class TestFileWatcherEventEmission:
         assert event.type == NOTE_DELETED
         assert event.agent == WATCHER_AGENT
         assert event.payload["path"] == str(doc.path)
+
+    async def test_stale_delete_event_keeps_replaced_file(self, server: LithosServer) -> None:
+        """A deleted event for a path that exists again is an update, not a delete.
+
+        git replaces a tracked file with unlink + create, so the watcher sees
+        deleted then created. Handling the stale deleted event must not remove
+        the new file from disk nor drop the document.
+        """
+        doc = (
+            await server.knowledge.create(
+                title="Replaced By Git Doc",
+                content="Old content.",
+                agent="test-agent",
+                path="watched",
+            )
+        ).document
+        server.search.index(KnowledgeManager.to_indexable(doc))
+        server.graph.add_document(doc)
+
+        file_path = server.config.storage.knowledge_path / doc.path
+        replaced = file_path.read_text().replace("Old content.", "New content.")
+        file_path.unlink()
+        file_path.write_text(replaced)
+
+        deleted = server.event_bus.subscribe(event_types=[NOTE_DELETED])
+        updated = server.event_bus.subscribe(event_types=[NOTE_UPDATED])
+        await server.watch_intake.delete_from_disk(file_path)
+
+        assert file_path.exists()
+        assert "New content." in file_path.read_text()
+        assert server.knowledge.get_id_by_path(doc.path) == doc.id
+        assert deleted.empty()
+        # The new content was picked up: exactly one note.updated for the doc.
+        event = updated.get_nowait()
+        assert event.payload["id"] == doc.id
+        assert event.agent == WATCHER_AGENT
+        assert updated.empty()
+
+    async def test_watcher_delete_passes_unlink_false(self, server: LithosServer) -> None:
+        """The watcher path asks KnowledgeManager.delete not to touch the file.
+
+        The stale-event check and the delete call are not atomic: a file can
+        reappear between them. ``unlink=False`` is what keeps the watcher from
+        removing it, so pin the call site.
+        """
+        doc = (
+            await server.knowledge.create(
+                title="Watcher Unlink False Doc",
+                content="Removed by another tool.",
+                agent="test-agent",
+                path="watched",
+            )
+        ).document
+        file_path = server.config.storage.knowledge_path / doc.path
+        file_path.unlink()
+
+        with patch.object(server.knowledge, "delete", wraps=server.knowledge.delete) as delete_spy:
+            await server.watch_intake.delete_from_disk(file_path)
+
+        delete_spy.assert_awaited_once_with(doc.id, unlink=False)
+        assert server.knowledge.get_id_by_path(doc.path) is None
+
+    async def test_note_without_id_stays_one_document(self, server: LithosServer) -> None:
+        """A note with no ``id`` in its frontmatter is one document, however often
+        the watcher re-reads it.
+
+        The id used to be random per parse, so each modify (and each half of a
+        git-style unlink + create) added a document and left the previous id
+        behind in search and in the graph.
+        """
+        rel = Path("no-id-note.md")
+        note = server.config.storage.knowledge_path / rel
+        note.write_text("---\ntitle: No Id Note\n---\nFirst.\n")
+        await server.watch_intake.upsert_from_disk(note)
+        first_id = server.knowledge.get_id_by_path(rel)
+        assert first_id is not None
+        indexed_before = server.search.count_documents()
+        nodes_before = server.graph.node_count()
+
+        note.write_text("---\ntitle: No Id Note\n---\nSecond.\n")
+        await server.watch_intake.upsert_from_disk(note)
+
+        note.unlink()
+        note.write_text("---\ntitle: No Id Note\n---\nThird.\n")
+        await server.watch_intake.delete_from_disk(note)
+        await server.watch_intake.upsert_from_disk(note)
+
+        assert server.knowledge.get_id_by_path(rel) == first_id
+        assert server.search.count_documents() == indexed_before
+        assert server.graph.has_node(first_id)
+        assert server.graph.node_count() == nodes_before
+
+    async def test_note_without_id_is_in_the_startup_scan(self, server: LithosServer) -> None:
+        """The startup scan and the watcher agree on a note with no ``id``.
+
+        The scan used to skip it, so the note was indexed only once something
+        touched it, and a rescan dropped it again.
+        """
+        rel = Path("scan-no-id-note.md")
+        note = server.config.storage.knowledge_path / rel
+        note.write_text("---\ntitle: Scan No Id\n---\nBody.\n")
+        await server.watch_intake.upsert_from_disk(note)
+        watched_id = server.knowledge.get_id_by_path(rel)
+        assert watched_id is not None
+
+        server.knowledge.rescan()
+
+        assert server.knowledge.get_id_by_path(rel) == watched_id
+
+    async def test_path_taken_by_another_id_drops_previous_document(
+        self, server: LithosServer
+    ) -> None:
+        """When the file at a known path now declares another id, the document
+        that used to live there is dropped from the index, Search and the graph."""
+        doc = (
+            await server.knowledge.create(
+                title="Identity Swap Doc",
+                content="Same path, new identity.",
+                agent="test-agent",
+                path="watched",
+            )
+        ).document
+        server.search.index(KnowledgeManager.to_indexable(doc))
+        server.graph.add_document(doc)
+        indexed_before = server.search.count_documents()
+
+        file_path = server.config.storage.knowledge_path / doc.path
+        new_id = "11111111-2222-4333-8444-555555555555"
+        text = file_path.read_text()
+        assert doc.id in text
+        file_path.write_text(text.replace(doc.id, new_id))
+
+        await server.watch_intake.upsert_from_disk(file_path)
+
+        assert server.knowledge.get_id_by_path(doc.path) == new_id
+        assert not server.knowledge.has_document(doc.id)
+        assert server.search.count_documents() == indexed_before
+        assert not server.graph.has_node(doc.id)
+        assert server.graph.has_node(new_id)
+
+    async def test_duplicate_id_copy_getting_its_own_id_keeps_the_document(
+        self, server: LithosServer
+    ) -> None:
+        """Two files declare the same id; one of them is the document. When the
+        other file gets an id of its own, the document stays."""
+        doc = (
+            await server.knowledge.create(
+                title="Id Owner",
+                content="The document.",
+                agent="test-agent",
+                path="watched",
+            )
+        ).document
+        server.search.index(KnowledgeManager.to_indexable(doc))
+        server.graph.add_document(doc)
+
+        owner_path = server.config.storage.knowledge_path / doc.path
+        # "0-" sorts before the slug, so the scan sees the copy first and the
+        # original keeps the id (last one scanned wins).
+        copy_path = owner_path.with_name("0-" + owner_path.name)
+        copy_path.write_text(owner_path.read_text())
+        server.knowledge.rescan()
+        copy_rel = copy_path.relative_to(server.config.storage.knowledge_path)
+        assert server.knowledge.get_id_by_path(doc.path) == doc.id
+        assert server.knowledge.get_id_by_path(copy_rel) == doc.id
+
+        new_id = "22222222-3333-4444-8555-666666666666"
+        copy_path.write_text(copy_path.read_text().replace(doc.id, new_id))
+        await server.watch_intake.upsert_from_disk(copy_path)
+
+        assert server.knowledge.get_id_by_path(copy_rel) == new_id
+        assert server.knowledge.has_document(doc.id)
+        assert server.knowledge.get_id_by_path(doc.path) == doc.id
+        assert server.graph.has_node(doc.id)
 
     async def test_delete_emits_after_knowledge_delete_completes(
         self, server: LithosServer
@@ -328,6 +502,83 @@ class TestFileWatcherEventEmission:
         # Old path lookup gone, new path lookup wired to the same node.
         assert server.graph._path_to_node.get(str(doc.path)) is None
         assert server.graph._path_to_node.get(str(dest_rel)) == doc.id
+
+    async def test_renaming_note_without_id_releases_the_id_of_the_old_path(
+        self, server: LithosServer
+    ) -> None:
+        """An id-less note takes a new path-derived id when it is renamed. The
+        id of the old path is released from the corpus index, Search and the
+        graph, and ``note.renamed`` carries the id the note has now."""
+        knowledge_path = server.config.storage.knowledge_path
+        src_rel = Path("no-id-before.md")
+        dest_rel = Path("no-id-after.md")
+        src_path = knowledge_path / src_rel
+        dest_path = knowledge_path / dest_rel
+        src_path.write_text("---\ntitle: No Id Rename\n---\nBody.\n")
+        await server.watch_intake.upsert_from_disk(src_path)
+        old_id = server.knowledge.get_id_by_path(src_rel)
+        assert old_id is not None
+        indexed_before = server.search.count_documents()
+        nodes_before = server.graph.node_count()
+
+        src_path.rename(dest_path)
+        queue = server.event_bus.subscribe(event_types=[NOTE_RENAMED])
+        await server.watch_intake.rename_on_disk(src_path, dest_path)
+
+        new_id = server.knowledge.get_id_by_path(dest_rel)
+        assert new_id is not None
+        assert new_id != old_id
+        assert server.knowledge.get_id_by_path(src_rel) is None
+        assert not server.knowledge.has_document(old_id)
+        assert server.search.count_documents() == indexed_before
+        assert not server.graph.has_node(old_id)
+        assert server.graph.has_node(new_id)
+        assert server.graph.node_count() == nodes_before
+        # Reconcile reads the corpus through scan_corpus, which raises when a
+        # known document cannot be read.
+        assert [d.id for d in await server.knowledge.scan_corpus()] == [new_id]
+        event = queue.get_nowait()
+        assert event.payload["id"] == new_id
+        assert event.payload["src_path"] == str(src_rel)
+        assert event.payload["dest_path"] == str(dest_rel)
+
+    async def test_rename_over_another_document_releases_it_from_the_views(
+        self, server: LithosServer
+    ) -> None:
+        """A file renamed over the path of another document replaces it: the
+        overwritten document leaves the corpus index, Search and the graph."""
+        kept = (
+            await server.knowledge.create(
+                title="Rename Winner",
+                content="This file is moved over the other one.",
+                agent="test-agent",
+                path="watched",
+            )
+        ).document
+        overwritten = (
+            await server.knowledge.create(
+                title="Rename Loser",
+                content="This file is overwritten by the move.",
+                agent="test-agent",
+                path="watched",
+            )
+        ).document
+        for doc in (kept, overwritten):
+            server.search.index(KnowledgeManager.to_indexable(doc))
+            server.graph.add_document(doc)
+        indexed_before = server.search.count_documents()
+
+        knowledge_path = server.config.storage.knowledge_path
+        src_path = knowledge_path / kept.path
+        dest_path = knowledge_path / overwritten.path
+        src_path.replace(dest_path)
+        await server.watch_intake.rename_on_disk(src_path, dest_path)
+
+        assert server.knowledge.get_id_by_path(overwritten.path) == kept.id
+        assert not server.knowledge.has_document(overwritten.id)
+        assert server.search.count_documents() == indexed_before - 1
+        assert not server.graph.has_node(overwritten.id)
+        assert server.graph.has_node(kept.id)
 
     async def test_file_change_update_rebuilds_graph_edges(self, server: LithosServer) -> None:
         """upsert_from_disk rebuilds graph edges when a file is modified."""

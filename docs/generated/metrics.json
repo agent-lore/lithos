@@ -150,7 +150,7 @@
         "qualname": "lithos.search.TantivyIndex.search"
       }
     ],
-    "total_functions": 1018
+    "total_functions": 1021
   },
   "components": {
     "Codec": {
@@ -1494,7 +1494,7 @@
     },
     "lithos.cli.validate": {
       "complexity": 1,
-      "length": 101,
+      "length": 105,
       "module": "lithos.cli",
       "path": "src/lithos/cli.py",
       "paths": [
@@ -1512,7 +1512,7 @@
     },
     "lithos.cli.validate.do_validate": {
       "complexity": 15,
-      "length": 65,
+      "length": 67,
       "module": "lithos.cli",
       "path": "src/lithos/cli.py",
       "paths": [
@@ -3752,8 +3752,8 @@
       ]
     },
     "lithos.frontmatter_codec.decode": {
-      "complexity": 2,
-      "length": 37,
+      "complexity": 3,
+      "length": 49,
       "module": "lithos.frontmatter_codec",
       "path": "src/lithos/frontmatter_codec.py",
       "paths": [
@@ -3844,6 +3844,15 @@
     "lithos.frontmatter_codec.parse_wiki_links": {
       "complexity": 3,
       "length": 9,
+      "module": "lithos.frontmatter_codec",
+      "path": "src/lithos/frontmatter_codec.py",
+      "paths": [
+        "src/lithos/frontmatter_codec.py"
+      ]
+    },
+    "lithos.frontmatter_codec.path_derived_id": {
+      "complexity": 1,
+      "length": 7,
       "module": "lithos.frontmatter_codec",
       "path": "src/lithos/frontmatter_codec.py",
       "paths": [
@@ -4435,6 +4444,15 @@
         "src/lithos/knowledge.py"
       ]
     },
+    "lithos.knowledge.KnowledgeManager._release_previous_identity": {
+      "complexity": 4,
+      "length": 25,
+      "module": "lithos.knowledge",
+      "path": "src/lithos/knowledge.py",
+      "paths": [
+        "src/lithos/knowledge.py"
+      ]
+    },
     "lithos.knowledge.KnowledgeManager._resolve_safe_path": {
       "complexity": 3,
       "length": 11,
@@ -4455,7 +4473,7 @@
     },
     "lithos.knowledge.KnowledgeManager._scan_existing": {
       "complexity": 8,
-      "length": 36,
+      "length": 40,
       "module": "lithos.knowledge",
       "path": "src/lithos/knowledge.py",
       "paths": [
@@ -4463,8 +4481,8 @@
       ]
     },
     "lithos.knowledge.KnowledgeManager._sync_from_disk_unlocked": {
-      "complexity": 8,
-      "length": 59,
+      "complexity": 9,
+      "length": 64,
       "module": "lithos.knowledge",
       "path": "src/lithos/knowledge.py",
       "paths": [
@@ -4490,8 +4508,8 @@
       ]
     },
     "lithos.knowledge.KnowledgeManager.delete": {
-      "complexity": 7,
-      "length": 36,
+      "complexity": 8,
+      "length": 41,
       "module": "lithos.knowledge",
       "path": "src/lithos/knowledge.py",
       "paths": [
@@ -4761,7 +4779,7 @@
     },
     "lithos.knowledge.KnowledgeManager.sync_from_disk": {
       "complexity": 1,
-      "length": 15,
+      "length": 21,
       "module": "lithos.knowledge",
       "path": "src/lithos/knowledge.py",
       "paths": [
@@ -9988,9 +10006,18 @@
         "src/lithos/watch_intake.py"
       ]
     },
-    "lithos.watch_intake.WatchIntake.delete_from_disk": {
+    "lithos.watch_intake.WatchIntake._remove_released_from_views": {
       "complexity": 5,
-      "length": 47,
+      "length": 19,
+      "module": "lithos.watch_intake",
+      "path": "src/lithos/watch_intake.py",
+      "paths": [
+        "src/lithos/watch_intake.py"
+      ]
+    },
+    "lithos.watch_intake.WatchIntake.delete_from_disk": {
+      "complexity": 6,
+      "length": 63,
       "module": "lithos.watch_intake",
       "path": "src/lithos/watch_intake.py",
       "paths": [
@@ -9998,8 +10025,8 @@
       ]
     },
     "lithos.watch_intake.WatchIntake.rename_on_disk": {
-      "complexity": 15,
-      "length": 82,
+      "complexity": 14,
+      "length": 93,
       "module": "lithos.watch_intake",
       "path": "src/lithos/watch_intake.py",
       "paths": [
@@ -10035,7 +10062,7 @@
     },
     "lithos.watch_intake.WatchIntake.upsert_from_disk": {
       "complexity": 6,
-      "length": 47,
+      "length": 49,
       "module": "lithos.watch_intake",
       "path": "src/lithos/watch_intake.py",
       "paths": [
@@ -10847,7 +10874,7 @@
         "tests/test_quality.py"
       ]
     },
-    "source_hash": "7fb8d59c522f77875d8269a5decebcd7db7a382e18390e9a005d2d8f1a0da9e7",
+    "source_hash": "a0fb78940062738b89033ec8c824ea2827ede758b46b50a9a75734d2abcf5ff9",
     "tools": {
       "grimp": "3.14",
       "networkx": "3.6.1"
@@ -10889,10 +10916,10 @@
     "lithos.cli": {
       "component": "Entrypoints",
       "functions": 43,
-      "lines": 1303,
+      "lines": 1307,
       "max_complexity": 17,
       "path": "src/lithos/cli.py",
-      "sloc": 1056
+      "sloc": 1057
     },
     "lithos.cli_reconcile": {
       "component": "Entrypoints",
@@ -10968,11 +10995,11 @@
     },
     "lithos.frontmatter_codec": {
       "component": "Codec",
-      "functions": 27,
-      "lines": 806,
+      "functions": 28,
+      "lines": 827,
       "max_complexity": 14,
       "path": "src/lithos/frontmatter_codec.py",
-      "sloc": 609
+      "sloc": 622
     },
     "lithos.graph": {
       "component": "Graph",
@@ -11000,11 +11027,11 @@
     },
     "lithos.knowledge": {
       "component": "Knowledge",
-      "functions": 42,
-      "lines": 1339,
+      "functions": 43,
+      "lines": 1386,
       "max_complexity": 63,
       "path": "src/lithos/knowledge.py",
-      "sloc": 1062
+      "sloc": 1100
     },
     "lithos.lcma": {
       "component": "LCMA",
@@ -11344,11 +11371,11 @@
     },
     "lithos.watch_intake": {
       "component": "Entrypoints",
-      "functions": 16,
-      "lines": 390,
-      "max_complexity": 15,
+      "functions": 17,
+      "lines": 442,
+      "max_complexity": 14,
       "path": "src/lithos/watch_intake.py",
-      "sloc": 318
+      "sloc": 355
     }
   },
   "quality": {
@@ -11470,13 +11497,13 @@
     "components": {
       "Codec": {
         "classes": 3,
-        "functions": 27,
+        "functions": 28,
         "largest_module": "lithos.frontmatter_codec",
-        "largest_module_lines": 806,
-        "lines": 806,
+        "largest_module_lines": 827,
+        "lines": 827,
         "modules": 1,
-        "public_symbols": 21,
-        "sloc": 609
+        "public_symbols": 22,
+        "sloc": 622
       },
       "CognitiveMemory": {
         "classes": 3,
@@ -11510,13 +11537,13 @@
       },
       "Entrypoints": {
         "classes": 7,
-        "functions": 158,
+        "functions": 159,
         "largest_module": "lithos.cli",
-        "largest_module_lines": 1303,
-        "lines": 6649,
+        "largest_module_lines": 1307,
+        "lines": 6705,
         "modules": 13,
         "public_symbols": 40,
-        "sloc": 5405
+        "sloc": 5443
       },
       "Errors": {
         "classes": 12,
@@ -11570,13 +11597,13 @@
       },
       "Knowledge": {
         "classes": 9,
-        "functions": 92,
+        "functions": 93,
         "largest_module": "lithos.knowledge",
-        "largest_module_lines": 1339,
-        "lines": 2169,
+        "largest_module_lines": 1386,
+        "lines": 2216,
         "modules": 3,
         "public_symbols": 9,
-        "sloc": 1752
+        "sloc": 1790
       },
       "LCMA": {
         "classes": 32,
@@ -11655,13 +11682,13 @@
       "lithos.telemetry",
       "lithos.tools.tasks"
     ],
-    "total_lines": 30936,
+    "total_lines": 31060,
     "total_modules": 62,
-    "total_sloc": 25189
+    "total_sloc": 25278
   },
   "tests": {
-    "ratio": 1.71,
-    "src_lines": 30936,
-    "test_lines": 52968
+    "ratio": 1.72,
+    "src_lines": 31060,
+    "test_lines": 53412
   }
 }

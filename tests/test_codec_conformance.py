@@ -10,6 +10,7 @@ extraction: it is what lets Graph/Provenance/Search depend on the format without
 depending on the store.
 """
 
+import uuid
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -261,7 +262,8 @@ class TestConfidenceContract:
 class TestPurity:
     def test_decode_takes_text_not_a_path(self):
         """decode's first argument is bytes-already-read; a nonexistent path in
-        the second argument is fine because it is only used for namespace."""
+        the second argument is fine because it is only used for namespace (and
+        for the id of a note that declares none)."""
         text = "---\nid: x\ntitle: T\n---\nBody."
         back = decode(text, Path("does/not/exist/on/disk.md"))
         assert back.title == "T"
@@ -371,3 +373,41 @@ class TestBareDateNormalisation:
         from lithos.frontmatter_codec import canonical_metadata_value
 
         assert isinstance(canonical_metadata_value({date(2026, 7, 30): "v"}), str)
+
+
+# ---------------------------------------------------------------------------
+# 9. Identity of a note without a frontmatter id
+# ---------------------------------------------------------------------------
+
+
+class TestIdlessNoteIdentity:
+    """A note without a frontmatter ``id`` takes its identity from its path.
+
+    The id used to be random per ``decode``, so every reader of the same file
+    (watcher event, startup scan, another process) saw a different document.
+    """
+
+    _TEXT = "---\ntitle: No Id\n---\nBody."
+
+    def test_same_path_decodes_to_the_same_id(self):
+        path = Path("notes/no-id.md")
+        first = decode(self._TEXT, path)
+        assert decode(self._TEXT, path).id == first.id
+        assert first.metadata.id == first.id
+
+    def test_different_paths_decode_to_different_ids(self):
+        assert (
+            decode(self._TEXT, Path("notes/a.md")).id != decode(self._TEXT, Path("notes/b.md")).id
+        )
+
+    @pytest.mark.parametrize("id_line", ["id:\n", 'id: ""\n'])
+    def test_empty_id_is_treated_as_absent(self, id_line: str):
+        path = Path("notes/no-id.md")
+        text = f"---\n{id_line}title: No Id\n---\nBody."
+        assert decode(text, path).id == decode(self._TEXT, path).id
+
+    def test_id_is_a_uuid5_of_the_posix_relative_path(self):
+        """Pinned: the id is stored by Search and the graph, so changing the
+        derivation would strand every id-less note's entries there."""
+        doc = decode(self._TEXT, Path("notes") / "no-id.md")
+        assert doc.id == str(uuid.uuid5(uuid.NAMESPACE_URL, "lithos-note:notes/no-id.md"))

@@ -41,6 +41,13 @@ Permitted by the pre-1.0 compatibility policy in `SPECIFICATION.md §1.4`.
   (`LITHOS_LCMA__LLM__NOTE_CHARS`). It now caps each note's whole text and
   defaults to 1200; the old setting defaulted to 700. Golden-set cases and
   call-log requests use the new key.
+- **Notes without a frontmatter `id` are documents, under an id derived from
+  their path.** The startup scan used to skip them, so document counts rise
+  on a knowledge directory that has such notes. The id is a UUIDv5 of the
+  note's path relative to the knowledge directory, so it changes when the
+  file is renamed. A Lithos write to the note, or `lithos validate --fix`,
+  persists the id in the frontmatter and ends that. `SPECIFICATION.md §3.2`
+  still lists `id` as required; this defines what happens when it is missing.
 
 ### Added — LLM synthesis
 
@@ -227,6 +234,49 @@ What changed:
 
 The agent skill documents the identity vs similarity split and the `match`
 check before updating `stale_id`; plugin 0.4.2 → 0.4.3.
+
+### Fixed — file watcher
+
+#### The watcher no longer deletes a note that another tool replaced (#467, #468)
+
+Git replaces a changed tracked file with unlink + create, so the watcher
+sees `deleted` then `created`. The `deleted` handler ran after the new file
+was on disk and `KnowledgeManager.delete` unlinked it: on a git-synced
+knowledge directory every note changed by a pull vanished from the working
+tree. A `deleted` event for a path that exists is now handled as an update,
+and the watcher path never unlinks a file
+(`KnowledgeManager.delete(unlink=False)`).
+
+#### A note without a frontmatter id is one document
+
+A note with no `id` in its frontmatter was read in two incompatible ways.
+The watcher indexed it under a new random id on every event and never
+released the previous one, so each event left one more id in the corpus
+index, in Search and in the graph: one vault had 22 ghost graph nodes over
+9 notes within 12 hours of a full reconcile. The startup scan skipped the
+note, so after a restart it was out of the index until something touched
+the file, and reconcile reported `doc_set_mismatch`.
+
+What changed:
+- `decode` and the startup scan give such a note the same path-derived id
+  (`frontmatter_codec.path_derived_id`).
+- A path whose file changes identity releases the previous document from
+  the corpus index (with its `source_url`), Search and the graph. That
+  covers a rewritten frontmatter id, a renamed id-less note, and a file
+  moved over another document. `note.renamed` carries the id the note has
+  after the rename.
+- When two files declare the same id and the copy gets an id of its own,
+  the document that owns the id keeps its index entry.
+- `lithos validate` reads `missing_id` from the frontmatter itself. It now
+  also reports a note with no `id` key (it caught only an empty `id:`), and
+  `--fix` persists the path-derived id.
+
+Known limits:
+- No `note.deleted` is emitted for a released id. The id that replaces it
+  arrives as `note.updated`, or as `note.renamed` on a rename.
+- When the file that owns a duplicated id is given another id, the other
+  copy, which still declares the old id, stays out of the index, Search and
+  the graph until the next rescan or the next file event on it.
 
 ## [0.6.0] — 2026-10-04
 
