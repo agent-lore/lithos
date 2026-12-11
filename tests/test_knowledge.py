@@ -4759,6 +4759,35 @@ class TestUpdateWithNonStringStoredSourceUrl:
         assert reread.metadata.source_url == normalize_url(url)
 
 
+class TestUpdateWithScalarContributors:
+    """A note whose ``contributors`` was stored as a scalar stays updatable.
+
+    ``contributors: ""`` loaded as ``str``, so ``update`` by any agent but the
+    author raised ``AttributeError`` on ``contributors.append``. The enrich
+    worker is such an agent, so the note could never be repaired through the
+    API. The read heals the field and the write stores a real list.
+    """
+
+    async def test_update_by_another_agent_succeeds_and_writes_a_list(
+        self, knowledge_manager: KnowledgeManager, test_config: LithosConfig
+    ):
+        created = (
+            await knowledge_manager.create(
+                title="Scalar Contributors", content="Body.", agent="author"
+            )
+        ).document
+        note = test_config.storage.knowledge_path / created.path
+        post = fm.load(str(note))
+        post.metadata["contributors"] = ""
+        note.write_text(fm.dumps(post))
+        assert fm.load(str(note)).metadata["contributors"] == ""
+
+        result = await knowledge_manager.update(id=created.id, agent="editor", content="New body.")
+
+        assert result.status == "updated"
+        assert fm.load(str(note)).metadata["contributors"] == ["editor"]
+
+
 class TestUpdateSupersedes:
     """supersedes parameter on update(): set, preserve, and clear."""
 

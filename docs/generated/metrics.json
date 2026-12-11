@@ -92,7 +92,7 @@
       "max_function": "lithos.tools.tasks.register",
       "median": 14,
       "over_75": 63,
-      "p90": 62
+      "p90": 61
     },
     "functions_over_10": 73,
     "max": 70,
@@ -150,7 +150,7 @@
         "qualname": "lithos.search.TantivyIndex.search"
       }
     ],
-    "total_functions": 1018
+    "total_functions": 1019
   },
   "components": {
     "Codec": {
@@ -2897,8 +2897,8 @@
       ]
     },
     "lithos.corpus_index.CachedMeta.from_frontmatter": {
-      "complexity": 17,
-      "length": 62,
+      "complexity": 15,
+      "length": 61,
       "module": "lithos.corpus_index",
       "path": "src/lithos/corpus_index.py",
       "paths": [
@@ -3835,6 +3835,15 @@
     "lithos.frontmatter_codec.normalize_yaml_dates._norm": {
       "complexity": 6,
       "length": 6,
+      "module": "lithos.frontmatter_codec",
+      "path": "src/lithos/frontmatter_codec.py",
+      "paths": [
+        "src/lithos/frontmatter_codec.py"
+      ]
+    },
+    "lithos.frontmatter_codec.parse_str_list": {
+      "complexity": 8,
+      "length": 28,
       "module": "lithos.frontmatter_codec",
       "path": "src/lithos/frontmatter_codec.py",
       "paths": [
@@ -10847,7 +10856,7 @@
         "tests/test_quality.py"
       ]
     },
-    "source_hash": "7fb8d59c522f77875d8269a5decebcd7db7a382e18390e9a005d2d8f1a0da9e7",
+    "source_hash": "758d5bb40ccde5a65d567a2471ba87ec5be838fa57be3a6268b591f59f867084",
     "tools": {
       "grimp": "3.14",
       "networkx": "3.6.1"
@@ -10968,11 +10977,11 @@
     },
     "lithos.frontmatter_codec": {
       "component": "Codec",
-      "functions": 27,
-      "lines": 806,
+      "functions": 28,
+      "lines": 836,
       "max_complexity": 14,
       "path": "src/lithos/frontmatter_codec.py",
-      "sloc": 609
+      "sloc": 634
     },
     "lithos.graph": {
       "component": "Graph",
@@ -11470,13 +11479,13 @@
     "components": {
       "Codec": {
         "classes": 3,
-        "functions": 27,
+        "functions": 28,
         "largest_module": "lithos.frontmatter_codec",
-        "largest_module_lines": 806,
-        "lines": 806,
+        "largest_module_lines": 836,
+        "lines": 836,
         "modules": 1,
-        "public_symbols": 21,
-        "sloc": 609
+        "public_symbols": 22,
+        "sloc": 634
       },
       "CognitiveMemory": {
         "classes": 3,
@@ -11655,13 +11664,13 @@
       "lithos.telemetry",
       "lithos.tools.tasks"
     ],
-    "total_lines": 30936,
+    "total_lines": 30966,
     "total_modules": 62,
-    "total_sloc": 25189
+    "total_sloc": 25214
   },
   "tests": {
     "ratio": 1.71,
-    "src_lines": 30936,
-    "test_lines": 52968
+    "src_lines": 30966,
+    "test_lines": 53095
   }
 }
