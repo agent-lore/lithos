@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="t">Right note in the top 10, of 71 questions, by search mode and embedding model</title>
+  <desc id="d">Full-text finds 44. Hybrid finds 44 with the default English model and 57 with the multilingual model. Semantic finds 35 with the default model and 55 with the multilingual model.</desc>
+  <rect width="760" height="400" rx="10" fill="#ffffff"/>
+  <text x="40" y="38" font-size="18" font-weight="600" fill="#111827">Right note in the top 10 (of 71 questions)</text>
+  <text x="40" y="60" font-size="13" fill="#4b5563">Same Lithos build, same 758-note Portuguese corpus. Only the embedding model changes.</text>
+
+  <!-- grid -->
+  <g stroke="#e5e7eb" stroke-width="1">
+    <line x1="60" y1="330" x2="730" y2="330"/>
+    <line x1="60" y1="268" x2="730" y2="268"/>
+    <line x1="60" y1="206" x2="730" y2="206"/>
+    <line x1="60" y1="144" x2="730" y2="144"/>
+    <line x1="60" y1="110" x2="730" y2="110" stroke-dasharray="4 4"/>
+  </g>
+  <g font-size="11" fill="#6b7280" text-anchor="end">
+    <text x="54" y="334">0</text>
+    <text x="54" y="272">20</text>
+    <text x="54" y="210">40</text>
+    <text x="54" y="148">60</text>
+    <text x="54" y="114">71</text>
+  </g>
+
+  <!-- bars: height = value * 3.1 -->
+  <!-- full-text 44 -->
+  <rect x="95" y="193.6" width="80" height="136.4" rx="4" fill="#cbd5e1"/>
+  <text x="135" y="185" font-size="16" font-weight="600" fill="#111827" text-anchor="middle">44</text>
+
+  <!-- hybrid default 44 -->
+  <rect x="265" y="193.6" width="80" height="136.4" rx="4" fill="#94a3b8"/>
+  <text x="305" y="185" font-size="16" font-weight="600" fill="#111827" text-anchor="middle">44</text>
+  <!-- hybrid multilingual 57 -->
+  <rect x="355" y="153.3" width="80" height="176.7" rx="4" fill="#0d9488"/>
+  <text x="395" y="145" font-size="16" font-weight="700" fill="#0f766e" text-anchor="middle">57</text>
+
+  <!-- semantic default 35 -->
+  <rect x="525" y="221.5" width="80" height="108.5" rx="4" fill="#94a3b8"/>
+  <text x="565" y="213" font-size="16" font-weight="600" fill="#111827" text-anchor="middle">35</text>
+  <!-- semantic multilingual 55 -->
+  <rect x="615" y="159.5" width="80" height="170.5" rx="4" fill="#0d9488"/>
+  <text x="655" y="151" font-size="16" font-weight="700" fill="#0f766e" text-anchor="middle">55</text>
+
+  <!-- group labels -->
+  <g font-size="13" font-weight="600" fill="#111827" text-anchor="middle">
+    <text x="135" y="352">Full-text</text>
+    <text x="350" y="352">Hybrid</text>
+    <text x="610" y="352">Semantic</text>
+  </g>
+  <g font-size="11" fill="#6b7280" text-anchor="middle">
+    <text x="135" y="368">no embedding model</text>
+    <text x="350" y="368">+13 gained, 0 lost</text>
+    <text x="610" y="368">+22 gained, 2 lost</text>
+  </g>
+
+  <!-- legend -->
+  <g font-size="12" fill="#374151">
+    <rect x="430" y="76" width="12" height="12" rx="2" fill="#94a3b8"/>
+    <text x="448" y="87">default (all-MiniLM-L6-v2)</text>
+    <rect x="606" y="76" width="12" height="12" rx="2" fill="#0d9488"/>
+    <text x="624" y="87">multilingual (Granite)</text>
+  </g>
+</svg>
