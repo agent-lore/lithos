@@ -315,8 +315,8 @@ class KnowledgeManager:
                     # indexes it under its path-derived id; the scan uses the
                     # same id, or a restart would drop every such note until
                     # something touched it again.
-                    declared_id = post.metadata.get("id")
-                    doc_id = declared_id if declared_id else path_derived_id(rel_path)
+                    declared_id: str | None = post.metadata.get("id")  # type: ignore[assignment]
+                    doc_id = declared_id or path_derived_id(rel_path)
                     title = post.metadata.get("title", "")
                     scanned.append(
                         ScannedNote(
