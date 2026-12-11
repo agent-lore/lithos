@@ -1,8 +1,94 @@
-# Lithos on a Portuguese multi-agent vault: retrieval case study with an embedding-model A/B
+# A Portuguese vault on Lithos: one setting took hybrid search from 44 to 57 of 71
 
 2026-12-10. Fernando Gomes ([@fhgomes](https://github.com/fhgomes)), Lithos user since v0.2.1. Measurements and analysis were run with Claude Code and went through a separate methodology review before this version was written.
 
 Related: #470 (what the study exposed in the docs and the Docker path), #467 and #468 (watcher fix), #469 (notes without a frontmatter id).
+
+> **The short version.** On a vault that is not in English, the default embedding model adds nothing to Lithos search. Changing one setting to a multilingual model of the same vector size found the right note for 13 more questions out of 71 and lost none. Same index size, same search latency, a slower first index build.
+
+![Right note in the top 10, of 71 questions, by search mode and embedding model](top10-by-model.svg)
+
+## At a glance
+
+Same Lithos build, same 758-note corpus, 71 questions. Only `search.embedding_model` changes.
+
+| | Default model<br>`all-MiniLM-L6-v2` | Multilingual model<br>`granite-embedding-107m-multilingual` | Change |
+|---|---|---|---|
+| **Hybrid search**, right note in the top 10 | 44 of 71 (62%) | **57 of 71 (80%)** | **13 gained, 0 lost** (p = 0.0002) |
+| **Semantic search**, right note in the top 10 | 35 of 71 (49%) | **55 of 71 (77%)** | 22 gained, 2 lost (p < 0.0001) |
+| Questions asked in other words than the note uses | 6 of 19 | **14 of 19** | 8 gained, 0 lost |
+| English question for a Portuguese note | 5 of 9 | **8 of 9** | 3 gained, 0 lost |
+| Questions in the note's own words | 13 of 13 | 13 of 13 | no change |
+| Index size on disk | 57 MB | 57 MB | same (both models have 384 dimensions) |
+| Search latency, hybrid, median | 152 ms | 149 ms | same |
+| First index build, 755 notes on CPU | 24 min | 62 min | 2.6 times slower |
+| Memory after indexing | 0.9 GB | 1.3 GB | 0.4 GB more |
+
+Full-text search alone finds 44 of 71. So with the default model on this vault, hybrid is full-text with extra work. With the multilingual model, hybrid is 13 questions better than full-text.
+
+![Hybrid search by question type and embedding model](top10-by-question-type.svg)
+
+## Is this you?
+
+- Your notes are not in English, or are a mix of languages.
+- Your agents search before they answer, and they miss notes you know exist, mostly when they ask in other words than the note uses.
+- You run Lithos with the default search configuration.
+
+If so, the embedding model is the first thing to check. Nothing else has to change: the notes, the full-text index, the tools and the agents stay as they are.
+
+## Try it on your vault
+
+What we ran, reduced to the steps that matter. Work on a copy of the data directory.
+
+```bash
+# 1. The Docker image is offline by default and ships only the default model.
+#    Download the new model once into a cache directory on the host.
+docker run --rm -e HF_HUB_OFFLINE=0 -e TRANSFORMERS_OFFLINE=0 -e HF_HOME=/hf \
+  -v "$PWD/hf-cache:/hf" --entrypoint python <lithos-image> -c \
+  "from sentence_transformers import SentenceTransformer as S; S('ibm-granite/granite-embedding-107m-multilingual')"
+
+# 2. Start Lithos with that cache and the model set. An empty index is built on first boot.
+docker run -d -e HF_HOME=/hf -e LITHOS_DATA_DIR=/data \
+  -e LITHOS_SEARCH__EMBEDDING_MODEL=ibm-granite/granite-embedding-107m-multilingual \
+  -v "$PWD/hf-cache:/hf" -v "$PWD/data-copy:/data" -p 127.0.0.1:8766:8765 \
+  <lithos-image> python -m lithos.cli serve --transport http --host 0.0.0.0 --port 8765
+```
+
+3. Write down 20 questions whose answer note you know. Include some that do not reuse the note's words.
+4. Send each one to `lithos_search` on both servers, in `hybrid` and in `fulltext` mode, and check where the right note lands.
+
+If hybrid finds no more than full-text with your current model, you are where we were. We did not test changing the model on an existing index; both of our runs started from an empty data directory (see #473).
+
+## Where it helped, and where it did not
+
+| | Result |
+|---|---|
+| **Helped** | Questions asked in other words (6 to 14 of 19) and questions in another language than the note (5 to 8 of 9). All 13 gained questions are in the top 5 of the semantic arm. |
+| **No change** | Questions that reuse the note's words (13 of 13 either way) and one-term lookups (14 of 15 either way). Full-text already answers these. |
+| **Still hard** | Task-style questions that never name the topic: 6 to 8 of 15. |
+| **Not established** | First place. The right note is ranked first for 31 questions with the default model and 35 with the multilingual one (5 gained, 1 lost, p = 0.22). |
+
+## The deployment behind the numbers
+
+| | |
+|---|---|
+| Setup | self-hosted, one owner, Lithos in Docker with `--watch`, vault synced by git |
+| Agents | 46 configured in an agent gateway, 17 allowed to reach Lithos, plus interactive coding sessions |
+| What they do | search before answering or writing (`lithos_search`, hybrid), write notes, coordinate through tasks and findings |
+| Vault | 14,328 Markdown notes, 49.8 MB, mostly Brazilian Portuguese |
+| Index | 14,296 documents, 89,007 chunks |
+| Search use | 28,241 logged search results in ten weeks |
+| In production since | v0.2.1, April 2026 |
+
+## Read this before quoting the numbers
+
+- The 71 questions were written by an LLM from the notes. They are not real agent queries, and almost half were built to share few words with the note.
+- The A/B ran on a 758-note subset, 5% of the vault. On the full vault only the default model was measured (hybrid 42 of 71).
+- One vault, one language pair, one multilingual model inside Lithos. It was the best of six configurations in a pre-screen on the same questions.
+
+The rest of this page is the full study: environment, corpus, question set, procedure, every table, the limits in order of weight, and how the method compares with the retrieval eval under `evals/retrieval/`.
+
+---
 
 ## 1. Summary
 

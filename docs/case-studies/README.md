@@ -7,9 +7,9 @@ measured and how, and what the numbers do and do not show.
 A case study is evidence about one scenario. It is not a benchmark of Lithos
 and it does not replace the golden sets under `evals/`.
 
-| Date | Case study | Scenario |
-|---|---|---|
-| 2026-12 | [Lithos on a Portuguese multi-agent vault](2026-12-portuguese-vault/README.md) | Self-hosted, single owner, 46 agents configured, 14,300 notes mostly in Brazilian Portuguese. Retrieval with the default embedding model against a multilingual one, same build and corpus. |
+| Date | Case study | Scenario | Headline |
+|---|---|---|---|
+| 2026-12 | [A Portuguese vault on Lithos](2026-12-portuguese-vault/README.md) | Self-hosted, one owner, 46 agents configured, 14,300 notes mostly in Brazilian Portuguese | Changing only the embedding model to a multilingual one took hybrid search from 44 to 57 of 71 questions, with none lost. Same index size and latency. |
 
 ## Adding one
 
