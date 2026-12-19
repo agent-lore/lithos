@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" width="760" height="420" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="t">Hybrid search, right note in the top 10, by question type and embedding model</title>
+  <desc id="d">Questions in the note's own words: 13 of 13 with both models. Paraphrases: 6 of 19 with the default model, 14 of 19 with the multilingual model. English question for a Portuguese note: 5 of 9 and 8 of 9. One distinctive term: 14 of 15 with both. A task the note applies to: 6 of 15 and 8 of 15.</desc>
+  <rect width="760" height="420" rx="10" fill="#ffffff"/>
+  <text x="40" y="38" font-size="18" font-weight="600" fill="#111827">Where the gain is: hybrid search by question type</text>
+  <text x="40" y="60" font-size="13" fill="#4b5563">Share of questions with the right note in the top 10. Bar length is the share; the label is the count.</text>
+
+  <g font-size="12" fill="#374151">
+    <rect x="430" y="76" width="12" height="12" rx="2" fill="#94a3b8"/>
+    <text x="448" y="87">default (all-MiniLM-L6-v2)</text>
+    <rect x="606" y="76" width="12" height="12" rx="2" fill="#0d9488"/>
+    <text x="624" y="87">multilingual (Granite)</text>
+  </g>
+
+  <!-- scale: 100% = 380px, bars start at x=250 -->
+  <g stroke="#e5e7eb" stroke-width="1">
+    <line x1="250" y1="104" x2="250" y2="396"/>
+    <line x1="440" y1="104" x2="440" y2="396" stroke-dasharray="4 4"/>
+    <line x1="630" y1="104" x2="630" y2="396"/>
+  </g>
+  <g font-size="11" fill="#6b7280" text-anchor="middle">
+    <text x="250" y="410">0%</text>
+    <text x="440" y="410">50%</text>
+    <text x="630" y="410">100%</text>
+  </g>
+
+  <g font-size="13" fill="#111827" text-anchor="end">
+    <text x="238" y="131" font-weight="600">Same words as the note</text>
+    <text x="238" y="189" font-weight="600">Asked in other words</text>
+    <text x="238" y="247" font-weight="600">English question,</text>
+    <text x="238" y="263" font-weight="600">Portuguese note</text>
+    <text x="238" y="311" font-weight="600">One distinctive term</text>
+    <text x="238" y="369" font-weight="600">A task the note applies to</text>
+  </g>
+
+  <!-- lexical 13/13 -->
+  <rect x="250" y="112" width="380" height="16" rx="3" fill="#94a3b8"/>
+  <rect x="250" y="131" width="380" height="16" rx="3" fill="#0d9488"/>
+  <text x="638" y="125" font-size="12" fill="#374151">13 of 13</text>
+  <text x="638" y="144" font-size="12" fill="#374151">13 of 13</text>
+
+  <!-- paraphrase 6/19, 14/19 -->
+  <rect x="250" y="170" width="120" height="16" rx="3" fill="#94a3b8"/>
+  <rect x="250" y="189" width="280" height="16" rx="3" fill="#0d9488"/>
+  <text x="378" y="183" font-size="12" fill="#374151">6 of 19</text>
+  <text x="538" y="202" font-size="12" font-weight="700" fill="#0f766e">14 of 19</text>
+
+  <!-- cross-language 5/9, 8/9 -->
+  <rect x="250" y="236" width="211.1" height="16" rx="3" fill="#94a3b8"/>
+  <rect x="250" y="255" width="337.8" height="16" rx="3" fill="#0d9488"/>
+  <text x="469" y="249" font-size="12" fill="#374151">5 of 9</text>
+  <text x="596" y="268" font-size="12" font-weight="700" fill="#0f766e">8 of 9</text>
+
+  <!-- canonical 14/15 -->
+  <rect x="250" y="292" width="354.7" height="16" rx="3" fill="#94a3b8"/>
+  <rect x="250" y="311" width="354.7" height="16" rx="3" fill="#0d9488"/>
+  <text x="613" y="305" font-size="12" fill="#374151">14 of 15</text>
+  <text x="613" y="324" font-size="12" fill="#374151">14 of 15</text>
+
+  <!-- hop 6/15, 8/15 -->
+  <rect x="250" y="350" width="152" height="16" rx="3" fill="#94a3b8"/>
+  <rect x="250" y="369" width="202.7" height="16" rx="3" fill="#0d9488"/>
+  <text x="410" y="363" font-size="12" fill="#374151">6 of 15</text>
+  <text x="461" y="382" font-size="12" fill="#374151">8 of 15</text>
+</svg>

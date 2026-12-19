@@ -96,6 +96,7 @@ claude mcp add --transport http lithos http://localhost:8765/mcp
 - [CLI Reference](docs/cli.md) — installing and using the `lithos` command-line tool
 - [Specification](docs/SPECIFICATION.md) — full technical specification
 - [LCMA Design](docs/lcma-design.md) — design notes
+- [Case studies](docs/case-studies/README.md) — reports from deployments: what they hold, what was measured and how
 - [Generated architecture docs](docs/generated/README.md) — diagrams, metrics, tool catalog, container view, and per-component drill-downs generated from the code, drift-checked in CI (`make diagrams`)
 
 ## Metadata Filtering
