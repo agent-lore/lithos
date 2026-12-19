@@ -27,9 +27,11 @@ Permitted by the pre-1.0 compatibility policy in `SPECIFICATION.md §1.4`.
   stop with an error naming both models; before, the change went unnoticed
   and old and new vectors were mixed. Nothing is re-embedded implicitly:
   rebuild with `lithos reindex --clear` (Docker: `./run.sh <env> reindex`),
-  or start once with `index.rebuild_on_start`. Upgrading needs no action:
-  an existing index has no record and is taken to match the configured
-  model (#473).
+  or start once with `index.rebuild_on_start`. Names are compared as
+  sentence-transformers resolves them, so `all-MiniLM-L6-v2` and
+  `sentence-transformers/all-MiniLM-L6-v2` are one model. Upgrading needs
+  no action: an existing index has no record and is taken to match the
+  configured model (#473).
 - **`lithos_cache_lookup` with `source_url` no longer falls back to semantic
   search.** A URL miss is now a clean miss. Pass `semantic_fallback=True` to
   also accept a semantically close note.

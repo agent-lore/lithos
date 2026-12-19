@@ -25,6 +25,7 @@ import numpy as np
 import tantivy
 from chromadb.errors import NotFoundError
 from sentence_transformers import SentenceTransformer
+from sentence_transformers.util import ORIGINAL_TRANSFORMER_MODELS
 
 from lithos.config import LithosConfig, get_config
 from lithos.errors import EmbeddingModelMismatchError, IndexingError, SearchBackendError
@@ -712,6 +713,29 @@ def _query_rows(
     ]
 
 
+# Read once at import: tests replace ``SentenceTransformer`` with a mock.
+_HUB_ORGANIZATION = SentenceTransformer.default_huggingface_organization
+
+
+def canonical_model_name(name: str) -> str:
+    """The model sentence-transformers loads for *name*.
+
+    The library reads a bare hub name as one of its own organisation's models,
+    so ``all-MiniLM-L6-v2`` and ``sentence-transformers/all-MiniLM-L6-v2`` are
+    one model. This applies the same rule, so that two spellings of one model
+    compare equal. A local path, a name with an organisation and a plain
+    transformers model are left as they are, as the library leaves them.
+    """
+    if (
+        _HUB_ORGANIZATION is None
+        or "/" in name
+        or os.path.exists(name)
+        or name.lower() in ORIGINAL_TRANSFORMER_MODELS
+    ):
+        return name
+    return f"{_HUB_ORGANIZATION}/{name}"
+
+
 class ChromaIndex:
     """ChromaDB semantic search index."""
 
@@ -768,6 +792,9 @@ class ChromaIndex:
         configured model is the only one it can have been built with. A store
         that cannot be written to stays unrecorded and is opened all the same.
 
+        Names are compared as the library resolves them
+        (:func:`canonical_model_name`), so two spellings of one model match.
+
         Raises:
             EmbeddingModelMismatchError: The recorded model is not ``model_name``.
         """
@@ -784,7 +811,7 @@ class ChromaIndex:
             else:
                 logger.info("Semantic index records its embedding model: %s", self.model_name)
             return
-        if recorded != self.model_name:
+        if canonical_model_name(recorded) != canonical_model_name(self.model_name):
             raise EmbeddingModelMismatchError(
                 recorded=recorded, configured=self.model_name, store_path=self.chroma_path
             )

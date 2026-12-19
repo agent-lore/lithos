@@ -241,7 +241,9 @@ The model is one setting:
 | Docker (`run.sh`) | `LITHOS_SEARCH__EMBEDDING_MODEL=<model>` in `docker/.env.<env>` |
 
 `<model>` is a sentence-transformers name such as
-`ibm-granite/granite-embedding-107m-multilingual`.
+`ibm-granite/granite-embedding-107m-multilingual`. A name with no
+organisation is one of the library's own models, so `all-MiniLM-L6-v2` and
+`sentence-transformers/all-MiniLM-L6-v2` are the same model.
 
 ### Changing the model on an existing index
 

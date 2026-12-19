@@ -1377,7 +1377,8 @@ be gated behind it.
 4. **Embedding-model check.** The semantic index records the model that built
    its vectors (`.chroma/.embedding_model`). If it differs from
    `search.embedding_model`, startup fails with an error naming both: an index
-   is never re-embedded implicitly. `rebuild_on_start` skips the check, because
+   is never re-embedded implicitly. Names are compared as sentence-transformers
+   resolves them: a name with no organisation is `sentence-transformers/<name>`. `rebuild_on_start` skips the check, because
    the rebuild below clears the index and records the configured model; so does
    `lithos reindex --clear`. An index with no recorded model (new, or built
    before the marker existed) is recorded under the configured one.

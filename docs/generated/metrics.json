@@ -150,7 +150,7 @@
         "qualname": "lithos.search.TantivyIndex.search"
       }
     ],
-    "total_functions": 1025
+    "total_functions": 1026
   },
   "components": {
     "Codec": {
@@ -7920,7 +7920,7 @@
     },
     "lithos.search.ChromaIndex.check_model": {
       "complexity": 4,
-      "length": 28,
+      "length": 31,
       "module": "lithos.search",
       "path": "src/lithos/search.py",
       "paths": [
@@ -8442,6 +8442,15 @@
     },
     "lithos.search._query_rows": {
       "complexity": 10,
+      "length": 17,
+      "module": "lithos.search",
+      "path": "src/lithos/search.py",
+      "paths": [
+        "src/lithos/search.py"
+      ]
+    },
+    "lithos.search.canonical_model_name": {
+      "complexity": 5,
       "length": 17,
       "module": "lithos.search",
       "path": "src/lithos/search.py",
@@ -10911,7 +10920,7 @@
         "tests/test_quality.py"
       ]
     },
-    "source_hash": "2a7dbdbef0d2aa4c4d46da0d8fc2658ea6e016baf3703ff0dc5918e88e69a35c",
+    "source_hash": "97ff5c8531234fc0f5e1658a85ee2ad6815eba6715c13c4101f7bea77c504a22",
     "tools": {
       "grimp": "3.14",
       "networkx": "3.6.1"
@@ -11312,11 +11321,11 @@
     },
     "lithos.search": {
       "component": "Search",
-      "functions": 72,
-      "lines": 2176,
+      "functions": 73,
+      "lines": 2203,
       "max_complexity": 33,
       "path": "src/lithos/search.py",
-      "sloc": 1781
+      "sloc": 1801
     },
     "lithos.server": {
       "component": "Entrypoints",
@@ -11674,13 +11683,13 @@
       },
       "Search": {
         "classes": 12,
-        "functions": 72,
+        "functions": 73,
         "largest_module": "lithos.search",
-        "largest_module_lines": 2176,
-        "lines": 2176,
+        "largest_module_lines": 2203,
+        "lines": 2203,
         "modules": 1,
-        "public_symbols": 15,
-        "sloc": 1781
+        "public_symbols": 16,
+        "sloc": 1801
       },
       "SqliteStore": {
         "classes": 1,
@@ -11719,13 +11728,13 @@
       "lithos.telemetry",
       "lithos.tools.tasks"
     ],
-    "total_lines": 31115,
+    "total_lines": 31142,
     "total_modules": 62,
-    "total_sloc": 25331
+    "total_sloc": 25351
   },
   "tests": {
-    "ratio": 1.71,
-    "src_lines": 31115,
-    "test_lines": 53362
+    "ratio": 1.72,
+    "src_lines": 31142,
+    "test_lines": 53426
   }
 }

@@ -6,10 +6,11 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
+from sentence_transformers import SentenceTransformer
 
 from lithos.config import LithosConfig
 from lithos.errors import EmbeddingModelMismatchError
-from lithos.search import ChromaIndex, SearchEngine
+from lithos.search import ChromaIndex, SearchEngine, canonical_model_name
 
 
 @pytest.mark.asyncio
@@ -179,3 +180,66 @@ async def test_an_index_that_could_not_be_cleared_keeps_its_recorded_model(
         engine.clear_all()
 
     assert _model_marker(test_config).read_text() == OTHER_MODEL
+
+
+@pytest.mark.parametrize(
+    ("recorded", "configured"),
+    [
+        ("sentence-transformers/all-MiniLM-L6-v2", "all-MiniLM-L6-v2"),
+        ("all-MiniLM-L6-v2", "sentence-transformers/all-MiniLM-L6-v2"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_create_accepts_another_spelling_of_the_same_model(
+    test_config: LithosConfig, recorded: str, configured: str
+) -> None:
+    """The library loads a bare name from its own organisation, so both
+    spellings are one model and the index stays valid."""
+    config = test_config.model_copy(
+        update={"search": test_config.search.model_copy(update={"embedding_model": configured})}
+    )
+    await _create(config)
+    _model_marker(config).write_text(recorded)
+
+    engine = await _create(config)
+
+    assert engine.is_semantic_model_loaded()
+    assert _model_marker(config).read_text() == recorded
+
+
+@pytest.mark.parametrize(
+    ("name", "canonical"),
+    [
+        ("all-MiniLM-L6-v2", "sentence-transformers/all-MiniLM-L6-v2"),
+        ("sentence-transformers/all-MiniLM-L6-v2", "sentence-transformers/all-MiniLM-L6-v2"),
+        ("ibm-granite/granite-embedding-107m-multilingual",) * 2,
+        # A plain transformers model is not one of the library's own.
+        ("bert-base-uncased", "bert-base-uncased"),
+    ],
+)
+def test_canonical_model_name_follows_the_library(name: str, canonical: str) -> None:
+    assert canonical_model_name(name) == canonical
+
+
+def test_canonical_model_name_leaves_a_local_path_alone(tmp_path: Path) -> None:
+    local_model = tmp_path / "all-MiniLM-L6-v2"
+    local_model.mkdir()
+
+    assert canonical_model_name(str(local_model)) == str(local_model)
+
+
+def test_canonical_model_name_agrees_with_what_the_library_loads() -> None:
+    """Pins the rule to the library: if it stops prefixing bare names, this fails."""
+    loaded: list[str] = []
+
+    def _capture(self, model_name_or_path, *args, **kwargs):
+        loaded.append(model_name_or_path)
+        raise RuntimeError("stop before loading")
+
+    with (
+        patch.object(SentenceTransformer, "_load_modules", _capture),
+        pytest.raises(RuntimeError, match="stop before loading"),
+    ):
+        SentenceTransformer("all-MiniLM-L6-v2", device="cpu")
+
+    assert loaded == [canonical_model_name("all-MiniLM-L6-v2")]

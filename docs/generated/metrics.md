@@ -62,7 +62,7 @@
       "tests/test_quality.py"
     ]
   },
-  "source_hash": "2a7dbdbef0d2aa4c4d46da0d8fc2658ea6e016baf3703ff0dc5918e88e69a35c",
+  "source_hash": "97ff5c8531234fc0f5e1658a85ee2ad6815eba6715c13c4101f7bea77c504a22",
   "tools": {
     "grimp": "3.14",
     "networkx": "3.6.1"
@@ -244,7 +244,7 @@ in the same PR. Lower thresholds when that protects useful improvements.
 | unchanged | module_lines | lithos.knowledge | 1344 | 1344 | review | — |
 | unchanged | module_lines | lithos.lcma.scouts | 1036 | 1036 | review | — |
 | unchanged | module_lines | lithos.lcma.stats | 1424 | 1424 | review | — |
-| unchanged | module_lines | lithos.search | 2176 | 2176 | review | — |
+| unchanged | module_lines | lithos.search | 2203 | 2203 | review | — |
 | unchanged | module_lines | lithos.server | 897 | 897 | review | — |
 | unchanged | module_lines | lithos.telemetry | 1312 | 1312 | review | — |
 | unchanged | module_lines | lithos.tools.tasks | 1062 | 1062 | review | — |
@@ -299,13 +299,13 @@ Instability I = fan-out / (fan-in + fan-out): 0 = stable (many dependents),
 | LCMA | 27 | 8766 | 7207 | 1 | 12 | 0.92 | 43 (`lithos.lcma.retrieve._run_retrieve_impl`) | 26 |
 | Logging | 1 | 164 | 104 | 1 | 0 | 0.00 | 10 (`lithos.logging_config.setup_logging`) | 0 |
 | Provenance | 1 | 467 | 362 | 4 | 3 | 0.43 | 10 (`lithos.provenance.ProvenanceProjection._apply_reconcile`) | 0 |
-| Search | 1 | 2176 | 1781 | 5 | 4 | 0.44 | 33 (`lithos.search.SearchEngine.graph_search`) | 7 |
+| Search | 1 | 2203 | 1801 | 5 | 4 | 0.44 | 33 (`lithos.search.SearchEngine.graph_search`) | 7 |
 | SqliteStore | 1 | 279 | 226 | 2 | 1 | 0.33 | 10 (`lithos.async_sqlite_store.AsyncSqliteStore._session`) | 0 |
 | Telemetry | 1 | 1312 | 1022 | 9 | 1 | 0.10 | 19 (`lithos.telemetry.setup_telemetry`) | 1 |
 
 ## Size
 
-- Modules: **62**, lines: **31115**, SLOC: **25331**
+- Modules: **62**, lines: **31142**, SLOC: **25351**
 - Largest module: `lithos.coordination` (2866 lines)
 - Modules over 800 lines: **12**
   - `lithos.cli`
@@ -323,7 +323,7 @@ Instability I = fan-out / (fan-in + fan-out): 0 = stable (many dependents),
 
 ## Complexity
 
-- Functions: **1025**, cyclomatic > 10: **73**
+- Functions: **1026**, cyclomatic > 10: **73**
 - Cyclomatic distribution: median **2**, p90 **9**, max **70**
 - Function length (lines): median 14, p90 61, max 1006 (`lithos.tools.tasks.register`); over 75: **63**
 
@@ -403,4 +403,4 @@ Private-name reaches across module seams. Both counts can be pinned as
 
 - Domain models: **45** (26 associations, 0 without docstrings)
 - MCP tools: **39** (0 without docstrings)
-- Test-to-source line ratio: **1.71** (53362 test lines / 31115 source lines)
+- Test-to-source line ratio: **1.72** (53426 test lines / 31142 source lines)
