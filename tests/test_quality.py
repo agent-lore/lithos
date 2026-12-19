@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from copy import deepcopy
 
-from scripts.quality import policy_config, policy_errors, report, violations
+from scripts.quality import (
+    merge_exception_files,
+    policy_config,
+    policy_errors,
+    render_report,
+    report,
+    violations,
+)
 
 
 def snapshot(score: int = 11) -> dict:
@@ -157,3 +164,114 @@ def test_legacy_missing_metadata_is_not_reported_as_added_edges_or_module_moves(
     assert not result["diagram"]
     assert not result["structure"]
     assert any("unavailable" in warning for warning in result["warnings"])
+
+
+def _edge(source: str, target: str) -> dict:
+    return {"source": source, "target": target, "imports": [f"pkg.{source} -> pkg.{target}"]}
+
+
+def _edge_snapshots(**review: object) -> tuple[dict, dict]:
+    """A base with one dependency and a head that adds ``Web -> Store``."""
+    old, new = snapshot(3), snapshot(3)
+    old["graph"]["edges"] = [_edge("Web", "Core")]
+    new["graph"]["edges"] = [_edge("Web", "Core"), _edge("Web", "Store")]
+    new["review"] = policy_config({"review": review})
+    return old, new
+
+
+def _edge_exception(target: str = "Web -> Store") -> dict:
+    return {
+        "metric": "component_edge",
+        "target": target,
+        "reason": "The page reads the store directly",
+        "review": "PR #7",
+    }
+
+
+def test_new_dependency_is_reported_but_not_gated_by_default() -> None:
+    old, new = _edge_snapshots()
+    result = report(old, new)
+    assert [(r["target"], r["status"]) for r in result["edges"]] == [("Web -> Store", "new")]
+    assert not result["blocked"]
+
+
+def test_enforced_new_dependency_blocks_until_an_exception_accepts_it() -> None:
+    old, new = _edge_snapshots(enforce_new_edges=True)
+    assert [r["target"] for r in report(old, new)["blocked"]] == ["Web -> Store"]
+    # the Markdown report escapes the arrow, so repo-supplied names cannot inject markup
+    rendered = render_report(report(old, new))
+    assert "new dependency Web -&gt; Store (review; unaccepted)" in rendered
+
+    new["review"]["exceptions"] = [_edge_exception()]
+    assert not policy_errors(new["review"])
+    result = report(old, new)
+    assert not result["blocked"]
+    assert result["edges"][0]["accepted"]
+
+
+def test_dependency_present_at_base_is_never_a_finding() -> None:
+    # The ratchet is relative: the total edge count is irrelevant, only what
+    # this change adds. An unchanged graph has nothing to accept.
+    _, new = _edge_snapshots(enforce_new_edges=True)
+    result = report(deepcopy(new), new)
+    assert result["edges"] == [] and not result["blocked"]
+
+
+def test_removed_dependency_is_reported_and_its_exception_retired() -> None:
+    new, old = _edge_snapshots(enforce_new_edges=True)  # reversed: head drops the edge
+    old["review"], new["review"] = (
+        new["review"],
+        policy_config({"review": {"enforce_new_edges": True}, "exceptions": [_edge_exception()]}),
+    )
+    result = report(old, new)
+    assert [(r["target"], r["status"]) for r in result["edges"]] == [("Web -> Store", "removed")]
+    assert not result["blocked"]
+    assert any("removing exception component_edge" in s for s in result["suggestions"])
+
+
+def test_dependency_enforcement_needs_edge_detail_at_the_base() -> None:
+    old, new = _edge_snapshots(enforce_new_edges=True)
+    del old["graph"]["edges"]
+    result = report(old, new)
+    assert {"target": "baseline", "metric": "component_edge"} in result["blocked"]
+
+
+def test_dependency_exception_takes_no_limit() -> None:
+    config = policy_config({"exceptions": [{**_edge_exception(), "limit": 3}]})
+    assert any("takes no limit" in e for e in policy_errors(config))
+
+
+def test_exception_files_merge_with_inline_exceptions() -> None:
+    inline = {
+        "metric": "function_complexity",
+        "target": "pkg.work",
+        "limit": 18,
+        "reason": "Cohesion",
+        "review": "PR #42",
+    }
+    text = (
+        'metric = "component_edge"\ntarget = "Web -> Store"\n'
+        + 'reason = "The page reads the store directly"\nreview = "PR #7"\n'
+    )
+    arch = merge_exception_files({"exceptions": [inline]}, {"web-store.toml": text})
+
+    config = policy_config(arch)
+    assert not policy_errors(config)
+    assert [e["target"] for e in config["exceptions"]] == ["pkg.work", "Web -> Store"]
+    assert config["exceptions"][1]["file"] == "web-store.toml"
+
+
+def test_merging_no_exception_files_leaves_the_architecture_untouched() -> None:
+    arch = {"budgets": {"component_cycles": 0}}
+    assert merge_exception_files(arch, {}) is arch
+
+
+def test_unreadable_or_duplicate_exception_file_fails_validation() -> None:
+    good = (
+        'metric = "component_edge"\ntarget = "Web -> Store"\n'
+        + 'reason = "Direct read"\nreview = "PR #7"\n'
+    )
+    arch = merge_exception_files({}, {"a.toml": good, "b.toml": good, "c.toml": "not = [toml"})
+    errors = policy_errors(policy_config(arch))
+    assert any("Duplicate exception" in e for e in errors)
+    assert any("Unreadable exception file c.toml" in e for e in errors)

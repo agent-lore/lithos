@@ -13,8 +13,7 @@ from __future__ import annotations
 
 import pytest
 
-from tests.guardrail import _component_pages, _diagram_toolkit, _index, _metrics_render
-from tests.guardrail import _metrics_toolkit as mt
+from tests.guardrail import _component_pages, _diagram_toolkit, _index
 from tests.guardrail._common import LANGUAGE, load_architecture, write
 
 
@@ -34,9 +33,6 @@ def _generate_all() -> None:
         from tests.guardrail import _tool_catalog  # pyright: ignore
 
         write("tool_catalog.md", _tool_catalog.render_tool_catalog())
-    metrics = mt.compute_metrics()
-    write("metrics.json", _metrics_render.render_metrics_json(metrics))
-    write("metrics.md", _metrics_render.render_metrics_md(metrics, arch.get("budgets", {})))
     for relpath, content in _component_pages.render_all().items():
         write(relpath, content)
     write("README.md", _index.render_index())
