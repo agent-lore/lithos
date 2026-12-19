@@ -10,6 +10,9 @@
 #           logs    Tail container logs (Ctrl-C to detach)
 #           status  Show running containers for this project
 #           restart Shortcut for down + up
+#           reindex Stop the stack, rebuild every index from the knowledge
+#                   files, start it again. Needed after changing
+#                   LITHOS_SEARCH__EMBEDDING_MODEL; slow on a large vault.
 #
 # Examples:
 #   ./run.sh prod            # build & start production
@@ -26,7 +29,7 @@ action="${2:-up}"
 
 if [[ -z "${env_name}" ]]; then
     echo "Error: environment name is required" >&2
-    echo "Usage: $0 <prod|staging|fuzz> [up|down|logs|status|restart]" >&2
+    echo "Usage: $0 <prod|staging|fuzz> [up|down|logs|status|restart|reindex]" >&2
     exit 1
 fi
 
@@ -58,9 +61,17 @@ case "${action}" in
     status)
         docker compose "${compose_args[@]}" ps
         ;;
+    reindex)
+        # The stack is stopped first: the server and the reindex must not
+        # write the same index. If the reindex fails the stack stays down.
+        docker compose "${compose_args[@]}" down
+        docker compose "${compose_args[@]}" build
+        docker compose "${compose_args[@]}" run --rm lithos lithos reindex --clear
+        docker compose "${compose_args[@]}" up -d
+        ;;
     *)
         echo "Error: unknown action '${action}'" >&2
-        echo "Valid actions: up, down, restart, logs, status" >&2
+        echo "Valid actions: up, down, restart, logs, status, reindex" >&2
         exit 1
         ;;
 esac

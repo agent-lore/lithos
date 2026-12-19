@@ -8,7 +8,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from lithos.config import LithosConfig
-from lithos.search import SearchEngine
+from lithos.errors import EmbeddingModelMismatchError
+from lithos.search import ChromaIndex, SearchEngine
 
 
 @pytest.mark.asyncio
@@ -62,3 +63,119 @@ async def test_create_quarantines_corrupt_semantic_store(test_config: LithosConf
     assert backup_dirs, "expected a quarantined backup directory after corrupt probe"
     assert chroma_path.exists(), "fresh chroma path should exist after quarantine"
     assert engine.is_semantic_model_loaded()
+
+
+# ---------------------------------------------------------------------------
+# Embedding-model marker: the index records which model built its vectors
+# ---------------------------------------------------------------------------
+
+OTHER_MODEL = "some-org/another-embedding-model"
+
+
+def _model_marker(config: LithosConfig) -> Path:
+    return config.storage.chroma_path / ".embedding_model"
+
+
+async def _create(config: LithosConfig, **kwargs: bool) -> SearchEngine:
+    with patch("lithos.search.SentenceTransformer", return_value=MagicMock()):
+        return await SearchEngine.create(config, **kwargs)
+
+
+@pytest.mark.asyncio
+async def test_create_records_the_embedding_model_of_a_new_index(
+    test_config: LithosConfig,
+) -> None:
+    await _create(test_config)
+
+    assert _model_marker(test_config).read_text() == test_config.search.embedding_model
+
+
+@pytest.mark.asyncio
+async def test_create_adopts_an_index_with_no_recorded_model(test_config: LithosConfig) -> None:
+    """An index built before the marker existed is taken to match the configuration."""
+    await _create(test_config)
+    _model_marker(test_config).unlink()
+
+    await _create(test_config)
+
+    assert _model_marker(test_config).read_text() == test_config.search.embedding_model
+
+
+@pytest.mark.asyncio
+async def test_create_refuses_an_index_built_with_another_model(test_config: LithosConfig) -> None:
+    await _create(test_config)
+    _model_marker(test_config).write_text(OTHER_MODEL)
+
+    with (
+        patch("lithos.search.SentenceTransformer", return_value=MagicMock()) as model_ctor,
+        pytest.raises(EmbeddingModelMismatchError) as excinfo,
+    ):
+        await SearchEngine.create(test_config)
+
+    message = str(excinfo.value)
+    assert OTHER_MODEL in message
+    assert test_config.search.embedding_model in message
+    assert "lithos reindex --clear" in message
+    assert excinfo.value.recorded == OTHER_MODEL
+    # Refused before the model load, and the index is left as it was.
+    model_ctor.assert_not_called()
+    assert _model_marker(test_config).read_text() == OTHER_MODEL
+
+
+@pytest.mark.asyncio
+async def test_clearing_an_unchecked_index_records_the_configured_model(
+    test_config: LithosConfig,
+) -> None:
+    """The explicit rebuild path: open without the check, clear, and the index
+    belongs to the configured model."""
+    await _create(test_config)
+    _model_marker(test_config).write_text(OTHER_MODEL)
+
+    engine = await _create(test_config, check_embedding_model=False)
+    assert _model_marker(test_config).read_text() == OTHER_MODEL
+
+    engine.clear_all()
+
+    assert _model_marker(test_config).read_text() == test_config.search.embedding_model
+
+
+@pytest.mark.asyncio
+async def test_create_adopts_an_index_whose_marker_is_empty(test_config: LithosConfig) -> None:
+    await _create(test_config)
+    _model_marker(test_config).write_text("\n")
+
+    await _create(test_config)
+
+    assert _model_marker(test_config).read_text() == test_config.search.embedding_model
+
+
+@pytest.mark.asyncio
+async def test_create_opens_an_unrecorded_index_it_cannot_write_the_marker_to(
+    test_config: LithosConfig,
+) -> None:
+    """Adopting an index is opportunistic: a read-only store is still searchable."""
+    await _create(test_config)
+    _model_marker(test_config).unlink()
+
+    with patch.object(ChromaIndex, "_record_model", side_effect=PermissionError("read-only store")):
+        engine = await _create(test_config)
+
+    assert engine.is_semantic_model_loaded()
+    assert not _model_marker(test_config).exists()
+
+
+@pytest.mark.asyncio
+async def test_an_index_that_could_not_be_cleared_keeps_its_recorded_model(
+    test_config: LithosConfig,
+) -> None:
+    """Old vectors that survive a failed clear must stay labelled with their model."""
+    await _create(test_config)
+    _model_marker(test_config).write_text(OTHER_MODEL)
+    engine = await _create(test_config, check_embedding_model=False)
+
+    with patch.object(
+        engine._chroma.client, "delete_collection", side_effect=RuntimeError("store busy")
+    ):
+        engine.clear_all()
+
+    assert _model_marker(test_config).read_text() == OTHER_MODEL

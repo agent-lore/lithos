@@ -92,7 +92,7 @@
       "max_function": "lithos.tools.tasks.register",
       "median": 14,
       "over_75": 63,
-      "p90": 62
+      "p90": 61
     },
     "functions_over_10": 73,
     "max": 70,
@@ -150,7 +150,7 @@
         "qualname": "lithos.search.TantivyIndex.search"
       }
     ],
-    "total_functions": 1019
+    "total_functions": 1025
   },
   "components": {
     "Codec": {
@@ -1132,6 +1132,15 @@
         "src/lithos/async_sqlite_store.py"
       ]
     },
+    "lithos.cli._LithosGroup.invoke": {
+      "complexity": 2,
+      "length": 5,
+      "module": "lithos.cli",
+      "path": "src/lithos/cli.py",
+      "paths": [
+        "src/lithos/cli.py"
+      ]
+    },
     "lithos.cli._echo_salience_distribution": {
       "complexity": 1,
       "length": 6,
@@ -1422,7 +1431,7 @@
     },
     "lithos.cli.reindex": {
       "complexity": 1,
-      "length": 57,
+      "length": 59,
       "module": "lithos.cli",
       "path": "src/lithos/cli.py",
       "paths": [
@@ -1431,7 +1440,7 @@
     },
     "lithos.cli.reindex.do_reindex": {
       "complexity": 7,
-      "length": 49,
+      "length": 51,
       "module": "lithos.cli",
       "path": "src/lithos/cli.py",
       "paths": [
@@ -3493,6 +3502,15 @@
     "lithos.errors.CorpusScanError.__init__": {
       "complexity": 1,
       "length": 7,
+      "module": "lithos.errors",
+      "path": "src/lithos/errors.py",
+      "paths": [
+        "src/lithos/errors.py"
+      ]
+    },
+    "lithos.errors.EmbeddingModelMismatchError.__init__": {
+      "complexity": 1,
+      "length": 13,
       "module": "lithos.errors",
       "path": "src/lithos/errors.py",
       "paths": [
@@ -7659,7 +7677,7 @@
     },
     "lithos.pipeline.build_pipeline": {
       "complexity": 14,
-      "length": 118,
+      "length": 123,
       "module": "lithos.pipeline",
       "path": "src/lithos/pipeline.py",
       "paths": [
@@ -7855,6 +7873,15 @@
         "src/lithos/search.py"
       ]
     },
+    "lithos.search.ChromaIndex._model_marker_path": {
+      "complexity": 1,
+      "length": 2,
+      "module": "lithos.search",
+      "path": "src/lithos/search.py",
+      "paths": [
+        "src/lithos/search.py"
+      ]
+    },
     "lithos.search.ChromaIndex._query": {
       "complexity": 2,
       "length": 11,
@@ -7873,6 +7900,15 @@
         "src/lithos/search.py"
       ]
     },
+    "lithos.search.ChromaIndex._record_model": {
+      "complexity": 1,
+      "length": 7,
+      "module": "lithos.search",
+      "path": "src/lithos/search.py",
+      "paths": [
+        "src/lithos/search.py"
+      ]
+    },
     "lithos.search.ChromaIndex.add_document": {
       "complexity": 4,
       "length": 56,
@@ -7882,9 +7918,18 @@
         "src/lithos/search.py"
       ]
     },
+    "lithos.search.ChromaIndex.check_model": {
+      "complexity": 4,
+      "length": 28,
+      "module": "lithos.search",
+      "path": "src/lithos/search.py",
+      "paths": [
+        "src/lithos/search.py"
+      ]
+    },
     "lithos.search.ChromaIndex.clear": {
-      "complexity": 2,
-      "length": 7,
+      "complexity": 3,
+      "length": 22,
       "module": "lithos.search",
       "path": "src/lithos/search.py",
       "paths": [
@@ -7966,6 +8011,15 @@
     "lithos.search.ChromaIndex.quarantine_store": {
       "complexity": 5,
       "length": 33,
+      "module": "lithos.search",
+      "path": "src/lithos/search.py",
+      "paths": [
+        "src/lithos/search.py"
+      ]
+    },
+    "lithos.search.ChromaIndex.recorded_model": {
+      "complexity": 3,
+      "length": 6,
       "module": "lithos.search",
       "path": "src/lithos/search.py",
       "paths": [
@@ -8081,8 +8135,8 @@
       ]
     },
     "lithos.search.SearchEngine.create": {
-      "complexity": 2,
-      "length": 37,
+      "complexity": 3,
+      "length": 47,
       "module": "lithos.search",
       "path": "src/lithos/search.py",
       "paths": [
@@ -8577,7 +8631,7 @@
     },
     "lithos.server.LithosServer.initialize": {
       "complexity": 10,
-      "length": 146,
+      "length": 149,
       "module": "lithos.server",
       "path": "src/lithos/server.py",
       "paths": [
@@ -10142,7 +10196,7 @@
       }
     },
     "cross_component_edges": 74,
-    "cross_component_module_edges": 184,
+    "cross_component_module_edges": 185,
     "edges": [
       {
         "imports": [
@@ -10330,6 +10384,7 @@
       },
       {
         "imports": [
+          "lithos.cli -> lithos.errors",
           "lithos.tools._seam -> lithos.envelopes",
           "lithos.tools._seam -> lithos.errors",
           "lithos.tools.agents -> lithos.envelopes",
@@ -10856,7 +10911,7 @@
         "tests/test_quality.py"
       ]
     },
-    "source_hash": "9df8a897163d7548a5836124fa6eef55a2b9c12c6e5842243b72beeb90f45c2c",
+    "source_hash": "2a7dbdbef0d2aa4c4d46da0d8fc2658ea6e016baf3703ff0dc5918e88e69a35c",
     "tools": {
       "grimp": "3.14",
       "networkx": "3.6.1"
@@ -10897,11 +10952,11 @@
     },
     "lithos.cli": {
       "component": "Entrypoints",
-      "functions": 43,
-      "lines": 1303,
+      "functions": 44,
+      "lines": 1316,
       "max_complexity": 17,
       "path": "src/lithos/cli.py",
-      "sloc": 1056
+      "sloc": 1064
     },
     "lithos.cli_reconcile": {
       "component": "Entrypoints",
@@ -10961,11 +11016,11 @@
     },
     "lithos.errors": {
       "component": "Errors",
-      "functions": 9,
-      "lines": 211,
+      "functions": 10,
+      "lines": 240,
       "max_complexity": 2,
       "path": "src/lithos/errors.py",
-      "sloc": 158
+      "sloc": 182
     },
     "lithos.events": {
       "component": "Events",
@@ -11242,10 +11297,10 @@
     "lithos.pipeline": {
       "component": "Entrypoints",
       "functions": 3,
-      "lines": 238,
+      "lines": 243,
       "max_complexity": 14,
       "path": "src/lithos/pipeline.py",
-      "sloc": 194
+      "sloc": 198
     },
     "lithos.provenance": {
       "component": "Provenance",
@@ -11257,19 +11312,19 @@
     },
     "lithos.search": {
       "component": "Search",
-      "functions": 68,
-      "lines": 2102,
+      "functions": 72,
+      "lines": 2176,
       "max_complexity": 33,
       "path": "src/lithos/search.py",
-      "sloc": 1717
+      "sloc": 1781
     },
     "lithos.server": {
       "component": "Entrypoints",
       "functions": 26,
-      "lines": 894,
+      "lines": 897,
       "max_complexity": 15,
       "path": "src/lithos/server.py",
-      "sloc": 646
+      "sloc": 647
     },
     "lithos.sqlite_datetime": {
       "component": "Coordination",
@@ -11518,24 +11573,24 @@
         "sloc": 2717
       },
       "Entrypoints": {
-        "classes": 7,
-        "functions": 158,
+        "classes": 8,
+        "functions": 159,
         "largest_module": "lithos.cli",
-        "largest_module_lines": 1303,
-        "lines": 6669,
+        "largest_module_lines": 1316,
+        "lines": 6690,
         "modules": 13,
         "public_symbols": 40,
-        "sloc": 5417
+        "sloc": 5430
       },
       "Errors": {
-        "classes": 12,
-        "functions": 12,
+        "classes": 13,
+        "functions": 13,
         "largest_module": "lithos.errors",
-        "largest_module_lines": 211,
-        "lines": 276,
+        "largest_module_lines": 240,
+        "lines": 305,
         "modules": 2,
-        "public_symbols": 15,
-        "sloc": 205
+        "public_symbols": 16,
+        "sloc": 229
       },
       "Events": {
         "classes": 4,
@@ -11619,13 +11674,13 @@
       },
       "Search": {
         "classes": 12,
-        "functions": 68,
+        "functions": 72,
         "largest_module": "lithos.search",
-        "largest_module_lines": 2102,
-        "lines": 2102,
+        "largest_module_lines": 2176,
+        "lines": 2176,
         "modules": 1,
         "public_symbols": 15,
-        "sloc": 1717
+        "sloc": 1781
       },
       "SqliteStore": {
         "classes": 1,
@@ -11664,13 +11719,13 @@
       "lithos.telemetry",
       "lithos.tools.tasks"
     ],
-    "total_lines": 30991,
+    "total_lines": 31115,
     "total_modules": 62,
-    "total_sloc": 25230
+    "total_sloc": 25331
   },
   "tests": {
-    "ratio": 1.72,
-    "src_lines": 30991,
-    "test_lines": 53176
+    "ratio": 1.71,
+    "src_lines": 31115,
+    "test_lines": 53362
   }
 }

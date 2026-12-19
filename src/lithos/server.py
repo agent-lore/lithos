@@ -541,6 +541,9 @@ class LithosServer:
                     projection=self.projection,
                     intake=self.intake,
                     memory=self.memory,
+                    # rebuild_on_start clears the views below, which is the
+                    # explicit way to move the index to a new embedding model.
+                    check_embedding_model=not self._config.index.rebuild_on_start,
                 )
                 self._pipeline = pipeline
                 self.search = pipeline.search

@@ -20,6 +20,16 @@
 
 Permitted by the pre-1.0 compatibility policy in `SPECIFICATION.md §1.4`.
 
+- **Lithos refuses to start on an index built with another embedding
+  model.** The semantic index now records the model that built it
+  (`.chroma/.embedding_model`). When `search.embedding_model` names another
+  one, `lithos serve` and every CLI command that opens the semantic index
+  stop with an error naming both models; before, the change went unnoticed
+  and old and new vectors were mixed. Nothing is re-embedded implicitly:
+  rebuild with `lithos reindex --clear` (Docker: `./run.sh <env> reindex`),
+  or start once with `index.rebuild_on_start`. Upgrading needs no action:
+  an existing index has no record and is taken to match the configured
+  model (#473).
 - **`lithos_cache_lookup` with `source_url` no longer falls back to semantic
   search.** A URL miss is now a clean miss. Pass `semantic_fallback=True` to
   also accept a semantically close note.
@@ -47,6 +57,21 @@ Permitted by the pre-1.0 compatibility policy in `SPECIFICATION.md §1.4`.
   (`LITHOS_LCMA__LLM__NOTE_CHARS`). It now caps each note's whole text and
   defaults to 1200; the old setting defaulted to 700. Golden-set cases and
   call-log requests use the new key.
+
+### Added — embedding model
+
+- **Docker: choose the embedding model with one variable.**
+  `LITHOS_SEARCH__EMBEDDING_MODEL` is now a build argument of
+  `docker/Dockerfile` (the model baked into the image, which the image then
+  runs with) and is passed through `docker/docker-compose.yml` to the build
+  and to the server, so one line in `docker/.env.<env>` selects it.
+  `LITHOS_SEARCH__DEVICE`, `HF_HUB_OFFLINE` and `TRANSFORMERS_OFFLINE` are
+  passed through as well; the image stays offline unless they are set to `0`.
+- **`./run.sh <env> reindex`** stops the stack, runs `lithos reindex --clear`
+  in a one-off container and starts the stack again.
+- **Docs.** The README has an "Embedding model" section: the default is
+  English-only, how to set another model, and how to rebuild the index for
+  it (#470).
 
 ### Added — LLM synthesis
 
@@ -248,6 +273,9 @@ and the watcher path never unlinks a file
 
 ### Fixed
 
+- **A server startup failure is reported as itself when telemetry is off.**
+  The no-op span rejected the status description the server passes while
+  handling a startup error, so the real error was replaced by a `TypeError`.
 - **List fields stored as a scalar no longer break updates.** `tags`,
   `aliases`, `contributors` and `entities` were read with
   `data.get(key, [])`, which only defaults an absent key, so

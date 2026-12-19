@@ -13,6 +13,7 @@ from starlette.routing import Mount
 
 from lithos.cognitive_memory import CACHE_LOOKUP_MIN_SIMILARITY
 from lithos.config import LithosConfig
+from lithos.errors import EmbeddingModelMismatchError
 from lithos.frontmatter_codec import encode
 from lithos.knowledge import KnowledgeManager
 from lithos.search import SearchEngine
@@ -147,6 +148,36 @@ class TestServerInitialization:
         try:
             await server.initialize()
             rebuild.assert_awaited_once()
+        finally:
+            await server.shutdown()
+
+    @pytest.mark.asyncio
+    async def test_initialize_refuses_an_index_built_with_another_model(self, test_config):
+        """A changed search.embedding_model stops the server; it never re-embeds on its own."""
+        marker = test_config.storage.chroma_path / ".embedding_model"
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text("some-org/another-embedding-model")
+        server = LithosServer(test_config)
+        try:
+            with pytest.raises(EmbeddingModelMismatchError, match="lithos reindex --clear"):
+                await server.initialize()
+            assert marker.read_text() == "some-org/another-embedding-model"
+        finally:
+            await server.shutdown()
+
+    @pytest.mark.asyncio
+    async def test_initialize_with_rebuild_on_start_moves_the_index_to_the_configured_model(
+        self, test_config
+    ):
+        """index.rebuild_on_start is an explicit rebuild, so it accepts the model change."""
+        marker = test_config.storage.chroma_path / ".embedding_model"
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text("some-org/another-embedding-model")
+        test_config.index.rebuild_on_start = True
+        server = LithosServer(test_config)
+        try:
+            await server.initialize()
+            assert marker.read_text() == test_config.search.embedding_model
         finally:
             await server.shutdown()
 

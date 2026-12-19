@@ -23,10 +23,11 @@ import chromadb
 import networkx as nx
 import numpy as np
 import tantivy
+from chromadb.errors import NotFoundError
 from sentence_transformers import SentenceTransformer
 
 from lithos.config import LithosConfig, get_config
-from lithos.errors import IndexingError, SearchBackendError
+from lithos.errors import EmbeddingModelMismatchError, IndexingError, SearchBackendError
 from lithos.telemetry import lithos_metrics, traced
 
 if TYPE_CHECKING:
@@ -740,6 +741,54 @@ class ChromaIndex:
         self._model_lock: asyncio.Lock | None = None
         self._sync_model_lock = threading.Lock()
 
+    @property
+    def _model_marker_path(self) -> Path:
+        return self.chroma_path / ".embedding_model"
+
+    def recorded_model(self) -> str | None:
+        """Name of the model this store's vectors were built with, or None if unrecorded."""
+        try:
+            return self._model_marker_path.read_text(encoding="utf-8").strip() or None
+        except FileNotFoundError:
+            return None
+
+    def _record_model(self) -> None:
+        # Replaced whole: a marker cut short by a crash would read as
+        # unrecorded, and the store would be adopted under any model.
+        self.chroma_path.mkdir(parents=True, exist_ok=True)
+        pending = self._model_marker_path.with_suffix(".tmp")
+        pending.write_text(self.model_name, encoding="utf-8")
+        os.replace(pending, self._model_marker_path)
+
+    def check_model(self) -> None:
+        """Refuse a store whose vectors were built with another embedding model.
+
+        A store with no recorded model is adopted under the configured one: it is
+        either new or was built before the marker existed, and in both cases the
+        configured model is the only one it can have been built with. A store
+        that cannot be written to stays unrecorded and is opened all the same.
+
+        Raises:
+            EmbeddingModelMismatchError: The recorded model is not ``model_name``.
+        """
+        recorded = self.recorded_model()
+        if recorded is None:
+            try:
+                self._record_model()
+            except OSError as exc:
+                logger.warning(
+                    "Could not record the embedding model of the semantic index at %s: %s",
+                    self.chroma_path,
+                    exc,
+                )
+            else:
+                logger.info("Semantic index records its embedding model: %s", self.model_name)
+            return
+        if recorded != self.model_name:
+            raise EmbeddingModelMismatchError(
+                recorded=recorded, configured=self.model_name, store_path=self.chroma_path
+            )
+
     def _load_model_sync(self) -> SentenceTransformer:
         """Load the embedding model exactly once across sync and async callers."""
         with self._sync_model_lock:
@@ -1168,12 +1217,27 @@ collection.count()
             return set()
 
     def clear(self) -> None:
-        """Clear the entire collection."""
+        """Clear the entire collection.
+
+        An emptied store belongs to whichever model fills it next, so it is
+        re-recorded under the configured one. This is how an explicit rebuild
+        moves an index to a new embedding model. A store that could not be
+        emptied keeps the model it has.
+        """
         try:
             self.client.delete_collection("knowledge")
-            self._collection = None
-        except Exception:
+        except NotFoundError:
             pass
+        except Exception:
+            logger.warning(
+                "Could not clear the semantic index at %s; it keeps its vectors "
+                "and its recorded embedding model",
+                self.chroma_path,
+                exc_info=True,
+            )
+            return
+        self._collection = None
+        self._record_model()
 
     def count_chunks(self) -> int:
         """Get total number of chunks."""
@@ -1219,6 +1283,7 @@ class SearchEngine:
         *,
         ft_backend: TantivyIndex | None = None,
         semantic_backend: ChromaIndex | None = None,
+        check_embedding_model: bool = True,
     ) -> SearchEngine:
         """Construct a fully-initialised :class:`SearchEngine`.
 
@@ -1230,6 +1295,13 @@ class SearchEngine:
 
         ``ft_backend`` / ``semantic_backend`` forward to the constructor —
         see :meth:`__init__` for the contract.
+
+        A semantic index built with another embedding model than the configured
+        one raises :class:`~lithos.errors.EmbeddingModelMismatchError` before the
+        model is loaded. ``check_embedding_model=False`` is for a caller that is
+        about to clear the index (``lithos reindex --clear``, a server started
+        with ``index.rebuild_on_start``): the clear re-records it under the
+        configured model.
         """
         engine = cls(config=config, ft_backend=ft_backend, semantic_backend=semantic_backend)
 
@@ -1243,6 +1315,8 @@ class SearchEngine:
         # the open cost. Skip when the store is unhealthy — semantic search
         # will surface the error through the standard backend path.
         if engine._semantic_store_healthy:
+            if check_embedding_model:
+                engine._chroma.check_model()
             _ = engine._chroma.collection
 
         # Eagerly load the embedding model. Failure propagates so callers

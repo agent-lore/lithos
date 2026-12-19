@@ -10,13 +10,24 @@ from typing import Any
 import click
 
 from lithos.config import LithosConfig, load_config, set_config
+from lithos.errors import EmbeddingModelMismatchError
 from lithos.logging_config import setup_logging
 from lithos.telemetry import setup_telemetry, shutdown_telemetry
 
 logger = logging.getLogger(__name__)
 
 
-@click.group()
+class _LithosGroup(click.Group):
+    """Report an embedding-model mismatch as a CLI error, not a traceback."""
+
+    def invoke(self, ctx: click.Context) -> Any:
+        try:
+            return super().invoke(ctx)
+        except EmbeddingModelMismatchError as exc:
+            raise click.ClickException(str(exc)) from exc
+
+
+@click.group(cls=_LithosGroup)
 @click.option(
     "--config",
     "-c",
@@ -197,7 +208,9 @@ def reindex(ctx: click.Context, clear: bool) -> None:
         # Built through the shared factory so the graph is wired exactly as the
         # server wires it — one EdgeStore backing both the projection and the
         # intake (ADR-0006 Slice 1, #263).
-        pipeline = await build_pipeline(config)
+        # --clear is the explicit rebuild, so it may open an index that was
+        # built with another embedding model; the clear re-records it.
+        pipeline = await build_pipeline(config, check_embedding_model=not clear)
         search, graph = pipeline.search, pipeline.graph
         try:
             if clear:

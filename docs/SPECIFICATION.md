@@ -1374,14 +1374,21 @@ be gated behind it.
 1. Ensure data directories exist
 2. Initialize coordination database (`.lithos/coordination.db`)
 3. Check if Tantivy index needs rebuild (schema version mismatch)
-4. **Rebuild decision** (first matching condition wins):
+4. **Embedding-model check.** The semantic index records the model that built
+   its vectors (`.chroma/.embedding_model`). If it differs from
+   `search.embedding_model`, startup fails with an error naming both: an index
+   is never re-embedded implicitly. `rebuild_on_start` skips the check, because
+   the rebuild below clears the index and records the configured model; so does
+   `lithos reindex --clear`. An index with no recorded model (new, or built
+   before the marker existed) is recorded under the configured one.
+5. **Rebuild decision** (first matching condition wins):
    - `rebuild_on_start` config flag is set → full rebuild
    - Tantivy schema version requires rebuild → full rebuild
    - NetworkX graph cache (`.graph/graph.json`) fails to load → full rebuild
    - NetworkX graph cache `GRAPH_CACHE_VERSION` field does not match the expected version → silent rebuild with a warning log
    - Graph cache loads successfully → use existing indices
-5. **Full rebuild** (when triggered): clear all indices, scan `knowledge/` directory, re-parse and re-index every `.md` file
-6. Finish eager `SearchEngine.create()` initialization, including embedding-model load
+6. **Full rebuild** (when triggered): clear all indices, scan `knowledge/` directory, re-parse and re-index every `.md` file
+7. Finish eager `SearchEngine.create()` initialization, including embedding-model load
 
 **File watcher startup:** The server supports watching, but the watcher is started by the CLI `serve` command when `--watch` is enabled. `initialize()` does not start it by itself.
 
@@ -1639,7 +1646,9 @@ storage:
 
 # Search configuration
 search:
-  embedding_model: all-MiniLM-L6-v2  # sentence-transformers model
+  embedding_model: all-MiniLM-L6-v2  # sentence-transformers model (the default is
+                                     # English-only). Changing it needs an explicit
+                                     # `lithos reindex --clear`; see §6.1
   semantic_threshold: 0.3   # Default similarity threshold
   max_results: 50           # Maximum search results
   chunk_size: 500           # Target chunk size in characters
@@ -1652,7 +1661,8 @@ coordination:
 
 # Indexing
 index:
-  rebuild_on_start: false   # Force rebuild indices on startup
+  rebuild_on_start: false   # Force rebuild indices on startup (also accepts a
+                            # changed search.embedding_model)
   watch_debounce_ms: 500    # Debounce file changes
 
 # Telemetry

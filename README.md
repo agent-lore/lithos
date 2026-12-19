@@ -215,11 +215,71 @@ cd docker
 ./run.sh staging status       # show running containers for this stack
 ./run.sh prod down            # stop & remove the stack
 ./run.sh fuzz restart         # down + up
+./run.sh staging reindex      # stop, rebuild every index, start again
 ```
 
 Each environment gets its own container (`lithos`, `lithos-staging`,
 `lithos-fuzz`), its own host port, and its own data volume, so they can
 all run concurrently. Running `./run.sh` with no arguments prints usage.
+
+## Embedding model
+
+Semantic and hybrid search embed your notes with a
+[sentence-transformers](https://www.sbert.net/) model. The default,
+`all-MiniLM-L6-v2`, is small and fast, and it is **English-only**. On
+notes in another language it may add little to hybrid search over full-text
+alone, so choose a multilingual model there. One deployment measured this
+on a mostly Portuguese vault: see the
+[case study](docs/case-studies/2026-12-portuguese-vault/README.md).
+
+The model is one setting:
+
+| Where | How |
+|---|---|
+| Config file | `search.embedding_model: <model>` |
+| Environment | `LITHOS_SEARCH__EMBEDDING_MODEL=<model>` |
+| Docker (`run.sh`) | `LITHOS_SEARCH__EMBEDDING_MODEL=<model>` in `docker/.env.<env>` |
+
+`<model>` is a sentence-transformers name such as
+`ibm-granite/granite-embedding-107m-multilingual`.
+
+### Changing the model on an existing index
+
+An index is only valid for the model that built it, so Lithos records the
+model in the index and **refuses to start** when the setting names another
+one. The error names both models. Nothing is re-embedded on its own:
+rebuilding embeds every note again, which takes hours on a large vault
+without a GPU. Do it when you are ready:
+
+```bash
+lithos reindex --clear        # with the server stopped
+./run.sh <env> reindex        # Docker: stops the stack, rebuilds, starts it
+```
+
+Setting `index.rebuild_on_start: true` for one start does the same; left
+on, it rebuilds at every start. Full-text search does not use the model and
+is rebuilt alongside it.
+
+### Docker
+
+The image contains one model and never contacts HuggingFace at run time.
+With `run.sh`, the `LITHOS_SEARCH__EMBEDDING_MODEL` line in
+`docker/.env.<env>` selects the model for both the image build and the
+server, so `./run.sh <env> up` builds an image with that model in it.
+Building by hand:
+
+```bash
+docker build -f docker/Dockerfile \
+  --build-arg LITHOS_SEARCH__EMBEDDING_MODEL=<model> -t lithos:local .
+```
+
+To try a model without rebuilding the image, set `HF_HUB_OFFLINE=0` and
+`TRANSFORMERS_OFFLINE=0` as well: the server then downloads it at startup,
+and again each time the container is recreated.
+
+After a model change the container exits with the error above, and the
+compose restart policy keeps restarting it, until you run
+`./run.sh <env> reindex` or put the setting back.
 
 ## Telemetry & Observability
 
