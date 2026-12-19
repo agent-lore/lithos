@@ -24,9 +24,10 @@ import networkx as nx
 import numpy as np
 import tantivy
 from sentence_transformers import SentenceTransformer
+from sentence_transformers.util import ORIGINAL_TRANSFORMER_MODELS
 
 from lithos.config import LithosConfig, get_config
-from lithos.errors import IndexingError, SearchBackendError
+from lithos.errors import EmbeddingModelMismatchError, IndexingError, SearchBackendError
 from lithos.telemetry import lithos_metrics, traced
 
 if TYPE_CHECKING:
@@ -711,6 +712,29 @@ def _query_rows(
     ]
 
 
+# Read once at import: tests replace ``SentenceTransformer`` with a mock.
+_HUB_ORGANIZATION = SentenceTransformer.default_huggingface_organization
+
+
+def canonical_model_name(name: str) -> str:
+    """The model sentence-transformers loads for *name*.
+
+    The library reads a bare hub name as one of its own organisation's models,
+    so ``all-MiniLM-L6-v2`` and ``sentence-transformers/all-MiniLM-L6-v2`` are
+    one model. This applies the same rule, so that two spellings of one model
+    compare equal. A local path, a name with an organisation and a plain
+    transformers model are left as they are, as the library leaves them.
+    """
+    if (
+        _HUB_ORGANIZATION is None
+        or "/" in name
+        or os.path.exists(name)
+        or name.lower() in ORIGINAL_TRANSFORMER_MODELS
+    ):
+        return name
+    return f"{_HUB_ORGANIZATION}/{name}"
+
+
 class ChromaIndex:
     """ChromaDB semantic search index."""
 
@@ -739,6 +763,78 @@ class ChromaIndex:
         self._model: SentenceTransformer | None = None
         self._model_lock: asyncio.Lock | None = None
         self._sync_model_lock = threading.Lock()
+
+    @property
+    def _model_marker_path(self) -> Path:
+        return self.chroma_path / ".embedding_model"
+
+    def recorded_model(self) -> str | None:
+        """Name of the model this store's vectors were built with, or None if unrecorded."""
+        try:
+            return self._model_marker_path.read_text(encoding="utf-8").strip() or None
+        except FileNotFoundError:
+            return None
+
+    def _record_model(self) -> None:
+        # Replaced whole: a marker cut short by a crash would read as
+        # unrecorded, and the store would be adopted under any model.
+        self.chroma_path.mkdir(parents=True, exist_ok=True)
+        pending = self._model_marker_path.with_suffix(".tmp")
+        pending.write_text(self.model_name, encoding="utf-8")
+        os.replace(pending, self._model_marker_path)
+
+    def check_model(self) -> None:
+        """Refuse a store whose vectors were built with another embedding model.
+
+        Names are compared as the library resolves them
+        (:func:`canonical_model_name`), so two spellings of one model match. A
+        store with no recorded model passes; see :meth:`adopt_model`.
+
+        Raises:
+            EmbeddingModelMismatchError: The recorded model is not ``model_name``.
+        """
+        recorded = self.recorded_model()
+        if recorded is not None and canonical_model_name(recorded) != canonical_model_name(
+            self.model_name
+        ):
+            raise EmbeddingModelMismatchError(
+                recorded=recorded, configured=self.model_name, store_path=self.chroma_path
+            )
+
+    def adopt_model(self) -> None:
+        """Record the configured model on a store that has none recorded.
+
+        Such a store is new, or was built before the marker existed. Call this
+        only once the model has loaded: a name that cannot be loaded must not
+        become the recorded model of the index. A store that cannot be written
+        to stays unrecorded and is used all the same.
+
+        A store that already holds vectors is taken on trust, with a warning:
+        nothing says which model built them.
+        """
+        if self.recorded_model() is not None:
+            return
+        chunks = self.count_chunks()
+        try:
+            self._record_model()
+        except OSError as exc:
+            logger.warning(
+                "Could not record the embedding model of the semantic index at %s: %s",
+                self.chroma_path,
+                exc,
+            )
+            return
+        if chunks:
+            logger.warning(
+                "The semantic index at %s holds %d chunks and no record of the embedding "
+                "model that built them; it is now recorded as built with %r. If it was "
+                "built with another model, rebuild it: `lithos reindex --clear`.",
+                self.chroma_path,
+                chunks,
+                self.model_name,
+            )
+        else:
+            logger.info("Semantic index records its embedding model: %s", self.model_name)
 
     def _load_model_sync(self) -> SentenceTransformer:
         """Load the embedding model exactly once across sync and async callers."""
@@ -879,11 +975,14 @@ collection.count()
     def collection(self) -> chromadb.Collection:
         """Get or create collection."""
         if self._collection is None:
-            self._collection = self.client.get_or_create_collection(  # type: ignore[assignment]
-                name="knowledge",
-                metadata={"hnsw:space": "cosine"},
-            )
-        return self._collection  # type: ignore[return-value]
+            self._collection = self._open_collection()
+        return self._collection
+
+    def _open_collection(self) -> chromadb.Collection:
+        return self.client.get_or_create_collection(  # type: ignore[return-value]
+            name="knowledge",
+            metadata={"hnsw:space": "cosine"},
+        )
 
     def _chunk_id(self, doc_id: str, chunk_index: int) -> str:
         """Generate unique ID for a chunk."""
@@ -1168,12 +1267,20 @@ collection.count()
             return set()
 
     def clear(self) -> None:
-        """Clear the entire collection."""
-        try:
-            self.client.delete_collection("knowledge")
-            self._collection = None
-        except Exception:
-            pass
+        """Clear the entire collection.
+
+        An emptied store belongs to whichever model fills it next, so it is
+        re-recorded under the configured one. This is how an explicit rebuild
+        moves an index to a new embedding model.
+
+        A store that cannot be emptied raises, and keeps the model it has: a
+        rebuild that went on would leave old vectors under the new model.
+        """
+        # Opened first, so that a delete that fails is never "nothing to delete".
+        self._open_collection()
+        self.client.delete_collection("knowledge")
+        self._collection = None
+        self._record_model()
 
     def count_chunks(self) -> int:
         """Get total number of chunks."""
@@ -1219,6 +1326,7 @@ class SearchEngine:
         *,
         ft_backend: TantivyIndex | None = None,
         semantic_backend: ChromaIndex | None = None,
+        check_embedding_model: bool = True,
     ) -> SearchEngine:
         """Construct a fully-initialised :class:`SearchEngine`.
 
@@ -1230,6 +1338,13 @@ class SearchEngine:
 
         ``ft_backend`` / ``semantic_backend`` forward to the constructor —
         see :meth:`__init__` for the contract.
+
+        A semantic index built with another embedding model than the configured
+        one raises :class:`~lithos.errors.EmbeddingModelMismatchError` before the
+        model is loaded. ``check_embedding_model=False`` is for a caller that is
+        about to clear the index (``lithos reindex --clear``, a server started
+        with ``index.rebuild_on_start``): the clear re-records it under the
+        configured model.
         """
         engine = cls(config=config, ft_backend=ft_backend, semantic_backend=semantic_backend)
 
@@ -1243,11 +1358,19 @@ class SearchEngine:
         # the open cost. Skip when the store is unhealthy — semantic search
         # will surface the error through the standard backend path.
         if engine._semantic_store_healthy:
+            if check_embedding_model:
+                engine._chroma.check_model()
             _ = engine._chroma.collection
 
         # Eagerly load the embedding model. Failure propagates so callers
         # see a clear error rather than a silently-degraded engine.
         await engine._chroma.ensure_model_loaded()
+
+        # Not for a caller that is about to clear the index: the clear records
+        # the model when it succeeds, and when it fails the old vectors must
+        # not be left labelled with the new model.
+        if engine._semantic_store_healthy and check_embedding_model:
+            engine._chroma.adopt_model()
 
         return engine
 

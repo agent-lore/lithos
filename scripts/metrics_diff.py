@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Diff two architecture-metrics snapshots (docs/generated/metrics.json).
+"""Diff two architecture-metrics snapshots, as written by ``scripts/measure.py``.
 
 Prints one row per changed scalar metric, keyed by dotted path. Used by CI to
-append an informational delta table to the pull-request step summary, and
-locally via ``make metrics-diff``.
+append an informational delta table to the pull-request step summary (after
+measuring the base and the head in the same job), and locally via
+``make metrics-diff``.
 
 Usage:
     python scripts/metrics_diff.py BASE.json HEAD.json [--markdown]
@@ -129,8 +130,8 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(json.dumps(result, indent=2, sort_keys=True) + "\n")
         return 1 if args.check and result["blocked"] else 0
 
-    # No base snapshot (e.g. the port's own first PR, before metrics.json exists
-    # on the base branch): a full "— -> value" table for every metric is noise.
+    # No base snapshot (e.g. the port's own first PR, when the base revision has
+    # no kit to measure with): a full "— -> value" table for every metric is noise.
     if not old:
         sys.stdout.write(
             "### Architecture metrics: first snapshot (no base to diff)\n"

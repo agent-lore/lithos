@@ -1,6 +1,7 @@
 """CLI regression tests."""
 
 import asyncio
+from unittest.mock import MagicMock, patch
 
 import frontmatter as fm
 import pytest
@@ -490,3 +491,61 @@ class TestEvalRunAndCompare:
         assert "--extra-body" in bad_body.output
         missing = tmp_path / "nope.json"
         assert runner.invoke(cli, ["eval", "compare", str(missing), str(missing)]).exit_code != 0
+
+
+class TestReindexAfterEmbeddingModelChange:
+    """`lithos reindex` against an index built with another embedding model."""
+
+    OTHER_MODEL = "some-org/another-embedding-model"
+
+    def _index_built_with_another_model(self, test_config):
+        marker = test_config.storage.chroma_path / ".embedding_model"
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text(self.OTHER_MODEL)
+        return marker
+
+    def _reindex(self, test_config, *args):
+        with patch("lithos.search.SentenceTransformer", return_value=MagicMock()):
+            return CliRunner().invoke(
+                cli, ["--data-dir", str(test_config.storage.data_dir), "reindex", *args]
+            )
+
+    def test_reindex_refuses_and_says_how_to_rebuild(self, test_config):
+        marker = self._index_built_with_another_model(test_config)
+
+        result = self._reindex(test_config)
+
+        assert result.exit_code == 1
+        assert "Error:" in result.output
+        assert self.OTHER_MODEL in result.output
+        assert "lithos reindex --clear" in result.output
+        assert marker.read_text() == self.OTHER_MODEL
+
+    def test_reindex_that_fails_after_the_clear_exits_nonzero(self, test_config):
+        """`run.sh reindex` restarts the stack only if this command succeeds, so a
+        rebuild that died part-way (out of memory, say) must not exit 0."""
+        self._index_built_with_another_model(test_config)
+        asyncio.run(
+            KnowledgeManager(test_config).create(
+                title="Reindex Failure", content="A note to embed.", agent="cli-test"
+            )
+        )
+        model = MagicMock()
+        model.encode.side_effect = RuntimeError("out of memory")
+
+        with patch("lithos.search.SentenceTransformer", return_value=model):
+            result = CliRunner().invoke(
+                cli, ["--data-dir", str(test_config.storage.data_dir), "reindex", "--clear"]
+            )
+
+        assert result.exit_code == 1
+        assert "out of memory" in result.output
+        assert "did not complete" in result.output
+
+    def test_reindex_clear_rebuilds_for_the_configured_model(self, test_config):
+        marker = self._index_built_with_another_model(test_config)
+
+        result = self._reindex(test_config, "--clear")
+
+        assert result.exit_code == 0, result.output
+        assert marker.read_text() == test_config.search.embedding_model

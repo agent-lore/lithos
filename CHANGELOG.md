@@ -20,6 +20,26 @@
 
 Permitted by the pre-1.0 compatibility policy in `SPECIFICATION.md §1.4`.
 
+- **Lithos refuses to start on an index built with another embedding
+  model.** The semantic index now records the model that built it
+  (`.chroma/.embedding_model`). When `search.embedding_model` names another
+  one, `lithos serve` and every CLI command that opens the semantic index
+  stop with an error naming both models; before, the change went unnoticed
+  and old and new vectors were mixed. Nothing is re-embedded implicitly:
+  rebuild with `lithos reindex --clear` (Docker: `./run.sh <env> reindex`),
+  or start once with `index.rebuild_on_start`. Names are compared as
+  sentence-transformers resolves them, so `all-MiniLM-L6-v2` and
+  `sentence-transformers/all-MiniLM-L6-v2` are one model. Upgrading needs
+  no action: an existing index has no record and is taken to match the
+  configured model (#473). The exception is changing the model in the same
+  step as the upgrade: Lithos cannot tell, logs a warning and records the
+  new name over the old vectors, so run `lithos reindex --clear` yourself.
+- **`lithos reindex` exits non-zero when the rebuild does not complete.**
+  It used to print the backend errors and exit 0. A server started with
+  `index.rebuild_on_start` now fails to start in the same case, and any
+  rebuild stops if the semantic index cannot be cleared; before, a failed
+  clear was ignored. A rebuild Lithos starts on its own (schema change,
+  missing graph cache) still logs a backend failure and continues.
 - **`lithos_cache_lookup` with `source_url` no longer falls back to semantic
   search.** A URL miss is now a clean miss. Pass `semantic_fallback=True` to
   also accept a semantically close note.
@@ -54,6 +74,21 @@ Permitted by the pre-1.0 compatibility policy in `SPECIFICATION.md §1.4`.
   file is renamed. A Lithos write to the note, or `lithos validate --fix`,
   persists the id in the frontmatter and ends that. `SPECIFICATION.md §3.2`
   still lists `id` as required; this defines what happens when it is missing.
+
+### Added — embedding model
+
+- **Docker: choose the embedding model with one variable.**
+  `LITHOS_SEARCH__EMBEDDING_MODEL` is now a build argument of
+  `docker/Dockerfile` (the model baked into the image, which the image then
+  runs with) and is passed through `docker/docker-compose.yml` to the build
+  and to the server, so one line in `docker/.env.<env>` selects it.
+  `LITHOS_SEARCH__DEVICE`, `HF_HUB_OFFLINE` and `TRANSFORMERS_OFFLINE` are
+  passed through as well; the image stays offline unless they are set to `0`.
+- **`./run.sh <env> reindex`** stops the stack, runs `lithos reindex --clear`
+  in a one-off container and starts the stack again.
+- **Docs.** The README has an "Embedding model" section: the default is
+  English-only, how to set another model, and how to rebuild the index for
+  it (#470).
 
 ### Added — LLM synthesis
 
@@ -286,6 +321,13 @@ Known limits:
 
 ### Fixed
 
+- **A server startup failure is reported as itself when telemetry is off.**
+  The no-op span rejected the status description the server passes while
+  handling a startup error, so the real error was replaced by a `TypeError`.
+- **`lithos serve` exits when startup fails.** A failure after the stores
+  were opened reported the error and then hung: their worker threads kept
+  the process alive, so a supervisor saw a live server that never served.
+  The CLI now shuts the server down before it exits.
 - **List fields stored as a scalar no longer break updates.** `tags`,
   `aliases`, `contributors` and `entities` were read with
   `data.get(key, [])`, which only defaults an absent key, so

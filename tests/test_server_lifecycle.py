@@ -94,3 +94,64 @@ class TestServerLifecycleValidation:
 
         assert result.returncode == 0, result.stderr
         assert "lifecycle-ok" in result.stdout
+
+    def test_serve_exits_when_the_startup_rebuild_fails(self, temp_dir: Path) -> None:
+        """`lithos serve` must exit, not hang, when startup fails after the stores opened.
+
+        With index.rebuild_on_start a rebuild that fails stops the server. The
+        stores opened before the failure hold aiosqlite worker threads; unless
+        the CLI shuts the server down, the interpreter waits on them forever and
+        a supervisor sees a live process that never serves.
+        """
+        repo_root = Path(__file__).resolve().parents[1]
+        knowledge = temp_dir / "knowledge"
+        knowledge.mkdir(parents=True)
+        (knowledge / "note.md").write_text(
+            "---\n"
+            "id: 11111111-1111-4111-8111-111111111111\n"
+            "title: Rebuild Failure\n"
+            "author: test\n"
+            "---\n"
+            "A note to embed.\n"
+        )
+        script = textwrap.dedent(
+            f"""
+            from unittest.mock import MagicMock, patch
+
+            from lithos.cli import cli
+            from lithos.search import ChromaIndex
+
+            with (
+                patch("lithos.search.SentenceTransformer", return_value=MagicMock()),
+                patch.object(
+                    ChromaIndex, "add_document", side_effect=RuntimeError("out of memory")
+                ),
+            ):
+                cli(["--data-dir", {str(temp_dir)!r}, "serve", "--no-watch"])
+            """
+        )
+        env = {k: v for k, v in os.environ.items() if not k.startswith("LITHOS_")}
+        src_path = str(repo_root / "src")
+        existing_pythonpath = env.get("PYTHONPATH")
+        env["PYTHONPATH"] = (
+            src_path
+            if not existing_pythonpath
+            else os.pathsep.join((src_path, existing_pythonpath))
+        )
+        env["LITHOS_INDEX__REBUILD_ON_START"] = "true"
+        env["LITHOS_OTEL_ENABLED"] = "false"
+
+        # A hang surfaces as subprocess.TimeoutExpired.
+        result = subprocess.run(
+            [sys.executable, "-c", script],
+            cwd=repo_root,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+
+        assert result.returncode == 1, result.stderr
+        assert "rebuild did not complete" in result.stderr
