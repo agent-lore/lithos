@@ -42,6 +42,7 @@ from lithos.frontmatter_codec import (
     normalize_derived_from_ids_lenient,
     normalize_url,
     normalize_yaml_dates,
+    parse_str_list,
     slugify,
 )
 from lithos.id_resolution import PathPrefixIndex, PrefixIndex
@@ -117,7 +118,8 @@ class CachedMeta:
 
         YAML-native ``date``/``datetime`` values are normalised to ISO-8601
         strings first (#407), mirroring ``KnowledgeMetadata.from_dict`` — a
-        bare date in any key must never poison the inverted indexes.
+        bare date in any key must never poison the inverted indexes. A scalar
+        ``tags``/``entities`` heals through the same ``parse_str_list`` too.
         """
         meta = normalize_yaml_dates(meta)
         raw_updated = meta.get("updated_at")
@@ -145,18 +147,16 @@ class CachedMeta:
             if isinstance(raw_namespace, str) and raw_namespace
             else derive_namespace(rel_path)
         )
-        raw_tags = meta.get("tags", [])
         raw_author = meta.get("author", "")
         raw_access_scope = meta.get("access_scope")
         raw_source = meta.get("source")
         raw_note_type = meta.get("note_type")
         raw_status = meta.get("status")
         raw_source_url = meta.get("source_url")
-        raw_entities = meta.get("entities", [])
         return cls(
             title=meta.get("title", "") if isinstance(meta.get("title"), str) else "",
             author=raw_author if isinstance(raw_author, str) else "",
-            tags=raw_tags if isinstance(raw_tags, list) else [],
+            tags=parse_str_list(meta.get("tags"), split_commas=True),
             updated_at=updated_at,
             path=rel_path,
             namespace=namespace,
@@ -166,7 +166,7 @@ class CachedMeta:
             note_type=raw_note_type if isinstance(raw_note_type, str) else None,
             status=raw_status if isinstance(raw_status, str) else None,
             source_url=raw_source_url if isinstance(raw_source_url, str) else None,
-            entities=raw_entities if isinstance(raw_entities, list) else [],
+            entities=parse_str_list(meta.get("entities")),
             extra=extract_extra(meta),
             seq=seq,
         )

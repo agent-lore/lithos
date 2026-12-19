@@ -62,7 +62,7 @@
       "tests/test_quality.py"
     ]
   },
-  "source_hash": "d3c12c49edb09b2d901ecaf3772d9ce97e98c2b028a9f12a18112ad72c198049",
+  "source_hash": "4cf43221efae170a9fb9f19ad5d46f13e00732585da5b85728ad6cab10903b46",
   "tools": {
     "grimp": "3.14",
     "networkx": "3.6.1"
@@ -116,7 +116,7 @@ in the same PR. Lower thresholds when that protects useful improvements.
 | unchanged | function_complexity | lithos.coordination.CoordinationService.spawn_task | 11 | 11 | review | — |
 | unchanged | function_complexity | lithos.coordination.CoordinationService.update_task | 11 | 11 | review | — |
 | unchanged | function_complexity | lithos.coordination.CoordinationService.upsert_task_edge | 16 | 16 | review | — |
-| unchanged | function_complexity | lithos.corpus_index.CachedMeta.from_frontmatter | 17 | 17 | review | — |
+| unchanged | function_complexity | lithos.corpus_index.CachedMeta.from_frontmatter | 15 | 15 | review | — |
 | unchanged | function_complexity | lithos.corpus_index.CorpusIndex.candidate_ids | 17 | 17 | review | — |
 | unchanged | function_complexity | lithos.corpus_index.CorpusIndex.provenance_neighbours | 17 | 17 | review | — |
 | unchanged | function_complexity | lithos.corpus_index.CorpusIndex.rebuild | 17 | 17 | review | — |
@@ -239,7 +239,7 @@ in the same PR. Lower thresholds when that protects useful improvements.
 | unchanged | module_lines | lithos.cli | 1303 | 1303 | review | — |
 | unchanged | module_lines | lithos.cognitive_memory | 1576 | 1576 | review | — |
 | unchanged | module_lines | lithos.coordination | 2866 | 2866 | review | — |
-| unchanged | module_lines | lithos.frontmatter_codec | 806 | 806 | review | — |
+| unchanged | module_lines | lithos.frontmatter_codec | 836 | 836 | review | — |
 | unchanged | module_lines | lithos.graph | 877 | 877 | review | — |
 | unchanged | module_lines | lithos.knowledge | 1344 | 1344 | review | — |
 | unchanged | module_lines | lithos.lcma.scouts | 1036 | 1036 | review | — |
@@ -285,7 +285,7 @@ Instability I = fan-out / (fan-in + fan-out): 0 = stable (many dependents),
 
 | Component | Modules | Lines | SLOC | Fan-in | Fan-out | Instability | Max complexity | Functions > 10 |
 |---|---:|---:|---:|---:|---:|---:|---|---:|
-| Codec | 1 | 806 | 609 | 7 | 0 | 0.00 | 14 (`lithos.frontmatter_codec.KnowledgeMetadata.from_dict`) | 3 |
+| Codec | 1 | 836 | 634 | 7 | 0 | 0.00 | 14 (`lithos.frontmatter_codec.KnowledgeMetadata.from_dict`) | 3 |
 | CognitiveMemory | 1 | 1576 | 1331 | 1 | 12 | 0.92 | 26 (`lithos.cognitive_memory.CognitiveMemory.validate_task_feedback`) | 3 |
 | Config | 1 | 620 | 424 | 11 | 1 | 0.08 | 14 (`lithos.config.LithosConfig._apply_backward_compat_env_overrides`) | 1 |
 | Coordination | 3 | 3217 | 2717 | 4 | 5 | 0.56 | 21 (`lithos.coordination.CoordinationService.create_task`) | 7 |
@@ -305,7 +305,7 @@ Instability I = fan-out / (fan-in + fan-out): 0 = stable (many dependents),
 
 ## Size
 
-- Modules: **62**, lines: **30960**, SLOC: **25204**
+- Modules: **62**, lines: **30990**, SLOC: **25229**
 - Largest module: `lithos.coordination` (2866 lines)
 - Modules over 800 lines: **12**
   - `lithos.cli`
@@ -323,7 +323,7 @@ Instability I = fan-out / (fan-in + fan-out): 0 = stable (many dependents),
 
 ## Complexity
 
-- Functions: **1018**, cyclomatic > 10: **73**
+- Functions: **1019**, cyclomatic > 10: **73**
 - Cyclomatic distribution: median **2**, p90 **9**, max **70**
 - Function length (lines): median 14, p90 62, max 1006 (`lithos.tools.tasks.register`); over 75: **63**
 
@@ -403,4 +403,4 @@ Private-name reaches across module seams. Both counts can be pinned as
 
 - Domain models: **45** (26 associations, 0 without docstrings)
 - MCP tools: **39** (0 without docstrings)
-- Test-to-source line ratio: **1.71** (53049 test lines / 30960 source lines)
+- Test-to-source line ratio: **1.72** (53176 test lines / 30990 source lines)

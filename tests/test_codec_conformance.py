@@ -258,6 +258,48 @@ class TestConfidenceContract:
 # ---------------------------------------------------------------------------
 
 
+class TestListFieldHealing:
+    """Reads heal a list field that a writer stored as a scalar."""
+
+    def test_empty_scalar_list_fields_decode_to_empty_lists(self):
+        text = (
+            '---\nid: x\ntitle: T\ntags: ""\ncontributors: ""\nentities: ""\naliases:\n---\nBody.'
+        )
+        meta = decode(text, Path("a.md")).metadata
+        assert meta.tags == []
+        assert meta.contributors == []
+        assert meta.entities == []
+        assert meta.aliases == []
+
+    def test_comma_separated_tags_decode_to_items(self):
+        text = "---\nid: x\ntitle: T\ntags: java, techlead , ai\n---\nBody."
+        assert decode(text, Path("a.md")).metadata.tags == ["java", "techlead", "ai"]
+
+    def test_scalar_contributor_decodes_to_one_item(self):
+        text = "---\nid: x\ntitle: T\ncontributors: some-agent\n---\nBody."
+        assert decode(text, Path("a.md")).metadata.contributors == ["some-agent"]
+
+    def test_list_fields_pass_through_unchanged(self):
+        text = "---\nid: x\ntitle: T\ntags: [a, b]\ncontributors: [c]\n---\nBody."
+        meta = decode(text, Path("a.md")).metadata
+        assert meta.tags == ["a", "b"]
+        assert meta.contributors == ["c"]
+
+    def test_non_string_scalar_decodes_to_one_string_item(self):
+        text = "---\nid: x\ntitle: T\ntags: 2026\naliases: 1.5\n---\nBody."
+        meta = decode(text, Path("a.md")).metadata
+        assert meta.tags == ["2026"]
+        assert meta.aliases == ["1.5"]
+
+    def test_mapping_and_set_decode_to_empty_lists_with_a_warning(self, caplog):
+        text = "---\nid: x\ntitle: T\ntags: {a: 1}\nentities: !!set {b, c}\n---\nBody."
+        with caplog.at_level("WARNING", logger="lithos.frontmatter_codec"):
+            meta = decode(text, Path("a.md")).metadata
+        assert meta.tags == []
+        assert meta.entities == []
+        assert caplog.text.count("parse_str_list") == 2
+
+
 class TestPurity:
     def test_decode_takes_text_not_a_path(self):
         """decode's first argument is bytes-already-read; a nonexistent path in

@@ -11,7 +11,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from lithos.corpus_index import CachedMeta, CorpusIndex, ScannedNote
+from lithos.frontmatter_codec import KnowledgeMetadata
 
 MISSING_SOURCE_WARNING = "derived_from_ids contains missing document: {}"
 
@@ -376,6 +379,59 @@ def test_rebuild_survives_date_mapping_keys_and_mixed_key_types():
     assert idx.has_document("M")
     cached = idx.get_cached_meta("K")
     assert cached is not None and cached.extra["custom"] == {"2026-07-30": "value"}
+
+
+# ---------------------------------------------------------------------------
+# List fields stored as a scalar — the scan path heals them as the decode does
+# ---------------------------------------------------------------------------
+
+
+def test_from_frontmatter_heals_scalar_tags_and_entities():
+    cached = CachedMeta.from_frontmatter(
+        {"tags": "java, techlead , ai", "entities": "Lovelace, Ada"}, Path("n.md"), seq=1
+    )
+    assert cached.tags == ["java", "techlead", "ai"]
+    # Only tags split on commas: a comma can be part of an entity name.
+    assert cached.entities == ["Lovelace, Ada"]
+
+
+@pytest.mark.parametrize("raw", ["", None, "a, b", "solo", 2026, {"a": 1}, ["x", "y"]])
+def test_from_frontmatter_reads_list_fields_like_the_full_decode(raw: object):
+    """The startup scan and ``KnowledgeMetadata.from_dict`` are the two YAML
+    ingestion points; a note must carry the same tags and entities through
+    either, or a tag filter that works until a restart stops working after it."""
+    fm = {"id": "S", "title": "Scalar", "tags": raw, "entities": raw}
+
+    cached = CachedMeta.from_frontmatter(dict(fm), Path("s.md"), seq=1)
+    decoded = KnowledgeMetadata.from_dict(dict(fm))
+
+    assert cached.tags == decoded.tags
+    assert cached.entities == decoded.entities
+    assert isinstance(cached.tags, list) and isinstance(cached.entities, list)
+
+
+def test_rebuild_indexes_scalar_tags_and_entities():
+    idx = CorpusIndex()
+    idx.rebuild(
+        [
+            ScannedNote(
+                doc_id="S",
+                title="Scalar",
+                frontmatter={"id": "S", "title": "Scalar", "tags": "java, techlead"},
+                rel_path=Path("s.md"),
+            ),
+            ScannedNote(
+                doc_id="E",
+                title="Empty",
+                frontmatter={"id": "E", "title": "Empty", "tags": "", "entities": "Lithos"},
+                rel_path=Path("e.md"),
+            ),
+        ]
+    )
+    assert idx.candidate_ids(
+        tags=["techlead"], author=None, metadata_match=None, exclude_status=None
+    ) == {"S"}
+    assert idx.entities_candidate_ids(["Lithos"]) == {"E"}
 
 
 # ---------------------------------------------------------------------------
