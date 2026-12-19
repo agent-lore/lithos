@@ -162,7 +162,8 @@ def register(mcp: FastMCP, server: LithosServer) -> None:
                          In those modes tags/author/path_prefix/entities
                          scope the ranking itself, so a small area is not
                          crowded out by better matches elsewhere.
-            threshold: Minimum similarity 0-1 for semantic/hybrid (default: 0.5)
+            threshold: Minimum similarity 0-1 for semantic/hybrid (default:
+                       ``search.semantic_threshold`` from the config, 0.3)
             seed_ids: Starting document IDs for graph mode.  If omitted,
                       seeds are discovered via hybrid search.
             graph_depth: BFS hop depth for graph mode (1-3, default: 2)

@@ -9639,7 +9639,7 @@
     },
     "lithos.tools.read_search.register": {
       "complexity": 1,
-      "length": 728,
+      "length": 729,
       "module": "lithos.tools.read_search",
       "path": "src/lithos/tools/read_search.py",
       "paths": [
@@ -9693,7 +9693,7 @@
     },
     "lithos.tools.read_search.register.lithos_search": {
       "complexity": 20,
-      "length": 176,
+      "length": 177,
       "module": "lithos.tools.read_search",
       "path": "src/lithos/tools/read_search.py",
       "paths": [
@@ -10856,7 +10856,7 @@
         "tests/test_quality.py"
       ]
     },
-    "source_hash": "4cf43221efae170a9fb9f19ad5d46f13e00732585da5b85728ad6cab10903b46",
+    "source_hash": "9df8a897163d7548a5836124fa6eef55a2b9c12c6e5842243b72beeb90f45c2c",
     "tools": {
       "grimp": "3.14",
       "networkx": "3.6.1"
@@ -11338,10 +11338,10 @@
     "lithos.tools.read_search": {
       "component": "Entrypoints",
       "functions": 9,
-      "lines": 761,
+      "lines": 762,
       "max_complexity": 30,
       "path": "src/lithos/tools/read_search.py",
-      "sloc": 621
+      "sloc": 622
     },
     "lithos.tools.tasks": {
       "component": "Entrypoints",
@@ -11522,10 +11522,10 @@
         "functions": 158,
         "largest_module": "lithos.cli",
         "largest_module_lines": 1303,
-        "lines": 6668,
+        "lines": 6669,
         "modules": 13,
         "public_symbols": 40,
-        "sloc": 5416
+        "sloc": 5417
       },
       "Errors": {
         "classes": 12,
@@ -11664,13 +11664,13 @@
       "lithos.telemetry",
       "lithos.tools.tasks"
     ],
-    "total_lines": 30990,
+    "total_lines": 30991,
     "total_modules": 62,
-    "total_sloc": 25229
+    "total_sloc": 25230
   },
   "tests": {
     "ratio": 1.72,
-    "src_lines": 30990,
+    "src_lines": 30991,
     "test_lines": 53176
   }
 }
