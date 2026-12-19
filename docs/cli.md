@@ -113,6 +113,9 @@ lithos reindex --clear
 
 Use this after manually editing or adding Markdown files outside of the MCP interface.
 
+`reindex` exits with a non-zero status when a search backend could not be
+rebuilt; the index is then incomplete, and running it again repairs it.
+
 `reindex --clear` is also the explicit rebuild after changing
 `search.embedding_model`. Every command that opens the semantic index,
 `serve` included, stops with an error naming both models when the index was

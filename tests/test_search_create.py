@@ -166,20 +166,81 @@ async def test_create_opens_an_unrecorded_index_it_cannot_write_the_marker_to(
 
 
 @pytest.mark.asyncio
-async def test_an_index_that_could_not_be_cleared_keeps_its_recorded_model(
+async def test_an_index_that_cannot_be_cleared_stops_the_rebuild(
     test_config: LithosConfig,
 ) -> None:
-    """Old vectors that survive a failed clear must stay labelled with their model."""
+    """A rebuild that went on would leave the old vectors under the new model."""
     await _create(test_config)
     _model_marker(test_config).write_text(OTHER_MODEL)
     engine = await _create(test_config, check_embedding_model=False)
 
-    with patch.object(
-        engine._chroma.client, "delete_collection", side_effect=RuntimeError("store busy")
+    with (
+        patch.object(
+            engine._chroma.client, "delete_collection", side_effect=RuntimeError("store busy")
+        ),
+        pytest.raises(RuntimeError, match="store busy"),
     ):
         engine.clear_all()
 
     assert _model_marker(test_config).read_text() == OTHER_MODEL
+
+
+@pytest.mark.asyncio
+async def test_clearing_an_index_that_has_no_collection_yet_succeeds(
+    test_config: LithosConfig,
+) -> None:
+    engine = await _create(test_config)
+    engine._chroma.client.delete_collection("knowledge")
+
+    engine.clear_all()
+
+    assert _model_marker(test_config).read_text() == test_config.search.embedding_model
+
+
+@pytest.mark.asyncio
+async def test_a_model_that_fails_to_load_is_not_recorded(test_config: LithosConfig) -> None:
+    """A mistyped model name must not become the recorded model of a new index,
+    or the corrected name would be refused."""
+    with (
+        patch("lithos.search.SentenceTransformer", side_effect=OSError("no such model")),
+        pytest.raises(OSError, match="no such model"),
+    ):
+        await SearchEngine.create(test_config)
+
+    assert not _model_marker(test_config).exists()
+
+    await _create(test_config)
+    assert _model_marker(test_config).read_text() == test_config.search.embedding_model
+
+
+@pytest.mark.asyncio
+async def test_adopting_an_index_that_holds_vectors_warns(
+    test_config: LithosConfig, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Nothing says which model built a populated index from before the marker,
+    so the operator is told it was taken on trust and how to rebuild it."""
+    await _create(test_config)
+    _model_marker(test_config).unlink()
+
+    with (
+        patch.object(ChromaIndex, "count_chunks", return_value=3),
+        caplog.at_level("WARNING", logger="lithos.search"),
+    ):
+        await _create(test_config)
+
+    assert _model_marker(test_config).read_text() == test_config.search.embedding_model
+    assert "no record of the embedding model" in caplog.text
+    assert "lithos reindex --clear" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_adopting_an_empty_index_does_not_warn(
+    test_config: LithosConfig, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level("WARNING", logger="lithos.search"):
+        await _create(test_config)
+
+    assert "no record of the embedding model" not in caplog.text
 
 
 @pytest.mark.parametrize(

@@ -481,6 +481,27 @@ class TestReindexAfterEmbeddingModelChange:
         assert "lithos reindex --clear" in result.output
         assert marker.read_text() == self.OTHER_MODEL
 
+    def test_reindex_that_fails_after_the_clear_exits_nonzero(self, test_config):
+        """`run.sh reindex` restarts the stack only if this command succeeds, so a
+        rebuild that died part-way (out of memory, say) must not exit 0."""
+        self._index_built_with_another_model(test_config)
+        asyncio.run(
+            KnowledgeManager(test_config).create(
+                title="Reindex Failure", content="A note to embed.", agent="cli-test"
+            )
+        )
+        model = MagicMock()
+        model.encode.side_effect = RuntimeError("out of memory")
+
+        with patch("lithos.search.SentenceTransformer", return_value=model):
+            result = CliRunner().invoke(
+                cli, ["--data-dir", str(test_config.storage.data_dir), "reindex", "--clear"]
+            )
+
+        assert result.exit_code == 1
+        assert "out of memory" in result.output
+        assert "did not complete" in result.output
+
     def test_reindex_clear_rebuilds_for_the_configured_model(self, test_config):
         marker = self._index_built_with_another_model(test_config)
 

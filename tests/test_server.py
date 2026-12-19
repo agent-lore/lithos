@@ -13,10 +13,10 @@ from starlette.routing import Mount
 
 from lithos.cognitive_memory import CACHE_LOOKUP_MIN_SIMILARITY
 from lithos.config import LithosConfig
-from lithos.errors import EmbeddingModelMismatchError
+from lithos.errors import EmbeddingModelMismatchError, SearchBackendError
 from lithos.frontmatter_codec import encode
 from lithos.knowledge import KnowledgeManager
-from lithos.search import SearchEngine
+from lithos.search import ChromaIndex, SearchEngine
 from lithos.server import LithosServer, create_server, get_server
 from lithos.watch_intake import WatchIntake
 
@@ -178,6 +178,47 @@ class TestServerInitialization:
         try:
             await server.initialize()
             assert marker.read_text() == test_config.search.embedding_model
+        finally:
+            await server.shutdown()
+
+    @pytest.mark.asyncio
+    async def test_initialize_with_rebuild_on_start_stops_when_the_index_cannot_be_cleared(
+        self, test_config
+    ):
+        """With the model check skipped, a clear that fails must not go on to
+        serve the old vectors under the new model."""
+        marker = test_config.storage.chroma_path / ".embedding_model"
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text("some-org/another-embedding-model")
+        test_config.index.rebuild_on_start = True
+        server = LithosServer(test_config)
+        try:
+            with (
+                patch.object(ChromaIndex, "clear", side_effect=RuntimeError("store busy")),
+                pytest.raises(RuntimeError, match="store busy"),
+            ):
+                await server.initialize()
+            assert marker.read_text() == "some-org/another-embedding-model"
+        finally:
+            await server.shutdown()
+
+    @pytest.mark.asyncio
+    async def test_initialize_with_rebuild_on_start_stops_when_the_rebuild_fails(self, test_config):
+        """A rebuild the operator asked for must not end in a half-built index
+        that is served as if it were complete."""
+        await KnowledgeManager(test_config).create(
+            title="Rebuild Failure", content="A note to embed.", agent="test-agent"
+        )
+        test_config.index.rebuild_on_start = True
+        server = LithosServer(test_config)
+        try:
+            with (
+                patch.object(
+                    ChromaIndex, "add_document", side_effect=RuntimeError("out of memory")
+                ),
+                pytest.raises(SearchBackendError, match="rebuild did not complete"),
+            ):
+                await server.initialize()
         finally:
             await server.shutdown()
 

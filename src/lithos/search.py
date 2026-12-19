@@ -23,7 +23,6 @@ import chromadb
 import networkx as nx
 import numpy as np
 import tantivy
-from chromadb.errors import NotFoundError
 from sentence_transformers import SentenceTransformer
 from sentence_transformers.util import ORIGINAL_TRANSFORMER_MODELS
 
@@ -787,34 +786,55 @@ class ChromaIndex:
     def check_model(self) -> None:
         """Refuse a store whose vectors were built with another embedding model.
 
-        A store with no recorded model is adopted under the configured one: it is
-        either new or was built before the marker existed, and in both cases the
-        configured model is the only one it can have been built with. A store
-        that cannot be written to stays unrecorded and is opened all the same.
-
         Names are compared as the library resolves them
-        (:func:`canonical_model_name`), so two spellings of one model match.
+        (:func:`canonical_model_name`), so two spellings of one model match. A
+        store with no recorded model passes; see :meth:`adopt_model`.
 
         Raises:
             EmbeddingModelMismatchError: The recorded model is not ``model_name``.
         """
         recorded = self.recorded_model()
-        if recorded is None:
-            try:
-                self._record_model()
-            except OSError as exc:
-                logger.warning(
-                    "Could not record the embedding model of the semantic index at %s: %s",
-                    self.chroma_path,
-                    exc,
-                )
-            else:
-                logger.info("Semantic index records its embedding model: %s", self.model_name)
-            return
-        if canonical_model_name(recorded) != canonical_model_name(self.model_name):
+        if recorded is not None and canonical_model_name(recorded) != canonical_model_name(
+            self.model_name
+        ):
             raise EmbeddingModelMismatchError(
                 recorded=recorded, configured=self.model_name, store_path=self.chroma_path
             )
+
+    def adopt_model(self) -> None:
+        """Record the configured model on a store that has none recorded.
+
+        Such a store is new, or was built before the marker existed. Call this
+        only once the model has loaded: a name that cannot be loaded must not
+        become the recorded model of the index. A store that cannot be written
+        to stays unrecorded and is used all the same.
+
+        A store that already holds vectors is taken on trust, with a warning:
+        nothing says which model built them.
+        """
+        if self.recorded_model() is not None:
+            return
+        chunks = self.count_chunks()
+        try:
+            self._record_model()
+        except OSError as exc:
+            logger.warning(
+                "Could not record the embedding model of the semantic index at %s: %s",
+                self.chroma_path,
+                exc,
+            )
+            return
+        if chunks:
+            logger.warning(
+                "The semantic index at %s holds %d chunks and no record of the embedding "
+                "model that built them; it is now recorded as built with %r. If it was "
+                "built with another model, rebuild it: `lithos reindex --clear`.",
+                self.chroma_path,
+                chunks,
+                self.model_name,
+            )
+        else:
+            logger.info("Semantic index records its embedding model: %s", self.model_name)
 
     def _load_model_sync(self) -> SentenceTransformer:
         """Load the embedding model exactly once across sync and async callers."""
@@ -955,11 +975,14 @@ collection.count()
     def collection(self) -> chromadb.Collection:
         """Get or create collection."""
         if self._collection is None:
-            self._collection = self.client.get_or_create_collection(  # type: ignore[assignment]
-                name="knowledge",
-                metadata={"hnsw:space": "cosine"},
-            )
-        return self._collection  # type: ignore[return-value]
+            self._collection = self._open_collection()
+        return self._collection
+
+    def _open_collection(self) -> chromadb.Collection:
+        return self.client.get_or_create_collection(  # type: ignore[return-value]
+            name="knowledge",
+            metadata={"hnsw:space": "cosine"},
+        )
 
     def _chunk_id(self, doc_id: str, chunk_index: int) -> str:
         """Generate unique ID for a chunk."""
@@ -1248,21 +1271,14 @@ collection.count()
 
         An emptied store belongs to whichever model fills it next, so it is
         re-recorded under the configured one. This is how an explicit rebuild
-        moves an index to a new embedding model. A store that could not be
-        emptied keeps the model it has.
+        moves an index to a new embedding model.
+
+        A store that cannot be emptied raises, and keeps the model it has: a
+        rebuild that went on would leave old vectors under the new model.
         """
-        try:
-            self.client.delete_collection("knowledge")
-        except NotFoundError:
-            pass
-        except Exception:
-            logger.warning(
-                "Could not clear the semantic index at %s; it keeps its vectors "
-                "and its recorded embedding model",
-                self.chroma_path,
-                exc_info=True,
-            )
-            return
+        # Opened first, so that a delete that fails is never "nothing to delete".
+        self._open_collection()
+        self.client.delete_collection("knowledge")
         self._collection = None
         self._record_model()
 
@@ -1349,6 +1365,9 @@ class SearchEngine:
         # Eagerly load the embedding model. Failure propagates so callers
         # see a clear error rather than a silently-degraded engine.
         await engine._chroma.ensure_model_loaded()
+
+        if engine._semantic_store_healthy:
+            engine._chroma.adopt_model()
 
         return engine
 

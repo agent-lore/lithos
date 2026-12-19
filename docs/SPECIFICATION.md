@@ -1381,14 +1381,16 @@ be gated behind it.
    resolves them: a name with no organisation is `sentence-transformers/<name>`. `rebuild_on_start` skips the check, because
    the rebuild below clears the index and records the configured model; so does
    `lithos reindex --clear`. An index with no recorded model (new, or built
-   before the marker existed) is recorded under the configured one.
+   before the marker existed) is recorded under the configured one, once that
+   model has loaded; a warning is logged when such an index already holds
+   vectors, because nothing says which model built them.
 5. **Rebuild decision** (first matching condition wins):
    - `rebuild_on_start` config flag is set → full rebuild
    - Tantivy schema version requires rebuild → full rebuild
    - NetworkX graph cache (`.graph/graph.json`) fails to load → full rebuild
    - NetworkX graph cache `GRAPH_CACHE_VERSION` field does not match the expected version → silent rebuild with a warning log
    - Graph cache loads successfully → use existing indices
-6. **Full rebuild** (when triggered): clear all indices, scan `knowledge/` directory, re-parse and re-index every `.md` file
+6. **Full rebuild** (when triggered): clear all indices, scan `knowledge/` directory, re-parse and re-index every `.md` file. If the semantic index cannot be cleared, startup fails. If `rebuild_on_start` is set and a backend fails to rebuild, startup fails; a rebuild triggered by the other conditions logs the failure and continues
 7. Finish eager `SearchEngine.create()` initialization, including embedding-model load
 
 **File watcher startup:** The server supports watching, but the watcher is started by the CLI `serve` command when `--watch` is enabled. `initialize()` does not start it by itself.

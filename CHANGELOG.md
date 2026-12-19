@@ -31,7 +31,15 @@ Permitted by the pre-1.0 compatibility policy in `SPECIFICATION.md §1.4`.
   sentence-transformers resolves them, so `all-MiniLM-L6-v2` and
   `sentence-transformers/all-MiniLM-L6-v2` are one model. Upgrading needs
   no action: an existing index has no record and is taken to match the
-  configured model (#473).
+  configured model (#473). The exception is changing the model in the same
+  step as the upgrade: Lithos cannot tell, logs a warning and records the
+  new name over the old vectors, so run `lithos reindex --clear` yourself.
+- **`lithos reindex` exits non-zero when the rebuild does not complete.**
+  It used to print the backend errors and exit 0. A server started with
+  `index.rebuild_on_start` now fails to start in the same case, and any
+  rebuild stops if the semantic index cannot be cleared; before, a failed
+  clear was ignored. A rebuild Lithos starts on its own (schema change,
+  missing graph cache) still logs a backend failure and continues.
 - **`lithos_cache_lookup` with `source_url` no longer falls back to semantic
   search.** A URL miss is now a clean miss. Pass `semantic_fallback=True` to
   also accept a semantically close note.

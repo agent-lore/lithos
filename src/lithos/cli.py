@@ -204,7 +204,7 @@ def reindex(ctx: click.Context, clear: bool) -> None:
 
     config: LithosConfig = ctx.obj["config"]
 
-    async def do_reindex() -> None:
+    async def do_reindex() -> int:
         # Built through the shared factory so the graph is wired exactly as the
         # server wires it — one EdgeStore backing both the projection and the
         # intake (ADR-0006 Slice 1, #263).
@@ -253,10 +253,17 @@ def reindex(ctx: click.Context, clear: bool) -> None:
             click.echo(f"Total chunks: {stats.get('chroma_chunk_count', 0)}")
             click.echo(f"Graph nodes: {graph.node_count()}")
             click.echo(f"Graph edges: {graph.edge_count()}")
+            return errors
         finally:
             await pipeline.aclose()
 
-    asyncio.run(do_reindex())
+    # A failed rebuild must not look like a finished one: `run.sh reindex`
+    # starts the stack again only when this command succeeds.
+    if asyncio.run(do_reindex()):
+        raise click.ClickException(
+            "The rebuild did not complete, so the index is incomplete. "
+            "Fix the cause reported above and run it again."
+        )
 
 
 def _echo_salience_distribution(label: str, dist: dict[str, float], floor: float) -> None:

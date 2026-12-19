@@ -232,13 +232,15 @@ alone, so choose a multilingual model there. One deployment measured this
 on a mostly Portuguese vault: see the
 [case study](docs/case-studies/2026-12-portuguese-vault/README.md).
 
-The model is one setting:
+The model is one setting. In a config file (`lithos --config <file> ...`):
 
-| Where | How |
-|---|---|
-| Config file | `search.embedding_model: <model>` |
-| Environment | `LITHOS_SEARCH__EMBEDDING_MODEL=<model>` |
-| Docker (`run.sh`) | `LITHOS_SEARCH__EMBEDDING_MODEL=<model>` in `docker/.env.<env>` |
+```yaml
+search:
+  embedding_model: <model>
+```
+
+Or in the environment: `LITHOS_SEARCH__EMBEDDING_MODEL=<model>`. With
+`docker/run.sh`, put that line in `docker/.env.<env>`.
 
 `<model>` is a sentence-transformers name such as
 `ibm-granite/granite-embedding-107m-multilingual`. A name with no
@@ -254,13 +256,30 @@ rebuilding embeds every note again, which takes hours on a large vault
 without a GPU. Do it when you are ready:
 
 ```bash
-lithos reindex --clear        # with the server stopped
-./run.sh <env> reindex        # Docker: stops the stack, rebuilds, starts it
+lithos reindex --clear                    # with the server stopped
+lithos --config <file> reindex --clear    # the same, with a config file
+./run.sh <env> reindex                    # Docker: stops the stack, rebuilds, starts it
 ```
 
-Setting `index.rebuild_on_start: true` for one start does the same; left
-on, it rebuilds at every start. Full-text search does not use the model and
-is rebuilt alongside it.
+`reindex` exits with an error if the rebuild does not complete, and
+`run.sh` then leaves the stack down: fix the cause and run it again.
+Full-text search does not use the model and is rebuilt alongside it.
+
+One start of the server with this in the config file does the same, and
+fails to start if the rebuild does not complete. Left on, it rebuilds at
+every start:
+
+```yaml
+index:
+  rebuild_on_start: true
+```
+
+**Changing the model while upgrading from a version without this check.**
+An index built by an older Lithos has no record of its model, so the first
+start takes it to match the setting. If you change the model in that same
+step, Lithos cannot tell: it starts, logs a warning, and records the new
+name over the old vectors. Run `lithos reindex --clear` yourself in that
+case.
 
 ### Docker
 
