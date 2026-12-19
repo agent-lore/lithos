@@ -92,7 +92,7 @@
       "max_function": "lithos.tools.tasks.register",
       "median": 14,
       "over_75": 63,
-      "p90": 61
+      "p90": 62
     },
     "functions_over_10": 73,
     "max": 70,
@@ -4499,8 +4499,8 @@
       ]
     },
     "lithos.knowledge.KnowledgeManager.delete": {
-      "complexity": 7,
-      "length": 36,
+      "complexity": 8,
+      "length": 41,
       "module": "lithos.knowledge",
       "path": "src/lithos/knowledge.py",
       "paths": [
@@ -9998,8 +9998,8 @@
       ]
     },
     "lithos.watch_intake.WatchIntake.delete_from_disk": {
-      "complexity": 5,
-      "length": 47,
+      "complexity": 6,
+      "length": 63,
       "module": "lithos.watch_intake",
       "path": "src/lithos/watch_intake.py",
       "paths": [
@@ -10856,7 +10856,7 @@
         "tests/test_quality.py"
       ]
     },
-    "source_hash": "758d5bb40ccde5a65d567a2471ba87ec5be838fa57be3a6268b591f59f867084",
+    "source_hash": "4cf43221efae170a9fb9f19ad5d46f13e00732585da5b85728ad6cab10903b46",
     "tools": {
       "grimp": "3.14",
       "networkx": "3.6.1"
@@ -11010,10 +11010,10 @@
     "lithos.knowledge": {
       "component": "Knowledge",
       "functions": 42,
-      "lines": 1339,
+      "lines": 1344,
       "max_complexity": 63,
       "path": "src/lithos/knowledge.py",
-      "sloc": 1062
+      "sloc": 1066
     },
     "lithos.lcma": {
       "component": "LCMA",
@@ -11354,10 +11354,10 @@
     "lithos.watch_intake": {
       "component": "Entrypoints",
       "functions": 16,
-      "lines": 390,
+      "lines": 409,
       "max_complexity": 15,
       "path": "src/lithos/watch_intake.py",
-      "sloc": 318
+      "sloc": 329
     }
   },
   "quality": {
@@ -11522,10 +11522,10 @@
         "functions": 158,
         "largest_module": "lithos.cli",
         "largest_module_lines": 1303,
-        "lines": 6649,
+        "lines": 6668,
         "modules": 13,
         "public_symbols": 40,
-        "sloc": 5405
+        "sloc": 5416
       },
       "Errors": {
         "classes": 12,
@@ -11581,11 +11581,11 @@
         "classes": 9,
         "functions": 92,
         "largest_module": "lithos.knowledge",
-        "largest_module_lines": 1339,
-        "lines": 2169,
+        "largest_module_lines": 1344,
+        "lines": 2174,
         "modules": 3,
         "public_symbols": 9,
-        "sloc": 1752
+        "sloc": 1756
       },
       "LCMA": {
         "classes": 32,
@@ -11664,13 +11664,13 @@
       "lithos.telemetry",
       "lithos.tools.tasks"
     ],
-    "total_lines": 30966,
+    "total_lines": 30990,
     "total_modules": 62,
-    "total_sloc": 25214
+    "total_sloc": 25229
   },
   "tests": {
-    "ratio": 1.71,
-    "src_lines": 30966,
-    "test_lines": 53095
+    "ratio": 1.72,
+    "src_lines": 30990,
+    "test_lines": 53176
   }
 }
