@@ -70,7 +70,7 @@ class _NoOpSpan:
     def set_attribute(self, key: str, value: Any) -> None:
         pass
 
-    def set_status(self, status: Any) -> None:
+    def set_status(self, status: Any, description: str | None = None) -> None:
         pass
 
     def record_exception(self, exc: Exception) -> None:

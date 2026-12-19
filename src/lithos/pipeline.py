@@ -130,6 +130,7 @@ async def build_pipeline(
     projection: ProvenanceProjection | None = None,
     intake: CorpusIntake | None = None,
     memory: CognitiveMemory | None = None,
+    check_embedding_model: bool = True,
 ) -> Pipeline:
     """Build the component graph for *config*, in dependency order.
 
@@ -157,6 +158,10 @@ async def build_pipeline(
     5. ``attach_coordination`` — a transitional setter (ADR-0005) that
        ``memory.start()`` requires; done here so no caller can forget it.
 
+    ``check_embedding_model=False`` is for a caller that rebuilds the views
+    straight away with ``rebuild_views(clear=True)``; see
+    :meth:`SearchEngine.create`.
+
     Returns a :class:`Pipeline` that is wired but idle. Start workers via
     ``pipeline.memory.start()``; release handles via ``pipeline.aclose()``.
     """
@@ -168,7 +173,7 @@ async def build_pipeline(
     event_bus = event_bus or EventBus(config.events)
 
     if search is None:
-        search = await SearchEngine.create(config)
+        search = await SearchEngine.create(config, check_embedding_model=check_embedding_model)
 
     # An injected projection or intake already holds a store; adopt it rather
     # than opening a second one behind its back. Without this, injecting either
