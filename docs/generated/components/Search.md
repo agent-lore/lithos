@@ -11,7 +11,7 @@ Full-text (Tantivy) and semantic (ChromaDB) search behind one engine that hides 
 
 | Module | Size | Classes | Functions |
 |---|---|---:|---:|
-| `lithos.search` | XL | 12 | 3 |
+| `lithos.search` | XL | 12 | 4 |
 
 ## Public API
 
@@ -29,6 +29,7 @@ Full-text (Tantivy) and semantic (ChromaDB) search behind one engine that hides 
 - def `chunk_text` — Split text into chunks at paragraph boundaries.
 - class `TantivyIndex` — Tantivy full-text search index.
 - def `generate_snippet` — Generate a snippet showing query terms in context.
+- def `canonical_model_name` — The model sentence-transformers loads for *name*.
 - class `ChromaIndex` — ChromaDB semantic search index.
 - class `SearchEngine` — Combined search engine with full-text and semantic search.
 

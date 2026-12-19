@@ -7,6 +7,7 @@ appropriate level of specificity.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 
@@ -81,6 +82,34 @@ class IndexingError(LithosError):
     def __str__(self) -> str:
         detail = ", ".join(f"{backend}: {exc}" for backend, exc in self.backend_errors.items())
         return f"{super().__str__()} [{detail}]"
+
+
+class EmbeddingModelMismatchError(LithosError):
+    """The semantic index was built with another embedding model than the configured one.
+
+    Vectors from two models are not comparable, so the index is not opened: the
+    operator either restores the setting or rebuilds the index. Rebuilding is
+    never done implicitly, because on a large corpus it takes hours.
+
+    Attributes:
+        recorded: Model the index's vectors were built with.
+        configured: Model ``search.embedding_model`` names now.
+        store_path: Directory of the semantic index.
+    """
+
+    def __init__(self, *, recorded: str, configured: str, store_path: Path) -> None:
+        super().__init__(
+            f"The semantic index at {store_path} was built with embedding model "
+            f"{recorded!r}, but search.embedding_model is now {configured!r}. "
+            "Embeddings from different models cannot be compared, so Lithos will "
+            "not open this index. Either set search.embedding_model "
+            f"(LITHOS_SEARCH__EMBEDDING_MODEL) back to {recorded!r}, or rebuild the "
+            "index for the new model: stop the server and run "
+            "`lithos reindex --clear` (Docker: `docker/run.sh <env> reindex`)."
+        )
+        self.recorded = recorded
+        self.configured = configured
+        self.store_path = store_path
 
 
 class CorpusScanError(LithosError):

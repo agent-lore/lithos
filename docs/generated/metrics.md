@@ -62,7 +62,7 @@
       "tests/test_quality.py"
     ]
   },
-  "source_hash": "9df8a897163d7548a5836124fa6eef55a2b9c12c6e5842243b72beeb90f45c2c",
+  "source_hash": "0d5b1fc5560598ab84aaba64ad98fa360a18ef8cd251a49e9fdf99bf92810e24",
   "tools": {
     "grimp": "3.14",
     "networkx": "3.6.1"
@@ -174,7 +174,7 @@ in the same PR. Lower thresholds when that protects useful improvements.
 | unchanged | function_complexity | lithos.tools.read_search.register.lithos_search | 20 | 20 | review | — |
 | unchanged | function_complexity | lithos.watch_intake.WatchIntake.rename_on_disk | 15 | 15 | review | — |
 | unchanged | function_length | lithos.cli.extract_entities_cmd | 100 | 100 | review | — |
-| unchanged | function_length | lithos.cli.serve | 77 | 77 | review | — |
+| unchanged | function_length | lithos.cli.serve | 84 | 84 | review | — |
 | unchanged | function_length | lithos.cli.validate | 101 | 101 | review | — |
 | unchanged | function_length | lithos.cli_reconcile._plan_and_apply | 81 | 81 | review | — |
 | unchanged | function_length | lithos.cli_reconcile.reconcile | 92 | 92 | review | — |
@@ -208,7 +208,7 @@ in the same PR. Lower thresholds when that protects useful improvements.
 | unchanged | function_length | lithos.lcma.retrieve._run_retrieve_impl | 371 | 371 | review | — |
 | unchanged | function_length | lithos.lcma.scouts.scout_graph | 85 | 85 | review | — |
 | unchanged | function_length | lithos.lcma.utils.merge_and_normalize | 91 | 91 | review | — |
-| unchanged | function_length | lithos.pipeline.build_pipeline | 118 | 118 | review | — |
+| unchanged | function_length | lithos.pipeline.build_pipeline | 123 | 123 | review | — |
 | unchanged | function_length | lithos.provenance.ProvenanceProjection._plan_actions | 85 | 85 | review | — |
 | unchanged | function_length | lithos.search.SearchEngine.graph_search | 207 | 207 | review | — |
 | unchanged | function_length | lithos.search.SearchEngine.hybrid_search | 143 | 143 | review | — |
@@ -218,7 +218,7 @@ in the same PR. Lower thresholds when that protects useful improvements.
 | unchanged | function_length | lithos.server.LithosServer.__init__ | 92 | 92 | review | — |
 | unchanged | function_length | lithos.server.LithosServer._audit_endpoint | 78 | 78 | review | — |
 | unchanged | function_length | lithos.server.LithosServer._sse_endpoint | 128 | 128 | review | — |
-| unchanged | function_length | lithos.server.LithosServer.initialize | 146 | 146 | review | — |
+| unchanged | function_length | lithos.server.LithosServer.initialize | 149 | 149 | review | — |
 | unchanged | function_length | lithos.telemetry.setup_telemetry | 131 | 131 | review | — |
 | unchanged | function_length | lithos.tools.agents.register | 191 | 191 | review | — |
 | unchanged | function_length | lithos.tools.findings_stats.register | 194 | 194 | review | — |
@@ -236,7 +236,7 @@ in the same PR. Lower thresholds when that protects useful improvements.
 | unchanged | function_length | lithos.tools.tasks.register.lithos_task_create | 80 | 80 | review | — |
 | unchanged | function_length | lithos.tools.tasks.register.lithos_task_update | 118 | 118 | review | — |
 | unchanged | function_length | lithos.watch_intake.WatchIntake.rename_on_disk | 82 | 82 | review | — |
-| unchanged | module_lines | lithos.cli | 1303 | 1303 | review | — |
+| unchanged | module_lines | lithos.cli | 1330 | 1330 | review | — |
 | unchanged | module_lines | lithos.cognitive_memory | 1576 | 1576 | review | — |
 | unchanged | module_lines | lithos.coordination | 2866 | 2866 | review | — |
 | unchanged | module_lines | lithos.frontmatter_codec | 836 | 836 | review | — |
@@ -244,8 +244,8 @@ in the same PR. Lower thresholds when that protects useful improvements.
 | unchanged | module_lines | lithos.knowledge | 1344 | 1344 | review | — |
 | unchanged | module_lines | lithos.lcma.scouts | 1036 | 1036 | review | — |
 | unchanged | module_lines | lithos.lcma.stats | 1424 | 1424 | review | — |
-| unchanged | module_lines | lithos.search | 2102 | 2102 | review | — |
-| unchanged | module_lines | lithos.server | 894 | 894 | review | — |
+| unchanged | module_lines | lithos.search | 2225 | 2225 | review | — |
+| unchanged | module_lines | lithos.server | 909 | 909 | review | — |
 | unchanged | module_lines | lithos.telemetry | 1312 | 1312 | review | — |
 | unchanged | module_lines | lithos.tools.tasks | 1062 | 1062 | review | — |
 - branch_coverage: missing; value —; scope not recorded; evidence not recorded
@@ -272,7 +272,7 @@ Optional measurements are source-bound; missing or stale evidence is not a score
 
 ## Import graph
 
-- Cross-component edges: **74** (184 module-level)
+- Cross-component edges: **74** (186 module-level)
 - Component cycles: none
 - Module cycles: lithos.server ↔ lithos.tools ↔ lithos.tools.agents ↔ lithos.tools.findings_stats ↔ lithos.tools.memory_edges ↔ lithos.tools.notes ↔ lithos.tools.read_search ↔ lithos.tools.tasks
 - Tier-skipping edges (Entrypoints → Foundation): 5 (Entrypoints -> Config, Entrypoints -> Errors, Entrypoints -> Events, Entrypoints -> Logging, Entrypoints -> Telemetry)
@@ -289,8 +289,8 @@ Instability I = fan-out / (fan-in + fan-out): 0 = stable (many dependents),
 | CognitiveMemory | 1 | 1576 | 1331 | 1 | 12 | 0.92 | 26 (`lithos.cognitive_memory.CognitiveMemory.validate_task_feedback`) | 3 |
 | Config | 1 | 620 | 424 | 11 | 1 | 0.08 | 14 (`lithos.config.LithosConfig._apply_backward_compat_env_overrides`) | 1 |
 | Coordination | 3 | 3217 | 2717 | 4 | 5 | 0.56 | 21 (`lithos.coordination.CoordinationService.create_task`) | 7 |
-| Entrypoints | 13 | 6669 | 5417 | 0 | 13 | 1.00 | 70 (`lithos.tools.notes.register.lithos_write`) | 14 |
-| Errors | 2 | 276 | 205 | 8 | 0 | 0.00 | 2 (`lithos.envelopes.error_envelope`) | 0 |
+| Entrypoints | 13 | 6716 | 5446 | 0 | 13 | 1.00 | 70 (`lithos.tools.notes.register.lithos_write`) | 14 |
+| Errors | 2 | 305 | 229 | 8 | 0 | 0.00 | 2 (`lithos.envelopes.error_envelope`) | 0 |
 | Events | 1 | 351 | 282 | 4 | 2 | 0.33 | 7 (`lithos.events.EventBus.emit`) | 0 |
 | Graph | 2 | 1340 | 1117 | 7 | 4 | 0.36 | 12 (`lithos.graph.KnowledgeGraph._plan_reconcile_to`) | 3 |
 | IdResolution | 1 | 127 | 100 | 2 | 0 | 0.00 | 4 (`lithos.id_resolution.PrefixIndex.match`) | 0 |
@@ -299,13 +299,13 @@ Instability I = fan-out / (fan-in + fan-out): 0 = stable (many dependents),
 | LCMA | 27 | 8766 | 7207 | 1 | 12 | 0.92 | 43 (`lithos.lcma.retrieve._run_retrieve_impl`) | 26 |
 | Logging | 1 | 164 | 104 | 1 | 0 | 0.00 | 10 (`lithos.logging_config.setup_logging`) | 0 |
 | Provenance | 1 | 467 | 362 | 4 | 3 | 0.43 | 10 (`lithos.provenance.ProvenanceProjection._apply_reconcile`) | 0 |
-| Search | 1 | 2102 | 1717 | 5 | 4 | 0.44 | 33 (`lithos.search.SearchEngine.graph_search`) | 7 |
+| Search | 1 | 2225 | 1814 | 5 | 4 | 0.44 | 33 (`lithos.search.SearchEngine.graph_search`) | 7 |
 | SqliteStore | 1 | 279 | 226 | 2 | 1 | 0.33 | 10 (`lithos.async_sqlite_store.AsyncSqliteStore._session`) | 0 |
 | Telemetry | 1 | 1312 | 1022 | 9 | 1 | 0.10 | 19 (`lithos.telemetry.setup_telemetry`) | 1 |
 
 ## Size
 
-- Modules: **62**, lines: **30991**, SLOC: **25230**
+- Modules: **62**, lines: **31190**, SLOC: **25380**
 - Largest module: `lithos.coordination` (2866 lines)
 - Modules over 800 lines: **12**
   - `lithos.cli`
@@ -323,7 +323,7 @@ Instability I = fan-out / (fan-in + fan-out): 0 = stable (many dependents),
 
 ## Complexity
 
-- Functions: **1019**, cyclomatic > 10: **73**
+- Functions: **1028**, cyclomatic > 10: **73**
 - Cyclomatic distribution: median **2**, p90 **9**, max **70**
 - Function length (lines): median 14, p90 62, max 1006 (`lithos.tools.tasks.register`); over 75: **63**
 
@@ -403,4 +403,4 @@ Private-name reaches across module seams. Both counts can be pinned as
 
 - Domain models: **45** (26 associations, 0 without docstrings)
 - MCP tools: **39** (0 without docstrings)
-- Test-to-source line ratio: **1.72** (53176 test lines / 30991 source lines)
+- Test-to-source line ratio: **1.72** (53633 test lines / 31190 source lines)

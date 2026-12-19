@@ -17,6 +17,7 @@ from lithos.cognitive_memory import CognitiveMemory
 from lithos.config import LithosConfig, get_config, set_config
 from lithos.coordination import CoordinationService
 from lithos.edge_store import EdgeStore
+from lithos.errors import SearchBackendError
 from lithos.events import (
     EventBus,
     LithosEvent,
@@ -541,6 +542,9 @@ class LithosServer:
                     projection=self.projection,
                     intake=self.intake,
                     memory=self.memory,
+                    # rebuild_on_start clears the views below, which is the
+                    # explicit way to move the index to a new embedding model.
+                    check_embedding_model=not self._config.index.rebuild_on_start,
                 )
                 self._pipeline = pipeline
                 self.search = pipeline.search
@@ -783,6 +787,17 @@ class LithosServer:
             span.set_attribute("lithos.error_count", error_count)
             # KnowledgeGraph._apply_reconcile flushes the cache itself
             # (graph.py:929-948); explicit save_cache() is redundant.
+
+            # A rebuild the operator asked for is how an index moves to a new
+            # embedding model, so a failed one must not go on to serve a
+            # half-built index. A rebuild Lithos decided on itself degrades
+            # as before.
+            if result.search and result.search.failed and self._config.index.rebuild_on_start:
+                raise SearchBackendError(
+                    "index.rebuild_on_start: the rebuild did not complete, "
+                    "so the index is incomplete",
+                    {f.backend: RuntimeError(f.detail) for f in result.search.failed},
+                )
 
     async def stop_enrich_worker(self) -> None:
         """Stop the CognitiveMemory Module and close the projection.

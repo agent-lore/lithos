@@ -6,6 +6,9 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
+      args:
+        # Embedding model baked into the image. Unset bakes the default.
+        - LITHOS_SEARCH__EMBEDDING_MODEL
     container_name: ${LITHOS_CONTAINER_NAME:-lithos}
     user: "${LITHOS_UID:-1000}:${LITHOS_GID:-1000}"
     restart: unless-stopped
@@ -20,6 +23,16 @@ services:
       - LITHOS_OTEL_ENABLED=${LITHOS_OTEL_ENABLED:-true}
       - LITHOS_ENVIRONMENT=${LITHOS_ENVIRONMENT:-dev}
       - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://host.docker.internal:4318}
+      # Search. One variable in .env.<env> selects the embedding model for the
+      # build (above) and for the server; unset, the server uses the model the
+      # image was built with. Changing it needs an explicit rebuild of the
+      # index: `./run.sh <env> reindex`.
+      - LITHOS_SEARCH__EMBEDDING_MODEL
+      - LITHOS_SEARCH__DEVICE=${LITHOS_SEARCH__DEVICE:-}
+      # The image never contacts HuggingFace. These default to 1, not empty:
+      # an empty value would override the image and switch offline mode off.
+      - HF_HUB_OFFLINE=${HF_HUB_OFFLINE:-1}
+      - TRANSFORMERS_OFFLINE=${TRANSFORMERS_OFFLINE:-1}
       # WS1 LLM synthesis (optional): empty values are treated as unset
       # (env_ignore_empty) so environments that omit these in .env.<env>
       # keep synthesis off / config defaults.
