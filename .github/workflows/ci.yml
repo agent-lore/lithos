@@ -61,9 +61,12 @@ jobs:
       - name: Architecture quality review vs base
         if: github.event_name == 'pull_request'
         run: |
+          # Base and head are measured here, by the same analyzer, each with
+          # its own architecture.toml — nothing is read from a committed snapshot.
           git fetch --no-tags --depth=1 origin "${{ github.event.pull_request.base.sha }}"
-          git show "FETCH_HEAD:docs/generated/metrics.json" > /tmp/base-metrics.json 2>/dev/null || echo '{}' > /tmp/base-metrics.json
-          uv run python scripts/metrics_diff.py /tmp/base-metrics.json docs/generated/metrics.json --markdown --check >> "$GITHUB_STEP_SUMMARY"
+          uv run python scripts/measure.py --rev FETCH_HEAD --out /tmp/base-metrics.json || echo '{}' > /tmp/base-metrics.json
+          uv run python scripts/measure.py --out /tmp/head-metrics.json
+          uv run python scripts/metrics_diff.py /tmp/base-metrics.json /tmp/head-metrics.json --markdown --check >> "$GITHUB_STEP_SUMMARY"
 
   test:
     name: Test

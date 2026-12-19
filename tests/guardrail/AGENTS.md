@@ -8,6 +8,29 @@ so any test run rewrites `docs/generated/` — commit the result if it changed.
 
 Read this before editing anything here; most of it is not deducible from the code.
 
+## What is committed, and what is only measured
+
+`docs/generated/` holds the views that change when the **architecture** changes:
+the component and domain diagrams, the per-component pages, the index. They are
+committed and drift-checked.
+
+The **metrics snapshot is not committed.** Whole-repo totals (source lines, test
+lines, the test ratio) change in nearly every commit, so a committed snapshot
+made every pair of pull requests conflict — and even a clean textual merge of
+two snapshots is wrong, because totals do not add. The snapshot is a pure
+function of the tree and the analyzer version, so it is measured where needed:
+
+- `pytest tests/guardrail` writes `.guardrail/metrics.json` and `metrics.md`
+  for local reading. The directory ignores itself; never commit it or add its
+  files to `docs/generated/` (`test_generated_manifest` rejects them there).
+- `scripts/measure.py` measures the working tree, another directory (`--root`),
+  or any revision (`--rev`). CI measures a pull request's base and head in the
+  same job, with the same analyzer, and diffs them.
+- The guardrail hub measures every mainline commit and keeps the history.
+
+The budgets test computes its metrics fresh, so none of the gating depends on a
+committed file.
+
 ## The invariant: deterministic, byte-identical output
 
 CI's `Diagram drift` job fails on any diff between committed `docs/generated/`
@@ -39,7 +62,7 @@ grimp's import graph for Python (the default), the quoted-`#include` graph from
 (`.modules` + `find_modules_directly_imported_by`), so generators stay
 language-blind. Python-only views (domain model, public API, class/function
 counts) report zeros or are omitted for C++; cyclomatic complexity for C++
-comes from `lizard` (pin its version — the committed snapshot embeds its
+comes from `lizard` (pin its version — a snapshot embeds its
 counting rules, which differ from the Python AST visitor's, so compare
 complexity within a language, not across); the layering contract swaps
 import-linter for a no-upward-tier-edge check on the include graph.
@@ -111,28 +134,39 @@ affected code and why the design is clearer. Keep the adjustment proportionate;
 lower thresholds after improvements where doing so protects useful gains.
 
 `[policies]` assigns `invariant`, `review`, or `context` to budget keys and
-entity metrics (`function_complexity`, `function_length`, `module_lines`).
-Cycle budgets default to invariant; other metrics default to review. Only
-invariants block generation. `scripts/metrics_diff.py --check` can additionally
-enforce `[review] enforce_new` and `enforce_worsened` against a comparable base.
-See `docs/quality-guide.md` for bounded exceptions and baseline migration.
+entity metrics (`function_complexity`, `function_length`, `module_lines`,
+`component_edge`). Cycle budgets default to invariant; other metrics default to
+review. Only invariants block generation. `scripts/metrics_diff.py --check` can
+additionally enforce `[review] enforce_new`, `enforce_worsened`, and
+`enforce_new_edges` against the base revision.
+See `docs/quality-guide.md` for exceptions and baseline migration.
 CI must **never** auto-rewrite budgets, and agents must not silently bypass
 checks or raise budgets just to make a build pass. `test_budget_keys_are_known`
 catches a typo'd key so a budget can't be silently disabled.
 
-## Gotcha: `metrics.test_lines` is self-referential
+### Do not pin a count to today's value
 
-The metrics snapshot counts lines under `tests/`, and this toolkit lives under
-`tests/` — so editing any generator here bumps `metrics.json`/`metrics.md`.
-Always regenerate and commit after touching the kit.
+A `[budgets]` count pinned at the measured value (`cross_component_edges = 46`)
+is a second copy of the metric: every PR that moves it must edit the same line,
+so parallel PRs conflict, and the merged number is wrong anyway. Keep `[budgets]`
+for invariants (`component_cycles = 0`) and for ceilings with real headroom
+(`max_module_lines = 800`). Let the base-relative checks do the ratcheting: a
+new over-threshold function or module, a worsened one, or a new cross-component
+dependency is a finding in the PR that introduces it, whatever the total was.
+
+Accept a finding by adding **one file** under `docs/architecture-exceptions/`
+(any name, `.toml`): `metric`, `target`, `reason`, `review`, plus `limit` for
+the numeric metrics. One file per exception means two PRs accepting different
+things never touch the same lines. Do not stack rationale comments above
+`[budgets]`; the exception file is where the reason lives.
 
 ## Module map
 
 | File | Produces / provides |
 |------|---------------------|
-| `_common.py` | shared plumbing: paths, `load_architecture`, `component_of`, `module_name_of`, memoized `build_import_graph`, `write`, `with_header` |
+| `_common.py` | shared plumbing: paths (the measured tree is `GUARDRAIL_ROOT`, default this repo), `load_architecture` (toml + exception files), `component_of`, `module_name_of`, memoized `build_import_graph`, `write`, `write_local`, `with_header` |
 | `_diagram_toolkit.py` | `architecture.md` (component diagram, grimp) + `domain_model.md` (AST class scan) |
-| `_metrics_toolkit.py` / `_metrics_render.py` | compute metrics / render to `metrics.json` + `metrics.md` |
+| `_metrics_toolkit.py` / `_metrics_render.py` | compute metrics / render the snapshot as JSON + Markdown (written to `.guardrail/`, never committed) |
 | `_private_access.py` | `seams` metrics: cross-module `_private` reaches in src + tests importing src privates (python-only; optional budgets `cross_module_private_refs`, `tests_private_imports`) |
 | `_tool_catalog.py` | `tool_catalog.md` (AST scan of `@*.tool()`-decorated handlers) |
 | `_containers.py` | `containers.md` (data stores, declared but anchored to `StorageConfig`) |

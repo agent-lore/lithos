@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Mine the metric time series from the git history of metrics.json.
+"""Measure the metric time series over the mainline commit history.
 
-Because ``docs/generated/metrics.json`` is committed and regenerated
-deterministically, its git history *is* the architecture-metrics time series —
-no database needed. This walks first-parent history (one point per mainline
-commit that touched the snapshot) and emits CSV or a Mermaid ``xychart-beta``
-per metric.
+The snapshot is a pure function of a commit's tree, so the history is measured
+rather than stored: this walks first-parent history (one point per mainline
+commit), measures each commit with ``scripts/measure.py``, and emits CSV or a
+Mermaid ``xychart-beta`` per metric. Every point comes from this kit's
+analyzer, so the series has no breaks at kit upgrades. Measurements are cached
+under ``.guardrail/history/<kit version>/`` (uncommitted), so only new commits
+cost anything on later runs.
 
 Usage:
-    python scripts/metrics_history.py [--format csv|mermaid] [--keys k1,k2,...]
+    python scripts/metrics_history.py [--format csv|mermaid] [--keys k1,k2,...] [--limit N]
 
-Keys are dotted paths into metrics.json; a list-valued path is summarized by
+Keys are dotted paths into the snapshot; a list-valued path is summarized by
 appending ``.count`` (same convention as scripts/metrics_diff.py).
 """
 
@@ -18,11 +20,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from typing import Any
 
-SNAPSHOT = "docs/generated/metrics.json"
+try:
+    from scripts.measure import KIT_HOME, kit_version, self_ignoring
+except ModuleNotFoundError:
+    from measure import KIT_HOME, kit_version, self_ignoring
+
+DEFAULT_LIMIT = 50
 
 # One canonical trend-key list, shared verbatim with the hub's web.TREND_KEYS
 # (a hub test asserts equality, so edit both together).
@@ -49,18 +57,46 @@ def _git(*args: str) -> str:
     return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
 
 
-def iter_snapshots() -> list[tuple[str, str, dict]]:
-    """(full sha, timestamp, metrics dict) per first-parent commit touching the snapshot."""
-    log = _git("log", "--reverse", "--first-parent", "--format=%H %cI", "--", SNAPSHOT).splitlines()
+def _measure(sha: str) -> str:
+    """Snapshot JSON of one commit: measured once per kit version, then cached."""
+    cache = self_ignoring(KIT_HOME / ".guardrail") / "history" / kit_version() / f"{sha}.json"
+    if not cache.is_file():
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        partial = cache.with_suffix(".partial")
+        subprocess.run(
+            [
+                sys.executable,
+                str(KIT_HOME / "scripts" / "measure.py"),
+                "--rev",
+                sha,
+                "--out",
+                str(partial),
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        os.replace(partial, cache)
+    return cache.read_text(encoding="utf-8")
+
+
+def iter_snapshots(limit: int = DEFAULT_LIMIT) -> list[tuple[str, str, dict]]:
+    """(full sha, timestamp, metrics dict) per first-parent commit, oldest first.
+
+    ``limit`` keeps the newest N commits (0 = the whole history). A commit
+    that cannot be measured — before the kit was adopted, or broken source —
+    stays in the series as an empty gap and is retried on the next run.
+    """
+    count = [f"-n{limit}"] if limit > 0 else []
+    # "." keeps the walk to this kit instance's subtree in a monorepo.
+    log = _git("log", "--first-parent", "--format=%H %cI", *count, "--", ".").splitlines()
     snapshots: list[tuple[str, str, dict]] = []
-    for line in log:
+    for line in reversed(log):
         sha, date = line.split(maxsplit=1)
         try:
-            # ./ makes the path cwd-relative (a plain path is repo-root-relative,
-            # which breaks when this instance lives in a monorepo subdirectory).
-            metrics = json.loads(_git("show", f"{sha}:./{SNAPSHOT}"))
+            metrics = json.loads(_measure(sha))
         except subprocess.CalledProcessError:
-            metrics = {}  # retain the commit as a missing-data gap
+            metrics = {}  # retain the commit as a not-measurable gap
         except json.JSONDecodeError:
             metrics = {}  # retain the commit as an invalid-data gap
         snapshots.append((sha, date, metrics if isinstance(metrics, dict) else {}))
@@ -142,14 +178,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--keys",
         default=",".join(DEFAULT_KEYS),
-        help="comma-separated dotted paths into metrics.json",
+        help="comma-separated dotted paths into the snapshot",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=DEFAULT_LIMIT,
+        help=f"newest N mainline commits (default {DEFAULT_LIMIT}; 0 = all)",
     )
     args = parser.parse_args(argv)
     keys = [k.strip() for k in args.keys.split(",") if k.strip()]
 
-    snapshots = iter_snapshots()
+    snapshots = iter_snapshots(args.limit)
     if not snapshots:
-        print(f"metrics_history: no history for {SNAPSHOT}", file=sys.stderr)
+        print("metrics_history: no commit history here", file=sys.stderr)
         return 1
 
     emit = emit_csv if args.format == "csv" else emit_mermaid

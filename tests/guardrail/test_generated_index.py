@@ -32,7 +32,9 @@ def test_optional_adapters_drop_from_registry_when_unconfigured() -> None:
     paths = {a.path for a in _index.artifacts(minimal)}
     assert "containers.md" not in paths
     assert "tool_catalog.md" not in paths
-    assert {"architecture.md", "domain_model.md", "metrics.md", "metrics.json"} <= paths
+    assert {"architecture.md", "domain_model.md"} <= paths
+    # measurements are computed on demand, never committed next to the diagrams
+    assert not {"metrics.md", "metrics.json"} & paths
 
 
 def test_domain_model_drops_from_registry_for_cpp() -> None:
@@ -40,16 +42,16 @@ def test_domain_model_drops_from_registry_for_cpp() -> None:
     cpp = {"project": {"language": "cpp"}, "components": {"A": ["pkg.a"]}}
     paths = {a.path for a in _index.artifacts(cpp)}
     assert "domain_model.md" not in paths
-    assert {"architecture.md", "metrics.md", "metrics.json"} <= paths
+    assert "architecture.md" in paths
 
 
 def test_usage_lines_only_link_present_artifacts() -> None:
     """The 'How to use' copy must not reference an adapter that wasn't generated."""
-    without = "\n".join(_index._usage_lines({"architecture.md", "domain_model.md", "metrics.md"}))
+    without = "\n".join(_index._usage_lines({"architecture.md", "domain_model.md"}))
     assert "containers.md" not in without
     assert "tool_catalog.md" not in without
 
-    full = {"architecture.md", "domain_model.md", "containers.md", "tool_catalog.md", "metrics.md"}
+    full = {"architecture.md", "domain_model.md", "containers.md", "tool_catalog.md"}
     with_all = "\n".join(_index._usage_lines(full))
     assert "containers.md" in with_all
     assert "tool_catalog.md" in with_all
