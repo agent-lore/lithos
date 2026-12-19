@@ -1,10 +1,11 @@
-"""Regenerate the architecture metrics snapshot (drift-checked in CI).
+"""Measure the architecture metrics and write the local, uncommitted snapshot.
 
-Writes ``docs/generated/metrics.json`` + ``metrics.md`` from one metrics dict.
-Because the snapshot is committed and byte-identical for identical code, the
-git history of ``metrics.json`` is the metric time series (see
-``scripts/metrics_history.py``); the CI diff gate makes any structural change
-show up as a reviewable metrics diff in the PR.
+Writes ``.guardrail/metrics.json`` + ``metrics.md`` from one metrics dict. The
+snapshot is NOT committed: whole-repo totals change in nearly every commit, so
+a committed copy made every pair of pull requests conflict. It is a pure
+function of the tree, so anything that needs one measures it —
+``scripts/measure.py`` for a revision, CI for a pull request's base and head,
+the guardrail hub for every mainline commit.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import pytest
 
 from tests.guardrail import _metrics_render as render
 from tests.guardrail import _metrics_toolkit as mt
-from tests.guardrail._common import LANGUAGE, load_architecture, write
+from tests.guardrail._common import LANGUAGE, load_architecture, write_local
 
 
 @pytest.fixture(scope="module")
@@ -25,8 +26,8 @@ def metrics() -> dict:
 
 def test_generate_metrics_snapshot(metrics: dict) -> None:
     budgets = load_architecture().get("budgets", {})
-    json_out = write("metrics.json", render.render_metrics_json(metrics))
-    md_out = write("metrics.md", render.render_metrics_md(metrics, budgets))
+    json_out = write_local("metrics.json", render.render_metrics_json(metrics))
+    md_out = write_local("metrics.md", render.render_metrics_md(metrics, budgets))
     assert json.loads(json_out.read_text(encoding="utf-8"))["schema"] == 1
     assert "# Architecture metrics" in md_out.read_text(encoding="utf-8")
 

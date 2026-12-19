@@ -1,9 +1,10 @@
 """Unit tests for scripts/metrics_history.py.
 
 The pure extraction/rendering helpers are tested over synthetic snapshots. The
-git-backed ``iter_snapshots`` walker is tested with ``_git`` monkeypatched to
-exercise normal history, commits missing the snapshot, and malformed snapshots —
-so the walk's parse/skip logic is covered without a real repo.
+``iter_snapshots`` walker is tested with ``_git`` and ``_measure`` monkeypatched
+to exercise normal history, commits that cannot be measured, and malformed
+snapshots — so the walk's parse/skip logic is covered without a real repo or a
+real analyzer run.
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
@@ -91,35 +92,42 @@ def test_emit_handles_empty_history() -> None:
     assert mh.emit_mermaid([], ["k"]).startswith("## k")
 
 
-def _fake_git(log_out: str, shows: Mapping[str, object]) -> Callable[..., str]:
-    """Stand-in for ``_git``: ``log`` returns ``log_out``; ``show <sha>:PATH``
-    returns ``shows[sha]`` (a str), or raises it if it is an Exception."""
+def _fake_history(
+    monkeypatch: pytest.MonkeyPatch, log_out: str, measured: Mapping[str, object]
+) -> list[tuple[str, ...]]:
+    """Stand in for git and the analyzer: ``log`` returns ``log_out`` (newest
+    first, as git prints it); measuring ``sha`` returns ``measured[sha]`` (a
+    str), or raises it if it is an Exception. Returns the recorded git calls."""
+    calls: list[tuple[str, ...]] = []
 
-    def fake(*args: str) -> str:
-        if args[0] == "log":
-            return log_out
-        if args[0] == "show":
-            sha = args[1].split(":", 1)[0]
-            result = shows[sha]
-            if isinstance(result, Exception):
-                raise result
-            assert isinstance(result, str)
-            return result
-        raise AssertionError(f"unexpected git args: {args}")
+    def fake_git(*args: str) -> str:
+        calls.append(args)
+        assert args[0] == "log", f"unexpected git args: {args}"
+        return log_out
 
-    return fake
+    def fake_measure(sha: str) -> str:
+        result = measured[sha]
+        if isinstance(result, Exception):
+            raise result
+        assert isinstance(result, str)
+        return result
+
+    monkeypatch.setattr(mh, "_git", fake_git)
+    monkeypatch.setattr(mh, "_measure", fake_measure)
+    return calls
 
 
-def test_iter_snapshots_parses_first_parent_history(
+def test_iter_snapshots_measures_first_parent_history_oldest_first(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    log_out = "aaaaaaa 2026-01-01\nbbbbbbb 2026-02-01\n"
+    log_out = "bbbbbbb 2026-02-01\naaaaaaa 2026-01-01\n"
     shows = {
         "aaaaaaa": json.dumps({"graph": {"cross_component_edges": 63}}),
         "bbbbbbb": json.dumps({"graph": {"cross_component_edges": 60}}),
     }
-    monkeypatch.setattr(mh, "_git", _fake_git(log_out, shows))
+    calls = _fake_history(monkeypatch, log_out, shows)
     snaps = mh.iter_snapshots()
+    assert "--first-parent" in calls[0] and f"-n{mh.DEFAULT_LIMIT}" in calls[0]
     assert [(sha, date) for sha, date, _ in snaps] == [
         ("aaaaaaa", "2026-01-01"),
         ("bbbbbbb", "2026-02-01"),
@@ -127,15 +135,15 @@ def test_iter_snapshots_parses_first_parent_history(
     assert snaps[0][2]["graph"]["cross_component_edges"] == 63
 
 
-def test_iter_snapshots_preserves_commit_missing_snapshot(
+def test_iter_snapshots_keeps_an_unmeasurable_commit_as_a_gap(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    log_out = "aaaaaaa 2026-01-01\nbbbbbbb 2026-02-01\n"
+    log_out = "bbbbbbb 2026-02-01\naaaaaaa 2026-01-01\n"
     shows = {
-        "aaaaaaa": subprocess.CalledProcessError(128, "git show"),
+        "aaaaaaa": subprocess.CalledProcessError(2, "measure.py"),
         "bbbbbbb": json.dumps({"graph": {"cross_component_edges": 60}}),
     }
-    monkeypatch.setattr(mh, "_git", _fake_git(log_out, shows))
+    _fake_history(monkeypatch, log_out, shows)
     assert [sha for sha, _, _ in mh.iter_snapshots()] == ["aaaaaaa", "bbbbbbb"]
     assert mh.iter_snapshots()[0][2] == {}
 
@@ -143,16 +151,24 @@ def test_iter_snapshots_preserves_commit_missing_snapshot(
 def test_iter_snapshots_preserves_malformed_snapshot(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    log_out = "aaaaaaa 2026-01-01\nbbbbbbb 2026-02-01\n"
+    log_out = "bbbbbbb 2026-02-01\naaaaaaa 2026-01-01\n"
     shows = {
         "aaaaaaa": "{not valid json",
         "bbbbbbb": json.dumps({"graph": {"cross_component_edges": 60}}),
     }
-    monkeypatch.setattr(mh, "_git", _fake_git(log_out, shows))
+    _fake_history(monkeypatch, log_out, shows)
     assert [sha for sha, _, _ in mh.iter_snapshots()] == ["aaaaaaa", "bbbbbbb"]
     assert mh.iter_snapshots()[0][2] == {}
 
 
 def test_iter_snapshots_empty_history(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(mh, "_git", _fake_git("", {}))
+    _fake_history(monkeypatch, "", {})
     assert mh.iter_snapshots() == []
+
+
+def test_iter_snapshots_zero_limit_walks_the_whole_history(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _fake_history(monkeypatch, "", {})
+    mh.iter_snapshots(limit=0)
+    assert not [arg for arg in calls[0] if arg.startswith("-n")]

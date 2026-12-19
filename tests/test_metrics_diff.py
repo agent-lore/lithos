@@ -1,8 +1,8 @@
 """Unit tests for the metrics-diff logic used by CI PR summaries.
 
 Covers the pure diff/render helpers and the ``main()`` CLI wrapper — including
-the empty-base branch that fires on a port's own first PR, before
-``metrics.json`` exists on the base branch.
+the empty-base branch that fires on a port's own first PR, when the base
+revision cannot be measured.
 """
 
 from __future__ import annotations

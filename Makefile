@@ -11,7 +11,7 @@ lint:
 	uv run ruff format --check src/ tests/ scripts/
 
 typecheck:
-	uv run pyright src/ scripts/ tests/guardrail/ tests/test_metrics_diff.py tests/test_metrics_history.py tests/test_quality.py
+	uv run pyright src/ scripts/ tests/guardrail/ tests/test_metrics_diff.py tests/test_metrics_history.py tests/test_quality.py tests/test_measure.py
 
 test:
 	uv run pytest -m "not integration" tests/ -q
@@ -25,23 +25,28 @@ test-all:
 docker-build:
 	docker build -t lithos:dev -f docker/Dockerfile .
 
-# Regenerate the architecture & domain diagrams and metrics under docs/generated/.
-# Run this after changing the code/models and commit the result; CI fails if
-# the committed artifacts drift from the code (see .github/workflows/ci.yml).
+# Regenerate the architecture & domain diagrams under docs/generated/, and the
+# metrics snapshot under .guardrail/ (git-ignored, never committed). Run this
+# after changing the code/models and commit docs/generated/; CI fails if the
+# committed artifacts drift from the code (see .github/workflows/ci.yml).
 diagrams:
 	uv run pytest tests/guardrail/ -q
 
-# Print the architecture-metrics trend mined from the git history of
-# docs/generated/metrics.json. FORMAT=csv|mermaid (default csv).
+# Print the architecture-metrics trend, measured over the newest LIMIT mainline
+# commits (default 50; 0 = all) and cached under .guardrail/history/.
+# FORMAT=csv|mermaid (default csv).
 metrics-history:
-	uv run python scripts/metrics_history.py --format $(or $(FORMAT),csv)
+	uv run python scripts/metrics_history.py --format $(or $(FORMAT),csv) --limit $(or $(LIMIT),50)
 
-# Show the metrics delta between BASE (default origin/main) and the working tree.
+# Measure BASE (default origin/main) and the working tree with the same
+# analyzer and show the delta. CHECK=1 enforces the [review] policy exactly as
+# PR CI does. A base that cannot be measured compares as empty.
 # `set -e` + `trap` so the recipe exits with metrics_diff.py's status, not rm's.
 metrics-diff:
-	@set -e; tmp=$$(mktemp); trap 'rm -f $$tmp' EXIT; \
-	git show $(or $(BASE),origin/main):docs/generated/metrics.json > $$tmp 2>/dev/null || echo '{}' > $$tmp; \
-	uv run python scripts/metrics_diff.py $$tmp docs/generated/metrics.json --check
+	@set -e; base=$$(mktemp); head=$$(mktemp); trap 'rm -f "$$base" "$$head"' EXIT; \
+	uv run python scripts/measure.py --rev $(or $(BASE),origin/main) --out "$$base" || echo '{}' > "$$base"; \
+	uv run python scripts/measure.py --out "$$head"; \
+	uv run python scripts/metrics_diff.py "$$base" "$$head" $(if $(CHECK),--check)
 
 check: lint typecheck test
 

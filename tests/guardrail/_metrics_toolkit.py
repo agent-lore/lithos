@@ -2,8 +2,8 @@
 
 :func:`compute_metrics` returns one plain dict with every metric; the
 renderers in :mod:`tests.guardrail._metrics_render` turn that single dict into
-``docs/generated/metrics.json`` (machine) and ``metrics.md`` (human), so the
-two files can never disagree.
+the snapshot's JSON (machine) and Markdown (human) forms, so the two can never
+disagree. Neither is committed: see ``scripts/measure.py``.
 
 Determinism contract (what makes the CI drift gate meaningful):
 
@@ -498,6 +498,16 @@ def _mcp_metrics() -> dict[str, Any]:
     return {"tools": tools, "tools_without_docstrings": without_docstrings}
 
 
+# The kit's own script tests, installed next to a project's tests: tooling,
+# not the project's test suite (mirrored in _measurement's scope record).
+_KIT_TEST_FILES = {
+    "test_measure.py",
+    "test_metrics_diff.py",
+    "test_metrics_history.py",
+    "test_quality.py",
+}
+
+
 def _test_metrics(src_lines: int) -> dict[str, Any]:
     tests_root = REPO_ROOT / "tests"
     # Count the tests written in the project language (a C++ project's Python
@@ -509,8 +519,7 @@ def _test_metrics(src_lines: int) -> dict[str, Any]:
         if p.is_file()
         and p.suffix in suffixes
         and not p.relative_to(tests_root).as_posix().startswith("guardrail/")
-        and p.relative_to(tests_root).as_posix()
-        not in {"test_metrics_diff.py", "test_metrics_history.py", "test_quality.py"}
+        and p.relative_to(tests_root).as_posix() not in _KIT_TEST_FILES
     )
     return {
         "ratio": round(test_lines / src_lines, 2) if src_lines else 0.0,

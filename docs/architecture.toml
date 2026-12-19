@@ -100,19 +100,20 @@ Core        = ["Knowledge", "Codec", "Search", "Graph", "Coordination", "Intake"
 Foundation  = ["Events", "Config", "Telemetry", "Errors", "IdResolution", "Logging", "SqliteStore"]
 
 # Accepted architecture budgets, classified by [policies] and checked by tests/guardrail/test_metrics_budgets.py
-# against the metrics snapshot (docs/generated/metrics.md explains each one).
-# Invariant breaches fail CI; review thresholds produce findings. Budget changes
-# require an explicit, reviewed edit to this file; lower a threshold after
-# improving the code where that protects a useful gain.
+# against freshly measured metrics (`make diagrams` writes .guardrail/metrics.md,
+# which explains each one). Invariant breaches fail CI; review thresholds produce
+# findings. Budget changes require an explicit, reviewed edit to this file; lower
+# a threshold after improving the code where that protects a useful gain.
 #
-# Size and count ceilings retain their accepted values as review thresholds.
-# They guide design judgment; they do not require mechanical splitting.
+# Hold invariants and ceilings with headroom here — never a count pinned at
+# today's value, which every PR that moves it must edit. A new cross-component
+# dependency or a new/worsened over-threshold module is judged against the PR
+# base instead (see [review]); cross_component_edges and modules_over_800_lines
+# left this table with kit 1.7 for that reason.
 # See [review], [policies], and docs/quality-guide.md.
 [budgets]
-cross_component_edges  = 74    # measured 2026-08; task 83257ced short-id-prefix resolution added Coordination→IdResolution and Knowledge→IdResolution (72→74): both resolvers share MIN_PREFIX_LEN/PrefixIndex/prefix_upper_bound from the new pure Foundation module rather than duplicating the sub-linear machinery. Reviewed raise — Core→Foundation. Prior: PR #405 Config→Errors (71→72), task 971f8892 async_sqlite_store extraction (68→71); direction: down
 component_cycles       = 0    # measured 2026-07; task 4a3836a9 extracted the codec so graph.py/provenance.py import the pure format module, not KnowledgeManager — the 4-component Core SCC (Graph/Knowledge/Provenance/Search) is gone. PR1c had shrunk it from 7; goal: hold at 0
 module_cycles          = 1    # server<->tools; the knowledge<->graph<->search<->provenance SCC broke when the codec moved out (task 4a3836a9); goal: 0
-modules_over_800_lines = 12   # incl. tools.tasks (985) split from server in #374; knowledge.py 2444→1773 (codec out) but still over. 11→12: frontmatter_codec (808) crossed in PR #411 — the #407 review fix (nested date-key normalization + total canonical_metadata_value) landed in a module already at 799; split candidate is the #306 metadata-value cluster (validate_metadata_match / extract_extra / normalize_yaml_dates / canonical_metadata_value), blocked today by _KNOWN_METADATA_KEYS living beside KnowledgeMetadata. Direction: down
 max_module_lines       = 2900 # stop-loss; largest today is coordination.py at 2823 after the agent registry moved out to lithos.agent_registry (#423 prep; was 3005 after task 6dbc3b80 CAS + tag set-ops and the PR #419 review hardenings). Ratcheted 3050→2900. Next split candidate: claims/findings
 cross_module_private_refs = 20  # measured 2026-11-04 after task 8a6c9418 made LithosServer.emit public (30→20: the ten tools→server._emit reaches); remaining: server._config x4, findings_stats cached counters, lcma internals. Prior: 42 measured 2026-07 (normalize_datetime made public in task 4a3836a9); goal: 0
 tests_private_imports     = 89  # measured 2026-09; test_telemetry alone is 46; direction: down. 91→89: parse_datetime went public in lithos.sqlite_datetime (#423 prep). 88→90: two white-box config-wiring tests import _rerank_fast / _usage_from_stats to prove the newly-exposed LcmaConfig rerank/usage fields actually change behaviour (task e7d8ef60, review finding 5). 90→91: the WS1 NoOp-instrument test uses test_telemetry.py's established _reset_for_testing idiom (19 prior uses in that file) to verify the five new lcma_llm_* metrics construct and record as no-ops (task 7387506b, PR #405 review).
@@ -245,45 +246,27 @@ owner = "CognitiveMemory"
 role = "agent_state"
 engine = "SQLite"
 
-# Kit 1.6: merge this baseline before enabling changed-code review gates.
+# PR CI measures the base and the head with the same analyzer and reports new
+# or worsened over-threshold functions/modules and new cross-component
+# dependencies. Set an enforce_* flag to make that finding block the PR.
 [review]
 function_complexity = 10
 function_length = 75
 module_lines = 800
 enforce_new = false
 enforce_worsened = false
+enforce_new_edges = false
 
 # Dependency/cycle contracts remain invariants; size/count thresholds prompt review.
+# component_edge: a new cross-component dependency, judged against the PR base.
+# Accepted findings live one per file in docs/architecture-exceptions/.
 [policies]
-cross_component_edges = "review"
+component_edge = "review"
 component_cycles = "invariant"
 module_cycles = "invariant"
-modules_over_800_lines = "review"
 max_module_lines = "review"
 cross_module_private_refs = "invariant"
 tests_private_imports = "invariant"
 function_complexity = "review"
 function_length = "review"
 module_lines = "review"
-
-# Bounded exceptions: exact target + metric, apply only at or below `limit`,
-# never raise the repository-wide threshold. Reports flag retired entries and
-# unused headroom; review them at the `review` reference, do not auto-edit.
-[[exceptions]]
-metric = "function_length"
-target = "lithos.tools.tasks.register"
-limit = 1100   # measured 1006 on 2026-11-04 (task 8a6c9418 moved the span/log preamble into tool_span: 1148 -> 1006); 94 lines ≈ 9% headroom ≈ one average handler (~56 lines) or two feature-sized wiring edits (#412 +64, #415 +52, #419 +38, #436 +68). Ratcheted 1250 -> 1100 to keep the same proportion
-reason = """\
-register is a flat closure factory (complexity 1) over 18 separately measured \
-lithos_task_* handlers: 375 of its 1006 lines are the agent-facing MCP docstrings \
-and 118 are tool signatures, leaving ~28 lines of adapter code per handler (the \
-span/log preamble now lives in tool_span, task 8a6c9418). \
-Domain grouping plus the late-binding rule in lithos.tools keep registration \
-together; a lifecycle/task-graph split would yield two registers still far above \
-75 and reduce, not remove, the finding. Headroom is for wiring edits or one new \
-handler, not orchestration — that belongs in the service layer (task 3706b7f7)."""
-review = """\
-Lithos task dcfebfd1; PR #457; ratcheted in task 8a6c9418. Revisit when register \
-gains branching (complexity above 1), when Phase 4 priority/roll-up work touches \
-the lifecycle vs task-graph seam anyway, or when the span exceeds 1100 (the \
-exception then lapses and the finding returns unaccepted)."""
