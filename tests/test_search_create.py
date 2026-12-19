@@ -186,6 +186,29 @@ async def test_an_index_that_cannot_be_cleared_stops_the_rebuild(
 
 
 @pytest.mark.asyncio
+async def test_a_failed_first_rebuild_leaves_an_unrecorded_index_unrecorded(
+    test_config: LithosConfig,
+) -> None:
+    """An index from before the marker, rebuilt for a new model, whose clear
+    fails: its old vectors must not end up labelled with the new model."""
+    await _create(test_config)
+    _model_marker(test_config).unlink()
+
+    engine = await _create(test_config, check_embedding_model=False)
+    assert not _model_marker(test_config).exists()
+
+    with (
+        patch.object(
+            engine._chroma.client, "delete_collection", side_effect=RuntimeError("store busy")
+        ),
+        pytest.raises(RuntimeError, match="store busy"),
+    ):
+        engine.clear_all()
+
+    assert not _model_marker(test_config).exists()
+
+
+@pytest.mark.asyncio
 async def test_clearing_an_index_that_has_no_collection_yet_succeeds(
     test_config: LithosConfig,
 ) -> None:

@@ -1366,7 +1366,10 @@ class SearchEngine:
         # see a clear error rather than a silently-degraded engine.
         await engine._chroma.ensure_model_loaded()
 
-        if engine._semantic_store_healthy:
+        # Not for a caller that is about to clear the index: the clear records
+        # the model when it succeeds, and when it fails the old vectors must
+        # not be left labelled with the new model.
+        if engine._semantic_store_healthy and check_embedding_model:
             engine._chroma.adopt_model()
 
         return engine

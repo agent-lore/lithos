@@ -140,7 +140,14 @@ def serve(
                 "watch": watch,
             },
         )
-        await server.initialize()
+        try:
+            await server.initialize()
+        except Exception:
+            # A failed startup still holds the stores it opened, and their
+            # worker threads keep the process alive after the error is
+            # reported: a supervisor would see a live server that never serves.
+            await server.shutdown()
+            raise
         logger.info("lithos server initialized: data_dir=%s", config.storage.data_dir)
 
         # Start file watcher if enabled (ADR-0007).

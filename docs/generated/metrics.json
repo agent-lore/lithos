@@ -1467,7 +1467,7 @@
     },
     "lithos.cli.serve": {
       "complexity": 2,
-      "length": 77,
+      "length": 84,
       "module": "lithos.cli",
       "path": "src/lithos/cli.py",
       "paths": [
@@ -1475,8 +1475,8 @@
       ]
     },
     "lithos.cli.serve.run_server": {
-      "complexity": 3,
-      "length": 52,
+      "complexity": 4,
+      "length": 59,
       "module": "lithos.cli",
       "path": "src/lithos/cli.py",
       "paths": [
@@ -8153,8 +8153,8 @@
       ]
     },
     "lithos.search.SearchEngine.create": {
-      "complexity": 4,
-      "length": 50,
+      "complexity": 5,
+      "length": 53,
       "module": "lithos.search",
       "path": "src/lithos/search.py",
       "paths": [
@@ -10939,7 +10939,7 @@
         "tests/test_quality.py"
       ]
     },
-    "source_hash": "a04512bc118e0b10b9195a4f74cf9d63723bc19e311b5ad38952408fb348d221",
+    "source_hash": "0d5b1fc5560598ab84aaba64ad98fa360a18ef8cd251a49e9fdf99bf92810e24",
     "tools": {
       "grimp": "3.14",
       "networkx": "3.6.1"
@@ -10981,10 +10981,10 @@
     "lithos.cli": {
       "component": "Entrypoints",
       "functions": 44,
-      "lines": 1323,
+      "lines": 1330,
       "max_complexity": 17,
       "path": "src/lithos/cli.py",
-      "sloc": 1069
+      "sloc": 1073
     },
     "lithos.cli_reconcile": {
       "component": "Entrypoints",
@@ -11341,7 +11341,7 @@
     "lithos.search": {
       "component": "Search",
       "functions": 75,
-      "lines": 2222,
+      "lines": 2225,
       "max_complexity": 33,
       "path": "src/lithos/search.py",
       "sloc": 1814
@@ -11604,11 +11604,11 @@
         "classes": 8,
         "functions": 159,
         "largest_module": "lithos.cli",
-        "largest_module_lines": 1323,
-        "lines": 6709,
+        "largest_module_lines": 1330,
+        "lines": 6716,
         "modules": 13,
         "public_symbols": 40,
-        "sloc": 5442
+        "sloc": 5446
       },
       "Errors": {
         "classes": 13,
@@ -11704,8 +11704,8 @@
         "classes": 12,
         "functions": 75,
         "largest_module": "lithos.search",
-        "largest_module_lines": 2222,
-        "lines": 2222,
+        "largest_module_lines": 2225,
+        "lines": 2225,
         "modules": 1,
         "public_symbols": 16,
         "sloc": 1814
@@ -11747,13 +11747,13 @@
       "lithos.telemetry",
       "lithos.tools.tasks"
     ],
-    "total_lines": 31180,
+    "total_lines": 31190,
     "total_modules": 62,
-    "total_sloc": 25376
+    "total_sloc": 25380
   },
   "tests": {
     "ratio": 1.72,
-    "src_lines": 31180,
-    "test_lines": 53549
+    "src_lines": 31190,
+    "test_lines": 53633
   }
 }

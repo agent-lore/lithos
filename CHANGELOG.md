@@ -286,6 +286,10 @@ and the watcher path never unlinks a file
 - **A server startup failure is reported as itself when telemetry is off.**
   The no-op span rejected the status description the server passes while
   handling a startup error, so the real error was replaced by a `TypeError`.
+- **`lithos serve` exits when startup fails.** A failure after the stores
+  were opened reported the error and then hung: their worker threads kept
+  the process alive, so a supervisor saw a live server that never served.
+  The CLI now shuts the server down before it exits.
 - **List fields stored as a scalar no longer break updates.** `tags`,
   `aliases`, `contributors` and `entities` were read with
   `data.get(key, [])`, which only defaults an absent key, so
