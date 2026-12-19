@@ -228,6 +228,18 @@ What changed:
 The agent skill documents the identity vs similarity split and the `match`
 check before updating `stale_id`; plugin 0.4.2 → 0.4.3.
 
+### Fixed — file watcher
+
+#### The watcher no longer deletes a note that another tool replaced (#467, #468)
+
+Git replaces a changed tracked file with unlink + create, so the watcher
+sees `deleted` then `created`. The `deleted` handler ran after the new file
+was on disk and `KnowledgeManager.delete` unlinked it: on a git-synced
+knowledge directory every note changed by a pull vanished from the working
+tree. A `deleted` event for a path that exists is now handled as an update,
+and the watcher path never unlinks a file
+(`KnowledgeManager.delete(unlink=False)`).
+
 ## [0.6.0] — 2026-10-04
 
 A week of work on `main` since 0.5.0:

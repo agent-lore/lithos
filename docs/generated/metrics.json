@@ -4490,8 +4490,8 @@
       ]
     },
     "lithos.knowledge.KnowledgeManager.delete": {
-      "complexity": 7,
-      "length": 36,
+      "complexity": 8,
+      "length": 41,
       "module": "lithos.knowledge",
       "path": "src/lithos/knowledge.py",
       "paths": [
@@ -9989,8 +9989,8 @@
       ]
     },
     "lithos.watch_intake.WatchIntake.delete_from_disk": {
-      "complexity": 5,
-      "length": 47,
+      "complexity": 6,
+      "length": 63,
       "module": "lithos.watch_intake",
       "path": "src/lithos/watch_intake.py",
       "paths": [
@@ -10847,7 +10847,7 @@
         "tests/test_quality.py"
       ]
     },
-    "source_hash": "7fb8d59c522f77875d8269a5decebcd7db7a382e18390e9a005d2d8f1a0da9e7",
+    "source_hash": "d3c12c49edb09b2d901ecaf3772d9ce97e98c2b028a9f12a18112ad72c198049",
     "tools": {
       "grimp": "3.14",
       "networkx": "3.6.1"
@@ -11001,10 +11001,10 @@
     "lithos.knowledge": {
       "component": "Knowledge",
       "functions": 42,
-      "lines": 1339,
+      "lines": 1344,
       "max_complexity": 63,
       "path": "src/lithos/knowledge.py",
-      "sloc": 1062
+      "sloc": 1066
     },
     "lithos.lcma": {
       "component": "LCMA",
@@ -11345,10 +11345,10 @@
     "lithos.watch_intake": {
       "component": "Entrypoints",
       "functions": 16,
-      "lines": 390,
+      "lines": 409,
       "max_complexity": 15,
       "path": "src/lithos/watch_intake.py",
-      "sloc": 318
+      "sloc": 329
     }
   },
   "quality": {
@@ -11513,10 +11513,10 @@
         "functions": 158,
         "largest_module": "lithos.cli",
         "largest_module_lines": 1303,
-        "lines": 6649,
+        "lines": 6668,
         "modules": 13,
         "public_symbols": 40,
-        "sloc": 5405
+        "sloc": 5416
       },
       "Errors": {
         "classes": 12,
@@ -11572,11 +11572,11 @@
         "classes": 9,
         "functions": 92,
         "largest_module": "lithos.knowledge",
-        "largest_module_lines": 1339,
-        "lines": 2169,
+        "largest_module_lines": 1344,
+        "lines": 2174,
         "modules": 3,
         "public_symbols": 9,
-        "sloc": 1752
+        "sloc": 1756
       },
       "LCMA": {
         "classes": 32,
@@ -11655,13 +11655,13 @@
       "lithos.telemetry",
       "lithos.tools.tasks"
     ],
-    "total_lines": 30936,
+    "total_lines": 30960,
     "total_modules": 62,
-    "total_sloc": 25189
+    "total_sloc": 25204
   },
   "tests": {
     "ratio": 1.71,
-    "src_lines": 30936,
-    "test_lines": 52968
+    "src_lines": 30960,
+    "test_lines": 53049
   }
 }
