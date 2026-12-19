@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -83,8 +84,9 @@ async def test_from_receipts_dedupes_and_scopes(tmp_path: Path) -> None:
     )
     rows = [json.loads(line) for line in out.read_text().splitlines()]
     assert [r["caller"] for r in rows] == ["hema", "hema", "codex"]  # influx not asked for
-    hema = [r["query"] for r in rows if r["caller"] == "hema"]
-    assert sorted(hema) == ["HEMA events diary", "upcoming HEMA events"]  # r2 folded into r1
+    # Latest receipt first; r1 is folded into r2, the later spelling of one query.
+    hema = [(r["source"]["receipt_id"], r["query"]) for r in rows if r["caller"] == "hema"]
+    assert hema == [("r3", "upcoming HEMA events"), ("r2", "hema  events DIARY")]
     codex = next(r for r in rows if r["caller"] == "codex")
     assert codex["slice"] == "agents"
     assert codex["scope"] == {"namespace_filter": ["research"]}
@@ -105,3 +107,33 @@ async def test_from_receipts_dedupes_and_scopes(tmp_path: Path) -> None:
         ]
     )
     assert len(out2.read_text().splitlines()) == 1
+
+
+@pytest.mark.asyncio
+async def test_from_receipts_orders_by_timestamp_then_by_insertion(tmp_path: Path) -> None:
+    """``ts`` has one-second resolution, so receipts routinely tie. The timestamp
+    decides first; within one second the later insert is the later receipt."""
+    config = LithosConfig(storage=StorageConfig(data_dir=tmp_path))
+    config.ensure_directories()
+    store = StatsStore(config)
+    await store.open()
+    try:
+        await _receipt(store, receipt_id="r1", query="HEMA events diary", agent_id="hema")
+        await _receipt(store, receipt_id="r2", query="hema  events DIARY", agent_id="hema")
+        await _receipt(store, receipt_id="r3", query="upcoming HEMA events", agent_id="hema")
+    finally:
+        await store.close()
+    with sqlite3.connect(config.storage.stats_db_path) as db:
+        db.execute("UPDATE receipts SET ts = '2026-01-02 00:00:00' WHERE id IN ('r1', 'r2')")
+        db.execute("UPDATE receipts SET ts = '2026-01-01 00:00:00' WHERE id = 'r3'")
+
+    rows = eval_retrieval_queries.queries_from_receipts(
+        config.storage.stats_db_path, agents=["hema"], since=None, per_agent=5, slices={}
+    )
+
+    # r1 and r2 share a second: r2 was written later, so its spelling stands for
+    # the duplicated query. r3 was written last but carries the oldest timestamp.
+    assert [(r["source"]["receipt_id"], r["query"]) for r in rows] == [
+        ("r2", "hema  events DIARY"),
+        ("r3", "upcoming HEMA events"),
+    ]

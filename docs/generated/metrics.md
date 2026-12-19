@@ -403,4 +403,4 @@ Private-name reaches across module seams. Both counts can be pinned as
 
 - Domain models: **45** (26 associations, 0 without docstrings)
 - MCP tools: **39** (0 without docstrings)
-- Test-to-source line ratio: **1.72** (53176 test lines / 30991 source lines)
+- Test-to-source line ratio: **1.72** (53208 test lines / 30991 source lines)
