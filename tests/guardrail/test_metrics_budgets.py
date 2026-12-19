@@ -53,14 +53,12 @@ def test_budgets_hold(metrics: dict, key: str) -> None:
     assert key in metrics["review"]["actuals"], f"Invariant {key} is unsupported for this language"
     assert actual <= budget, (
         f"Architecture budget breached: {key} = {actual}, budget = {budget}.\n"
-        + "For an architectural invariant, preserve the rule or explicitly justify\n"
-        + "an architecture revision in this PR. For a review threshold, refactor\n"
-        + "only where there is a clean seam that improves clarity or cohesion.\n"
-        + "Do not split files or extract helpers solely to satisfy a number.\n"
-        + "If keeping the code together is clearer, adjust the relevant threshold\n"
-        + "in docs/architecture.toml [budgets] and explain the affected code and\n"
-        + "design tradeoff in this PR. See tests/guardrail/AGENTS.md and\n"
-        + "docs/generated/metrics.md. CI enforces the accepted configuration."
+        + "This budget is an architectural invariant: preserve the rule, or revise\n"
+        + "it in docs/architecture.toml [budgets] in this PR and explain the\n"
+        + "architecture change there. Do not split files or extract helpers solely\n"
+        + "to satisfy a number. This run wrote .guardrail/metrics.md, which explains\n"
+        + "each metric; see tests/guardrail/AGENTS.md. CI enforces the accepted\n"
+        + "configuration."
     )
 
 
