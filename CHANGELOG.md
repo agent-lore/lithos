@@ -304,17 +304,24 @@ What changed:
 - A path whose file changes identity releases the previous document from
   the corpus index (with its `source_url`), Search and the graph. That
   covers a rewritten frontmatter id, a renamed id-less note, and a file
-  moved over another document. `note.renamed` carries the id the note has
-  after the rename.
+  moved over another document. `note.deleted` fires for each released id,
+  with the path it had, so subscribers keyed by note id (the enrich
+  worker's edges and stats) clean up. `note.renamed` carries the id the note
+  has after the rename.
 - When two files declare the same id and the copy gets an id of its own,
   the document that owns the id keeps its index entry.
 - `lithos validate` reads `missing_id` from the frontmatter itself. It now
   also reports a note with no `id` key (it caught only an empty `id:`), and
   `--fix` persists the path-derived id.
 
+- `docs/SPECIFICATION.md` §3.2, §3.3 and §6.2 describe the path-derived id,
+  when it becomes permanent, and the events a released id produces.
+
 Known limits:
-- No `note.deleted` is emitted for a released id. The id that replaces it
-  arrives as `note.updated`, or as `note.renamed` on a rename.
+- The id that replaces a released one arrives as `note.updated` (or
+  `note.renamed` on a rename), not as `note.created`. The enrich worker does
+  not subscribe to `note.renamed`, so a renamed id-less note is enriched on
+  its next update.
 - When the file that owns a duplicated id is given another id, the other
   copy, which still declares the old id, stays out of the index, Search and
   the graph until the next rescan or the next file event on it.
