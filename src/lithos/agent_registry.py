@@ -11,6 +11,7 @@ transaction, as the rest of the schema.
 import contextlib
 import json
 import logging
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -19,7 +20,7 @@ from typing import Any
 
 import aiosqlite
 
-from lithos.errors import CoordinationError
+from lithos.errors import AgentIdError, CoordinationError
 from lithos.sqlite_datetime import format_datetime, parse_datetime
 
 logger = logging.getLogger(__name__)
@@ -43,7 +44,45 @@ AGENTS_DDL: tuple[str, ...] = (
     # collision check is a SEARCH, never a table scan — pinned by an
     # EXPLAIN QUERY PLAN test.
     "CREATE INDEX IF NOT EXISTS idx_agents_name_lower ON agents(lower(name))",
+    # Case-variant id lookup: ``Garuda`` finds ``garuda`` with a SEARCH.
+    "CREATE INDEX IF NOT EXISTS idx_agents_id_lower ON agents(lower(id))",
 )
+
+# An agent id is kebab-case: lowercase ASCII letters, digits and hyphens,
+# starting and ending with a letter or digit.
+AGENT_ID_MAX_LENGTH = 64
+_AGENT_ID_RE = re.compile(r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?")
+_NOT_ID_CHARS_RE = re.compile(r"[^a-z0-9]+")
+_SIMILAR_IDS_LIMIT = 5
+
+# Ids Lithos itself writes under. Registered at startup, so requiring
+# registration never refuses the server's own writes.
+SYSTEM_AGENTS: dict[str, str] = {
+    "lithos-enrich": "Lithos enrich worker",
+    "lithos-cli": "Lithos CLI",
+    "lithos-edge-upsert": "Lithos edge upsert (no provenance actor)",
+}
+
+# Public so the query-plan tests needn't import private names.
+AGENT_ID_CASE_SQL = "SELECT id FROM agents WHERE lower(id) = lower(?) AND id != ?"
+# ``id >= 'x-' AND id < 'x.'`` is the range of ids starting ``x-`` ('.' follows
+# '-'): a SEARCH on the primary key, where LIKE would scan.
+AGENT_SIMILAR_IDS_SQL = (
+    "SELECT id FROM agents WHERE archived_at IS NULL AND (id = ? OR (id >= ? AND id < ?)) "
+    "ORDER BY last_seen_at DESC LIMIT ?"
+)
+
+
+def is_valid_agent_id(agent_id: str) -> bool:
+    """True when ``agent_id`` follows the kebab-case id rule."""
+    return len(agent_id) <= AGENT_ID_MAX_LENGTH and bool(_AGENT_ID_RE.fullmatch(agent_id))
+
+
+def suggest_agent_id(agent_id: str) -> str:
+    """The nearest valid id: lowercased, every run of other characters a hyphen."""
+    slug = _NOT_ID_CHARS_RE.sub("-", agent_id.lower()).strip("-")
+    return slug[:AGENT_ID_MAX_LENGTH].rstrip("-") or "agent"
+
 
 # Name-collision probe (#423). Bind the *raw* name: SQLite's lower() folds
 # ASCII only, so pre-folding with Python's Unicode-aware str.lower() would
@@ -79,8 +118,13 @@ class AgentRegistry:
     opens its own short-lived connection, so the path is resolved per call.
     """
 
-    def __init__(self, db_path: Callable[[], Path]) -> None:
+    def __init__(
+        self,
+        db_path: Callable[[], Path],
+        require_registered: Callable[[], bool] = lambda: True,
+    ) -> None:
         self._db_path = db_path
+        self._require_registered = require_registered
 
     @property
     def db_path(self) -> Path:
@@ -111,27 +155,104 @@ class AgentRegistry:
         logger.info("coordination.db migration applied: added agents.archived_at")
 
     async def ensure_agent_known(self, agent_id: str) -> None:
-        """Ensure agent is registered, auto-registering if needed.
+        """Record activity by ``agent_id`` on a write.
 
-        Any activity resurrects an archived agent (#423): archived means
-        "no activity since archiving", so the stamp bump also clears
-        ``archived_at``.
+        A registered id has its ``last_seen_at`` bumped; any activity
+        resurrects an archived agent (#423): archived means "no activity
+        since archiving", so the stamp bump also clears ``archived_at``.
+
+        An id not in the registry is refused with :class:`AgentIdError` when
+        it is a case variant of a registered id or malformed, and, while
+        ``coordination.require_registered_agents`` is on, when it is simply
+        unregistered. With that setting off a well-formed new id is created.
         """
         logger.debug("ensure_agent_known: agent_id=%s", agent_id)
         now = format_datetime(datetime.now(UTC))
         async with aiosqlite.connect(self.db_path) as db:
-            # Try to update last_seen_at
             cursor = await db.execute(
                 "UPDATE agents SET last_seen_at = ?, archived_at = NULL WHERE id = ?",
                 (now, agent_id),
             )
             if cursor.rowcount == 0:
-                # Agent doesn't exist, insert
+                await self._check_new_id(db, agent_id)
+                if self._require_registered():
+                    raise await self._not_registered(db, agent_id)
                 await db.execute(
                     "INSERT INTO agents (id, first_seen_at, last_seen_at) VALUES (?, ?, ?)",
                     (agent_id, now, now),
                 )
             await db.commit()
+
+    async def ensure_system_agents(self, db: aiosqlite.Connection) -> None:
+        """Register :data:`SYSTEM_AGENTS` on the caller's connection.
+
+        ``INSERT OR IGNORE``: an existing row, archived or not, is left as it
+        is. Does not commit."""
+        now = format_datetime(datetime.now(UTC))
+        for agent_id, name in SYSTEM_AGENTS.items():
+            await db.execute(
+                "INSERT OR IGNORE INTO agents (id, name, type, first_seen_at, last_seen_at) "
+                "VALUES (?, ?, 'lithos-internal', ?, ?)",
+                (agent_id, name, now, now),
+            )
+
+    @staticmethod
+    async def _check_new_id(db: aiosqlite.Connection, agent_id: str) -> None:
+        """Refuse a new id that is a case variant of a registered one or malformed.
+
+        The case check comes first: ``Garuda`` is better answered with "use
+        ``garuda``" than with the format rule."""
+        cursor = await db.execute(AGENT_ID_CASE_SQL, (agent_id, agent_id))
+        # A legacy malformed row (``Garuda`` with no ``garuda``) is no id to
+        # point anyone at; the index bounds this to the genuine variants.
+        variants = [row[0] for row in await cursor.fetchall() if is_valid_agent_id(row[0])]
+        if variants:
+            existing = variants[0]
+            raise AgentIdError(
+                "agent_id_case_mismatch",
+                f"Agent id {agent_id!r} is not registered, but {existing!r} is. "
+                f"Agent ids are lowercase: use {existing!r}.",
+                extra={"existing_id": existing},
+            )
+        if is_valid_agent_id(agent_id):
+            return
+        suggestion = suggest_agent_id(agent_id)
+        cursor = await db.execute("SELECT 1 FROM agents WHERE id = ?", (suggestion,))
+        suggestion_exists = await cursor.fetchone() is not None
+        rule = (
+            f"Agent id {agent_id!r} is not valid: an agent id is lowercase letters, "
+            f"digits and hyphens, starting and ending with a letter or digit, at most "
+            f"{AGENT_ID_MAX_LENGTH} characters."
+        )
+        if suggestion_exists:
+            raise AgentIdError(
+                "invalid_agent_id",
+                f"{rule} {suggestion!r} is registered: if that is you, use it.",
+                extra={"existing_id": suggestion},
+            )
+        raise AgentIdError(
+            "invalid_agent_id",
+            f"{rule} For example: {suggestion!r}.",
+            extra={"suggested_id": suggestion},
+        )
+
+    @staticmethod
+    async def _not_registered(db: aiosqlite.Connection, agent_id: str) -> AgentIdError:
+        """The error for a well-formed id nobody registered, naming active ids
+        that share its first segment (``claude-code-x`` → ``claude-*``)."""
+        head = agent_id.split("-", 1)[0]
+        cursor = await db.execute(
+            AGENT_SIMILAR_IDS_SQL, (head, f"{head}-", f"{head}.", _SIMILAR_IDS_LIMIT)
+        )
+        similar = [row[0] for row in await cursor.fetchall()]
+        hint = f" Registered ids like it: {', '.join(similar)}." if similar else ""
+        return AgentIdError(
+            "agent_not_registered",
+            f"Agent id {agent_id!r} is not registered.{hint} If you already have an id, "
+            f"use it; otherwise register this one first with "
+            f"lithos_agent_register(id={agent_id!r}, name=..., type=...).",
+            extra={"similar_ids": similar},
+        )
 
     async def register_agent(
         self,
@@ -141,6 +262,10 @@ class AgentRegistry:
         metadata: dict[str, Any] | None = None,
     ) -> tuple[bool, bool]:
         """Register or update an agent.
+
+        Re-registering an existing id updates it. A new id must pass the id
+        rule and must not be a case variant of a registered id
+        (:class:`AgentIdError` otherwise).
 
         Returns:
             Tuple of (success, created)
@@ -154,6 +279,8 @@ class AgentRegistry:
                 (agent_id,),
             )
             exists = await cursor.fetchone() is not None
+            if not exists:
+                await self._check_new_id(db, agent_id)
 
             if exists:
                 await db.execute(

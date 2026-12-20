@@ -376,11 +376,19 @@ follows the path: renaming or moving the file gives the note a new id (§6.2).
 
 ### 4.1 Identity Model
 
-Lithos uses a **hybrid agent identity** scheme:
+An agent registers once and reuses its id:
 
-- Agent IDs are **free-form strings** (no mandatory registration)
-- System **auto-registers** agents on first interaction
-- Optional explicit registration for agents that want to provide metadata
+- An agent id is **kebab-case**: lowercase ASCII letters, digits and hyphens,
+  starting and ending with a letter or digit, at most 64 characters
+  (`claude-code-dns`, `garuda`). Display text belongs in `name`.
+- An agent **registers** with `lithos_agent_register` before its first
+  write. While `coordination.require_registered_agents` is on (the default),
+  a write by an unregistered id is refused (§4.3). With it off, a
+  well-formed new id is registered by its first write.
+- Ids registered before this rule existed keep working, malformed or not.
+- Lithos registers the ids it writes under itself at startup (type
+  `lithos-internal`): `lithos-enrich`, `lithos-cli` and `lithos-edge-upsert`
+  (the `lithos_edge_upsert` actor when no `provenance_actor` is given).
 
 ### 4.2 Agent Registry Schema
 
@@ -397,17 +405,39 @@ CREATE TABLE agents (
 );
 ```
 
-### 4.3 Auto-Registration Behavior
+### 4.3 Agent ids on writes
 
-On any operation requiring an agent ID (`lithos_write`, `lithos_task_claim`, etc.):
+Every write that takes an agent id (`lithos_write`, `lithos_task_claim`,
+`lithos_finding_post`, `lithos_edge_upsert`'s `provenance_actor`, …) checks it
+before doing anything else. Reads that take an `agent_id` for auditing
+(`lithos_search`, `lithos_retrieve`) do not:
 
 ```python
 def ensure_agent_known(agent_id: str):
-    if not agent_exists(agent_id):
-        insert_agent(id=agent_id, first_seen_at=now(), last_seen_at=now())
-    else:
-        update_agent(id=agent_id, last_seen_at=now())
+    if agent_exists(agent_id):                       # archived included
+        update_agent(id=agent_id, last_seen_at=now(), archived_at=None)
+        return
+    if registered_case_variant(agent_id):            # "Garuda" when "garuda" exists
+        refuse("agent_id_case_mismatch", existing_id=...)
+    if not valid_agent_id(agent_id):                 # "claude-opus-4.8"
+        refuse("invalid_agent_id", suggested_id=... or existing_id=...)
+    if config.coordination.require_registered_agents:
+        refuse("agent_not_registered", similar_ids=...)
+    insert_agent(id=agent_id, first_seen_at=now(), last_seen_at=now())
 ```
+
+A refusal is the canonical error envelope, returned by every tool, and
+nothing is written:
+
+| `code` | When | Extra key |
+|---|---|---|
+| `agent_id_case_mismatch` | the id differs only in case from a registered, well-formed id | `existing_id`: the id to use |
+| `invalid_agent_id` | the id breaks the rule in §4.1 | `suggested_id`, or `existing_id` when the suggestion is already registered |
+| `agent_not_registered` | the id is well formed but unregistered, and `require_registered_agents` is on | `similar_ids`: up to 5 active ids that are its first segment or start with it plus a hyphen (`claude-code-x` → `claude`, `claude-…`) |
+
+`lithos_agent_register` applies the first two checks to a new id. Both
+lookups are index searches (`lower(id)`, and a primary-key range for the
+first segment), never table scans.
 
 ---
 
@@ -561,7 +591,7 @@ Delete a knowledge file.
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
 | `id` | string | Yes | UUID of knowledge item to delete |
-| `agent` | string | Yes | Agent performing deletion (required for audit trail and auto-registration) |
+| `agent` | string | Yes | Agent performing deletion (required for the audit trail; must be registered, §4.3) |
 
 **Returns:** `{ success: true, id: string, title: string, path: string }` on success (the resolved full id and the deleted file's relative path), or `{ status: "error", code: "doc_not_found", message: string }` if the document does not exist.
 
@@ -777,7 +807,7 @@ This tool replaces the previously separate `lithos_links` and `lithos_provenance
 ### 5.3 Agent Operations
 
 #### `lithos_agent_register`
-Explicitly register an agent with metadata (optional, agents are auto-registered on first use).
+Register an agent, or update one. An agent registers before its first write (§4.3).
 
 **Arguments:**
 | Name | Type | Required | Description |
@@ -792,6 +822,7 @@ Explicitly register an agent with metadata (optional, agents are auto-registered
 **Response semantics:**
 - `{ success: true, created: true, warnings: [] }` — New agent registered
 - `{ success: true, created: false, warnings: [] }` — Agent already existed, metadata updated, `last_seen_at` refreshed, `archived_at` cleared (re-registering un-archives)
+- A new id that breaks the id rule, or differs only in case from a registered id, is refused with `invalid_agent_id` or `agent_id_case_mismatch` (§4.3); re-registering an existing id never is.
 - `warnings` names every *other* active agent whose `name` matches case-insensitively (#423). Registration still succeeds — the warning is a nudge that the caller probably already has an id and should reuse it. A NULL or blank `name` never warns. The lookup is an index search on `lower(name)`, never a table scan.
 
 #### `lithos_agent_archive`
@@ -828,7 +859,7 @@ List known agents, most recently active first. Archived agents are hidden by def
 **Arguments:**
 | Name | Type | Required | Description |
 |------|------|----------|-------------|
-| `type` | string | No | Filter by agent type (exact match; auto-registered agents have no type) |
+| `type` | string | No | Filter by agent type (exact match; agents first seen through a write have no type) |
 | `active_since` | string | No | Only agents seen since (ISO 8601) |
 | `include_archived` | boolean | No | Also list archived agents (default `false`) |
 
@@ -1688,6 +1719,7 @@ search:
 coordination:
   claim_default_ttl_minutes: 60  # Default claim duration
   claim_max_ttl_minutes: 480     # Maximum claim duration
+  require_registered_agents: true  # Refuse writes by unregistered agent ids (§4.3)
 
 # Indexing
 index:
@@ -1878,7 +1910,7 @@ These are explicitly not part of the initial implementation but may be considere
 → lithos_stats()
 ← { documents: 0, chunks: 0, agents: 0, active_tasks: 0, open_claims: 0, tags: 0, duplicate_urls: 0 }
 
-# Agent Zero registers (optional, would auto-register anyway)
+# Agent Zero registers before its first write
 → lithos_agent_register(id="agent-zero", name="Agent Zero", type="agent-zero")
 ← { success: true, created: true }
 

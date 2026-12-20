@@ -481,7 +481,10 @@ class CoordinationService:
         self._db_path: Path | None = None
         # Path provider, not a path: ``db_path`` is a property that tests
         # override after construction.
-        self._agents = AgentRegistry(lambda: self.db_path)
+        self._agents = AgentRegistry(
+            lambda: self.db_path,
+            require_registered=lambda: self.config.coordination.require_registered_agents,
+        )
 
     @property
     def config(self) -> LithosConfig:
@@ -517,6 +520,7 @@ class CoordinationService:
             await self._migrate_tasks_add_task_type(db)
             await self._migrate_tasks_add_updated_at(db)
             await self._migrate_tasks_normalize_updated_at(db)
+            await self._agents.ensure_system_agents(db)
             await db.commit()
         logger.info("coordination service initialized: db_path=%s", self.db_path)
 

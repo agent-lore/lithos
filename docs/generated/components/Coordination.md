@@ -11,13 +11,15 @@ SQLite-backed task claiming, findings, and the agent registry for multi-agent wo
 
 | Module | Size | Classes | Functions |
 |---|---|---:|---:|
-| `lithos.agent_registry` | M | 2 | 0 |
+| `lithos.agent_registry` | M | 2 | 2 |
 | `lithos.coordination` | XL | 7 | 0 |
 | `lithos.sqlite_datetime` | XS | 0 | 2 |
 
 ## Public API
 
 ### `lithos.agent_registry`
+- def `is_valid_agent_id` — True when ``agent_id`` follows the kebab-case id rule.
+- def `suggest_agent_id` — The nearest valid id: lowercased, every run of other characters a hyphen.
 - class `Agent` — Agent information.
 - class `AgentRegistry` — Registry operations over the ``agents`` table.
 

@@ -139,6 +139,14 @@ async def test_mcp_sse_remote_tool_roundtrip(temp_dir):
         ClientSession(reader, writer) as session,
     ):
         await asyncio.wait_for(session.initialize(), timeout=20)
+        # A client registers before its first write, as the server requires.
+        await asyncio.wait_for(
+            session.call_tool(
+                "lithos_agent_register",
+                {"id": "sse-agent", "name": "SSE test agent", "type": "test"},
+            ),
+            timeout=30,
+        )
 
         write = await asyncio.wait_for(
             session.call_tool(

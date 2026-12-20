@@ -20,6 +20,33 @@
 
 Permitted by the pre-1.0 compatibility policy in `SPECIFICATION.md §1.4`.
 
+- **Writes by an unregistered agent id are refused.** Any write used to
+  register its `agent` on the spot, so a misspelt or one-off id became a
+  permanent agent: one server reached 77 agents for about 25 real actors,
+  half of them never registered. Every path that takes an agent id now
+  checks it first, and nothing is written when it is refused:
+  - `agent_not_registered`: the id is not registered. The response lists
+    `similar_ids` (active ids sharing its first segment). Register once with
+    `lithos_agent_register`, then reuse the id.
+  - `agent_id_case_mismatch`: the id differs only in case from a
+    registered one (`Garuda` when `garuda` exists); `existing_id` names the
+    id to use. `lithos_agent_register` refuses such a new id too.
+  - `invalid_agent_id`: an id is now kebab-case — lowercase letters,
+    digits and hyphens, at most 64 characters. The response carries a
+    `suggested_id`, or the `existing_id` when that is already registered.
+
+  Ids already in the registry keep working, including archived and
+  malformed ones, so existing deployments need no change. A client that
+  writes under an id it never registered (on a fresh install, for example)
+  must call `lithos_agent_register` first. Set
+  `coordination.require_registered_agents: false` to go back to
+  registering well-formed ids on their first write; malformed and
+  case-variant ids are refused either way. `lithos_edge_upsert`'s
+  `provenance_actor` is checked the same way: it must be a registered agent
+  id. Lithos registers its own ids at
+  startup (`lithos-enrich`, `lithos-cli`, `lithos-edge-upsert`); the
+  `lithos_edge_upsert` actor without a `provenance_actor` is now
+  `lithos-edge-upsert`.
 - **Docker: the container log is capped.** `docker/docker-compose.yml`
   had no logging settings, so Docker's json-file log grew without limit
   (one server wrote about 490 MB in three weeks). It now rotates at 5 files

@@ -46,7 +46,10 @@ def register(mcp: FastMCP, server: LithosServer) -> None:
             type: Edge type (e.g. 'derived_from', 'related_to')
             weight: Edge weight (float)
             namespace: Namespace for the edge (required)
-            provenance_actor: Agent/process that created the edge
+            provenance_actor: Agent that created the edge: a registered agent
+                id, checked like any write's ``agent`` (an unregistered,
+                malformed or case-variant id is refused). Omitted, the edge is
+                attributed to ``lithos-edge-upsert``.
             provenance_type: How the edge was derived
             evidence: Supporting evidence (dict or list only, not scalars)
             conflict_state: Conflict state marker
@@ -74,7 +77,7 @@ def register(mcp: FastMCP, server: LithosServer) -> None:
         # this tool; the asserting party is ``provenance_actor`` (with
         # a tool-name fallback so ``ensure_agent_known`` always runs,
         # per ADR-0006 Slice 1 / issue #263).
-        agent = provenance_actor or "lithos_edge_upsert"
+        agent = provenance_actor or "lithos-edge-upsert"
         edge_id = await server.memory.edge_upsert(
             agent=agent,
             from_id=from_id,

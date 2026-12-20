@@ -6,7 +6,8 @@ from datetime import UTC, datetime, timedelta
 import aiosqlite
 import pytest
 
-from lithos.config import LithosConfig, StorageConfig
+from lithos.agent_registry import SYSTEM_AGENTS
+from lithos.config import CoordinationConfig, LithosConfig, StorageConfig
 from lithos.coordination import CoordinationService
 from lithos.errors import CoordinationError
 
@@ -136,7 +137,7 @@ class TestAgentArchive:
         assert agent.id == "retire"
         assert agent.archived_at is not None
         ids = {a.id for a in await coordination_service.list_agents()}
-        assert ids == {"keep"}
+        assert ids - SYSTEM_AGENTS.keys() == {"keep"}
 
     async def test_archive_include_archived_lists_it_with_stamp(
         self, coordination_service: CoordinationService
@@ -147,7 +148,7 @@ class TestAgentArchive:
 
         rows = {a.id: a for a in await coordination_service.list_agents(include_archived=True)}
 
-        assert set(rows) == {"keep", "retire"}
+        assert set(rows) - SYSTEM_AGENTS.keys() == {"keep", "retire"}
         assert rows["keep"].archived_at is None
         assert rows["retire"].archived_at is not None
 
@@ -288,8 +289,8 @@ class TestAgentArchive:
             )
         }
 
-        assert default == {"fresh"}
-        assert everything == {"fresh", "retired-fresh"}
+        assert default - SYSTEM_AGENTS.keys() == {"fresh"}
+        assert everything - SYSTEM_AGENTS.keys() == {"fresh", "retired-fresh"}
 
     async def test_get_stats_excludes_archived_agents(
         self, coordination_service: CoordinationService
@@ -1680,7 +1681,11 @@ class TestTaskOutcomeMigration:
             )
             await db.commit()
 
-        config = LithosConfig(storage=StorageConfig(data_dir=tmp_path))
+        # A legacy DB's tasks name an agent with no registry row.
+        config = LithosConfig(
+            storage=StorageConfig(data_dir=tmp_path),
+            coordination=CoordinationConfig(require_registered_agents=False),
+        )
         service = CoordinationService(config=config)
         service._db_path = db_path
         await service.initialize()
@@ -2051,7 +2056,7 @@ class TestTaskOutcomeMigration:
         assert "idx_agents_name_lower" in indexes
 
         rows = {a.id: a for a in await service.list_agents(include_archived=True)}
-        assert set(rows) == {"named", "nameless"}
+        assert set(rows) - SYSTEM_AGENTS.keys() == {"named", "nameless"}
         assert rows["named"].name == "Named Agent"
         assert all(a.archived_at is None for a in rows.values())
 
@@ -2059,7 +2064,10 @@ class TestTaskOutcomeMigration:
         service2 = CoordinationService(config=config)
         service2._db_path = db_path
         await service2.initialize()
-        assert {a.id for a in await service2.list_agents()} == {"named", "nameless"}
+        assert {a.id for a in await service2.list_agents()} - SYSTEM_AGENTS.keys() == {
+            "named",
+            "nameless",
+        }
 
     async def test_migration_normalizes_legacy_stamp_for_cas_round_trip(self, tmp_path):
         """A SQLite-default legacy stamp must round-trip as a CAS token.
@@ -2099,7 +2107,11 @@ class TestTaskOutcomeMigration:
             )
             await db.commit()
 
-        config = LithosConfig(storage=StorageConfig(data_dir=tmp_path))
+        # A legacy DB's tasks name an agent with no registry row.
+        config = LithosConfig(
+            storage=StorageConfig(data_dir=tmp_path),
+            coordination=CoordinationConfig(require_registered_agents=False),
+        )
         service = CoordinationService(config=config)
         service._db_path = db_path
         await service.initialize()
@@ -2807,7 +2819,11 @@ class TestTaskMetadata:
             )
             await db.commit()
 
-        config = LithosConfig(storage=StorageConfig(data_dir=tmp_path))
+        # A legacy DB's tasks name an agent with no registry row.
+        config = LithosConfig(
+            storage=StorageConfig(data_dir=tmp_path),
+            coordination=CoordinationConfig(require_registered_agents=False),
+        )
         service = CoordinationService(config=config)
         service._db_path = db_path
         await service.initialize()
