@@ -89,6 +89,9 @@ ENV PYTHONUNBUFFERED=1
 ENV HF_HOME=/opt/hf-cache
 ENV HF_HUB_OFFLINE=1
 ENV TRANSFORMERS_OFFLINE=1
+# Lithos opens Chroma with usage telemetry off; this keeps it off for any other
+# Chroma client run in the container.
+ENV ANONYMIZED_TELEMETRY=False
 
 # Install curl for HEALTHCHECK
 RUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*

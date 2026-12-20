@@ -310,6 +310,10 @@ is no `/metrics` scrape endpoint on the Lithos process itself (see closed
 issue [#164](https://github.com/agent-lore/lithos/issues/164) for the
 rationale).
 
+Telemetry goes only to the collector you configure. ChromaDB's own anonymized
+usage telemetry, which it would otherwise send to PostHog, is turned off for
+every Chroma client Lithos opens.
+
 ### How metrics reach your dashboards
 
 ```
