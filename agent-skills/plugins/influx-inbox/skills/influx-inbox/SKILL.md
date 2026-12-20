@@ -24,7 +24,7 @@ Do NOT use this skill for general Lithos knowledge or task work — load the `li
 1. **Create the inbox task** — use `lithos_task_create` with `tags=["influx:inbox"]` and required metadata (see templates below)
 2. **Capture the task ID** — store the returned `task_id` from the response
 3. **Poll until complete** — `lithos_task_get(task_id="<id>")` until `status == "completed"` or `"cancelled"`
-4. **Check the outcome** — read `outcome` (human-readable) and `metadata.inbox_result` (structured, per-profile scores and note IDs)
+4. **Check the outcome** — read `outcome` (human-readable) and `metadata.inbox_result` (structured: the note id, per-profile scores)
 5. **If failed** — check `metadata.inbox_result` for the error detail, fix the submission (e.g. bad URL scheme, wrong source_tag format), and resubmit
 
 ## Submitting a URL
@@ -110,7 +110,10 @@ Optional: `metadata.title` (title hint), `metadata.summary` (pre-fetched summary
 
 - `outcome` — e.g. `ingested into 2 profile(s): ai-agents, robotics`, `filtered out: top score 6 (ai-foundations) below threshold 7`, or `cache_hit: existing note <id>; no new profiles matched`
 - With overrides the outcome adds `; forced: ai-foundations (score 6 below threshold 7)` and `; tier full achieved: full` (`full` = full text + deep extraction, `full_text` = full text only, `summary` = no full text could be extracted)
-- `metadata.inbox_result.per_profile` — score and result per profile (`note_id` when Influx captured it; otherwise find the note by URL with `lithos_search`); a forced profile's entry has `"forced": true`
+- `metadata.inbox_result.note_id` — the note the item produced or, when `cache_hit` is true, the note that already existed; `null` when there is none. Read it with `lithos_read`. Absent in two cases:
+  - The item failed before the lookup: a validation or config error, with `inbox_result.error` set (e.g. `invalid_submission`, `file_missing`, `no_profiles`). Nothing was written, so don't go looking for a note: one that already exists for the URL says nothing about this submission
+  - Results from Influx versions before this field. Use `per_profile.<name>.note_id`, or call `lithos_cache_lookup(source_url=<inbox_result.source_url>)` and take `document.id` when `hit` is true and `match` is `"source_url"`. Don't use `lithos_search` for this: it can miss a note by its URL
+- `metadata.inbox_result.per_profile` — score and result per profile. `run_id` is present only for a profile a Run was dispatched to, and `note_id` only for one it was ingested into. A profile that was not ingested has a `reason` (e.g. `below_threshold`, `profile_busy`, `filter_error`): that is a valid skip, not an incomplete result. A forced profile's entry has `"forced": true`
 - `metadata.inbox_result.override` — present only when you sent `force` or `tier`: `force_requested`, `forced` (a below-threshold note was written), `forced_profile` (the profile it was filed under, or tried), `tier_requested`, `tier_achieved`. If you sent an override, the outcome is not an `error:`, and this block is missing, the running Influx predates overrides and ignored them
 
 ## Security Considerations
