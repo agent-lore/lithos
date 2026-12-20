@@ -81,6 +81,12 @@ def _atomic_write(path: Path, content: str) -> None:
         raise
 
 
+def markdown_files(root: Path) -> list[Path]:
+    """The markdown notes under *root*: files only, since a directory can be
+    named ``*.md`` too."""
+    return [path for path in root.rglob("*.md") if path.is_file()]
+
+
 @dataclass
 class DuplicateInfo:
     """Information about a duplicate document."""
@@ -302,7 +308,7 @@ class KnowledgeManager:
         if self.knowledge_path.exists():
             base_path = self.knowledge_path.resolve()
             candidates: list[tuple[Path, Path]] = []
-            for md_file in self.knowledge_path.rglob("*.md"):
+            for md_file in markdown_files(self.knowledge_path):
                 resolved = md_file.resolve()
                 if not resolved.is_relative_to(base_path):
                     continue

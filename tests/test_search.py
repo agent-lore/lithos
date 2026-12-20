@@ -2,6 +2,8 @@
 
 import concurrent.futures
 import logging
+import random
+import string
 import threading
 from datetime import UTC
 from unittest.mock import MagicMock, patch
@@ -195,6 +197,18 @@ class TestTantivyIndex:
             ("Observability (for) Retrieval", "Observability (for) Retrieval"),
             ('He Said "Quote This"', 'He Said "Quote This"'),
             (r"Windows \ Paths for Agents", r"Windows \ Paths for Agents"),
+            # Prod log, 2026-12: Influx retrieves joining a title and summary.
+            (
+                "Secure your repository in two minutes with gh secure",
+                '"Secure your repository in two minutes with gh secure" | "Introduces '
+                "`gh secure`, a free GitHub CLI extension for enabling core security "
+                'settings on a public repository."',
+            ),
+            ("Rendering <html> Templates", "Rendering <html> Templates"),
+            ("Ranges: x >= 5 and a <= b", "Ranges: x >= 5 and a <= b"),
+            ("Why NOT Use Agents", "Why NOT Use Agents"),
+            ("Tea AND Coffee OR Water IN Moderation", "Tea AND Coffee OR Water IN Moderation"),
+            ("Non\u00a0breaking Space", "Non\u00a0breaking Space"),
         ],
     )
     async def test_full_text_search_literal_mode_handles_natural_language_punctuation(
@@ -222,6 +236,71 @@ class TestTantivyIndex:
         assert not any(
             "Tantivy query parse/search failed" in record.getMessage() for record in caplog.records
         )
+
+    @pytest.mark.parametrize(
+        ("content", "query"),
+        [
+            # As operators: AND required "coffee", NOT excluded it, IN failed.
+            ("Notes on the tea ceremony.", "tea AND coffee"),
+            ("Notes on tea and coffee.", "tea NOT coffee"),
+            ("Notes on the tea ceremony.", "tea IN coffee"),
+            ("Notes on the tea ceremony.", "tea OR coffee"),
+        ],
+    )
+    async def test_literal_mode_reads_operator_words_as_words(
+        self,
+        knowledge_manager: KnowledgeManager,
+        search_engine: SearchEngine,
+        content: str,
+        query: str,
+    ):
+        """An uppercase operator word in prose is a word: no clause becomes
+        required or excluded."""
+        doc = (
+            await knowledge_manager.create(title="Beverages", content=content, agent="agent")
+        ).document
+        search_engine.index(KnowledgeManager.to_indexable(doc))
+
+        results = search_engine.full_text_search(query, query_mode="literal")
+
+        assert [r.id for r in results] == [doc.id]
+
+    async def test_literal_mode_parses_any_prose(
+        self, search_engine: SearchEngine, caplog: pytest.LogCaptureFixture
+    ):
+        """Literal mode never fails to parse: random prose mixing reserved
+        characters, operator words, non-ASCII text and Unicode whitespace."""
+        rng = random.Random(20261220)
+        alphabet = (
+            string.printable
+            + "éüßçñ中文日本語🙂_²½—\u2013…«»“”\u2018\u2019\u0301"
+            + "\u00a0\u2009\u200b\u3000\ufeff\u2028\u0085"
+        )
+        words = ["AND", "OR", "NOT", "IN", "TO", "and", "x"]
+        with caplog.at_level(logging.WARNING, logger="lithos.search"):
+            for _ in range(2000):
+                parts = [
+                    rng.choice(words)
+                    if rng.random() < 0.25
+                    else "".join(rng.choice(alphabet) for _ in range(rng.randint(1, 6)))
+                    for _ in range(rng.randint(1, 7))
+                ]
+                query = rng.choice([" ", "", "\t"]).join(parts)
+                search_engine.full_text_search(query, query_mode="literal")
+        failures = [
+            r.getMessage() for r in caplog.records if "parse/search failed" in r.getMessage()
+        ]
+        assert failures == []
+
+    @pytest.mark.parametrize("query", ["", "   ", ". .", "- -", "\u2018 ;\u2018\u2019", "_ _"])
+    async def test_literal_mode_without_a_term_matches_nothing(
+        self, search_engine: SearchEngine, caplog: pytest.LogCaptureFixture, query: str
+    ):
+        """Input with no letter or digit has nothing to search for: no hits,
+        and no parse failure logged."""
+        with caplog.at_level(logging.WARNING, logger="lithos.search"):
+            assert search_engine.full_text_search(query, query_mode="literal") == []
+        assert not caplog.records
 
     @pytest.mark.asyncio
     async def test_full_text_search_author_filter_treats_author_as_literal(
@@ -1808,3 +1887,72 @@ class TestScopedSearch:
         assert all("where" not in call for call in recorder.queries)
         pools = [call["n_results"] for call in recorder.queries]
         assert len(pools) > 1 and pools == sorted(pools)
+
+
+class _MetadataLostCollection(_RecordingCollection):
+    """Returns no metadata for ``lost`` docs' chunks, as Chroma can for a chunk
+    replaced while the query ran."""
+
+    def __init__(self, inner: object, lost: set[str]) -> None:
+        super().__init__(inner)
+        self._lost = lost
+
+    def _blank(self, metadatas: list) -> list:
+        return [None if m and m["doc_id"] in self._lost else m for m in metadatas]
+
+    def query(self, **kwargs):
+        raw = super().query(**kwargs)
+        return {**raw, "metadatas": [self._blank(raw["metadatas"][0])]}
+
+    def get(self, **kwargs):
+        raw = self._inner.get(**kwargs)  # type: ignore[attr-defined]
+        if not raw.get("metadatas"):
+            return raw
+        return {**raw, "metadatas": self._blank(raw["metadatas"])}
+
+
+class TestChromaRowsWithoutMetadata:
+    """A row without metadata is skipped, not a failed search (prod, 2026-12)."""
+
+    @pytest.fixture
+    async def two_docs(
+        self, knowledge_manager: KnowledgeManager, search_engine: SearchEngine
+    ) -> tuple[SearchEngine, str, str]:
+        ids = []
+        for title, content in [
+            ("Blue sky", "The sky is blue on a clear day."),
+            ("Sky colours", "At sunset the sky turns orange and red."),
+        ]:
+            doc = (
+                await knowledge_manager.create(title=title, content=content, agent="agent")
+            ).document
+            search_engine.index(KnowledgeManager.to_indexable(doc))
+            ids.append(doc.id)
+        return search_engine, ids[0], ids[1]
+
+    async def test_semantic_search_skips_a_row_without_metadata(
+        self, two_docs, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        engine, nearest, other = two_docs
+        lossy = _MetadataLostCollection(engine._chroma.collection, {nearest})
+        monkeypatch.setattr(engine._chroma, "_collection", lossy)
+
+        results = engine.semantic_search("the sky is blue", threshold=0.0)
+
+        assert lossy.queries
+        assert [r.id for r in results] == [other]
+
+    async def test_scoped_search_skips_a_row_without_metadata(
+        self, two_docs, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The in-process ranking of a small scope reads metadata with ``get``."""
+        engine, nearest, other = two_docs
+        lossy = _MetadataLostCollection(engine._chroma.collection, {nearest})
+        monkeypatch.setattr(engine._chroma, "_collection", lossy)
+
+        results = engine.semantic_search(
+            "the sky is blue", threshold=0.0, within_ids={nearest, other}
+        )
+
+        assert lossy.queries == []
+        assert [r.id for r in results] == [other]

@@ -13,7 +13,7 @@ The corpus owner: Markdown note CRUD with frontmatter, plus reconcile of derived
 |---|---|---:|---:|
 | `lithos._merge` | XS | 0 | 1 |
 | `lithos.corpus_index` | L | 3 | 0 |
-| `lithos.knowledge` | L | 5 | 0 |
+| `lithos.knowledge` | L | 5 | 1 |
 
 ## Public API
 
@@ -26,6 +26,7 @@ The corpus owner: Markdown note CRUD with frontmatter, plus reconcile of derived
 - class `CorpusIndex` — The derived, in-memory view of the Corpus that KnowledgeManager queries.
 
 ### `lithos.knowledge`
+- def `markdown_files` — The markdown notes under *root*: files only, since a directory can be named ``*.md`` too.
 - class `DuplicateInfo` — Information about a duplicate document.
 - class `WriteResult` — Structured result type for create/update operations.
 - class `ReconcilePlan` — Aggregate reconcile plan owned by :class:`KnowledgeManager`.
