@@ -212,6 +212,7 @@ class AgentRegistry:
                 "agent_id_case_mismatch",
                 f"Agent id {agent_id!r} is not registered, but {existing!r} is. "
                 f"Agent ids are lowercase: use {existing!r}.",
+                agent_id=agent_id,
                 extra={"existing_id": existing},
             )
         if is_valid_agent_id(agent_id):
@@ -228,11 +229,13 @@ class AgentRegistry:
             raise AgentIdError(
                 "invalid_agent_id",
                 f"{rule} {suggestion!r} is registered: if that is you, use it.",
+                agent_id=agent_id,
                 extra={"existing_id": suggestion},
             )
         raise AgentIdError(
             "invalid_agent_id",
             f"{rule} For example: {suggestion!r}.",
+            agent_id=agent_id,
             extra={"suggested_id": suggestion},
         )
 
@@ -251,6 +254,7 @@ class AgentRegistry:
             f"Agent id {agent_id!r} is not registered.{hint} If you already have an id, "
             f"use it; otherwise register this one first with "
             f"lithos_agent_register(id={agent_id!r}, name=..., type=...).",
+            agent_id=agent_id,
             extra={"similar_ids": similar},
         )
 

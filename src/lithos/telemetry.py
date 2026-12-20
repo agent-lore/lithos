@@ -637,6 +637,7 @@ class _LithosMetrics:
         self._file_watcher_events: Any = None
         self._tool_calls: Any = None
         self._tool_errors: Any = None
+        self._agent_id_refusals: Any = None
         self._sse_events_delivered: Any = None
         # LCMA metrics
         self._lcma_enrich_queue_processing_lag: Any = None
@@ -836,6 +837,25 @@ class _LithosMetrics:
                 description="MCP tool error count",
             )
         return self._tool_errors
+
+    @property
+    def agent_id_refusals(self) -> Any:
+        """Counter incremented when a tool refuses a write's agent id.
+
+        A refusal returns an error envelope instead of raising, so
+        ``tool_errors`` does not count it.
+
+        Attributes:
+            tool_name: The name of the MCP tool.
+            code: ``agent_not_registered``, ``agent_id_case_mismatch`` or
+                ``invalid_agent_id``.
+        """
+        if self._agent_id_refusals is None:
+            self._agent_id_refusals = get_meter().create_counter(
+                "lithos.agent_id.refusals",
+                description="Writes refused for their agent id",
+            )
+        return self._agent_id_refusals
 
     @property
     def sse_events_delivered(self) -> Any:

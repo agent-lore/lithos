@@ -17,9 +17,12 @@ from typing import Any, Protocol
 
 from lithos.envelopes import coordination_error_envelope, error_envelope, invalid_input_envelope
 from lithos.errors import AgentIdError, AmbiguousIdPrefixError, CoordinationError
-from lithos.telemetry import get_current_span, get_tracer
+from lithos.telemetry import get_current_span, get_tracer, lithos_metrics
 
 AsyncHandler = Callable[..., Awaitable[Any]]
+
+# A refused id is caller input with no length limit: cap it in the log and span.
+_REFUSED_ID_MAX_CHARS = 128
 
 # Handler arguments every dashboard keys on, tagged by the seam at entry under
 # the attribute names the observability stack has always used. Order is the
@@ -73,6 +76,18 @@ class _Preamble:
         fields = [f"{name}={present[name]}" for name in self.logged if name in present]
         self.logger.info("%s", " ".join([self.tool_name, *fields]))
 
+    def refused(self, span: Any, exc: AgentIdError) -> None:
+        """Record a refused agent id where an operator will see it: a WARNING
+        log line, the span, and the ``lithos.agent_id.refusals`` counter. The
+        caller only gets the envelope, so without this a client writing under
+        an unregistered id fails with no trace on the server."""
+        agent_id = exc.agent_id[:_REFUSED_ID_MAX_CHARS]
+        span.set_attribute("lithos.success", False)
+        span.set_attribute("lithos.error_code", exc.code)
+        span.set_attribute("lithos.refused_agent_id", agent_id)
+        self.logger.warning("%s refused agent id %r: %s", self.tool_name, agent_id, exc.code)
+        lithos_metrics.agent_id_refusals.add(1, {"tool_name": self.tool_name, "code": exc.code})
+
 
 def tool_span(
     *, map_coordination_error: bool = False, log_args: Iterable[str] = ()
@@ -125,7 +140,7 @@ def tool_span(
                 except AgentIdError as exc:
                     # Mapped unconditionally: every write checks its agent id,
                     # and the message names the id to use instead.
-                    span.set_attribute("lithos.success", False)
+                    preamble.refused(span, exc)
                     return error_envelope(exc.code, exc.message, **exc.extra)
                 except AmbiguousIdPrefixError as exc:
                     # Mapped unconditionally: raised only by the id resolvers,

@@ -6,7 +6,7 @@ import logging
 
 import pytest
 
-from lithos.errors import AmbiguousIdPrefixError, CoordinationError
+from lithos.errors import AgentIdError, AmbiguousIdPrefixError, CoordinationError
 from lithos.telemetry import tool_metrics
 from lithos.tools._seam import resolve_note_id, resolve_task_id, tool_span
 
@@ -271,3 +271,69 @@ class TestToolSpanPreamble:
         assert resolved == (full, "A task")
         assert coordination.calls == [("3706b7f7", "parent_task_id")]
         assert recording_span.attributes["lithos.task_id"] == full
+
+
+class TestAgentIdRefusal:
+    """A refused agent id reaches the caller as an envelope and the operator
+    as a WARNING line, span attributes and a counter: the only server-side
+    trace of a client writing under an id it never registered."""
+
+    @pytest.fixture
+    def refusals(self, monkeypatch) -> list[dict]:
+        from lithos import telemetry
+
+        added: list[dict] = []
+
+        class _Recorder:
+            def add(self, value, attributes=None):
+                added.append(attributes or {})
+
+        monkeypatch.setattr(
+            type(telemetry.lithos_metrics), "agent_id_refusals", property(lambda self: _Recorder())
+        )
+        return added
+
+    async def test_refusal_is_logged_tagged_and_counted(self, recording_span, refusals, caplog):
+        @tool_metrics()
+        @tool_span()
+        async def lithos_demo(agent: str) -> dict:
+            """Demo."""
+            raise AgentIdError(
+                "agent_not_registered",
+                "Agent id 'newcomer' is not registered.",
+                agent_id="newcomer",
+                extra={"similar_ids": []},
+            )
+
+        with caplog.at_level(logging.INFO, logger=__name__):
+            result = await lithos_demo(agent="newcomer")
+
+        assert result == {
+            "status": "error",
+            "code": "agent_not_registered",
+            "message": "Agent id 'newcomer' is not registered.",
+            "similar_ids": [],
+        }
+        warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+        assert [r.getMessage() for r in warnings] == [
+            "lithos_demo refused agent id 'newcomer': agent_not_registered"
+        ]
+        assert warnings[0].name == __name__
+        assert recording_span.attributes["lithos.success"] is False
+        assert recording_span.attributes["lithos.error_code"] == "agent_not_registered"
+        assert recording_span.attributes["lithos.refused_agent_id"] == "newcomer"
+        assert refusals == [{"tool_name": "lithos_demo", "code": "agent_not_registered"}]
+
+    async def test_the_refused_id_is_capped(self, recording_span, refusals, caplog):
+        long_id = "X" * 1000
+
+        @tool_span()
+        async def lithos_demo(agent: str) -> dict:
+            """Demo."""
+            raise AgentIdError("invalid_agent_id", "Not valid.", agent_id=long_id)
+
+        with caplog.at_level(logging.WARNING, logger=__name__):
+            await lithos_demo(agent=long_id)
+
+        assert recording_span.attributes["lithos.refused_agent_id"] == "X" * 128
+        assert "X" * 129 not in caplog.text
