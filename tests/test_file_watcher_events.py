@@ -549,7 +549,8 @@ class TestFileWatcherEventEmission:
         self, server: LithosServer
     ) -> None:
         """A file renamed over the path of another document replaces it: the
-        overwritten document leaves the corpus index, Search and the graph."""
+        overwritten document leaves the corpus index, Search and the graph, and
+        ``note.deleted`` fires for it before ``note.renamed`` for the moved one."""
         kept = (
             await server.knowledge.create(
                 title="Rename Winner",
@@ -575,7 +576,17 @@ class TestFileWatcherEventEmission:
         src_path = knowledge_path / kept.path
         dest_path = knowledge_path / overwritten.path
         src_path.replace(dest_path)
+        queue = server.event_bus.subscribe(event_types=[NOTE_DELETED, NOTE_RENAMED])
         await server.watch_intake.rename_on_disk(src_path, dest_path)
+
+        deleted = queue.get_nowait()
+        assert deleted.type == NOTE_DELETED
+        assert deleted.agent == WATCHER_AGENT
+        assert deleted.payload == {"id": overwritten.id, "path": str(overwritten.path)}
+        renamed = queue.get_nowait()
+        assert renamed.type == NOTE_RENAMED
+        assert renamed.payload["id"] == kept.id
+        assert queue.empty()
 
         assert server.knowledge.get_id_by_path(overwritten.path) == kept.id
         assert not server.knowledge.has_document(overwritten.id)
