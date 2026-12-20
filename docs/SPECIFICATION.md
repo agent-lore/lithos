@@ -242,7 +242,8 @@ Files use YAML frontmatter + Markdown body, compatible with Obsidian.
 
 ```markdown
 ---
-id: <uuid>                        # Required: Unique identifier
+id: <uuid>                        # Required on write: Unique identifier. A note read
+                                  # without one gets a path-derived id (see below)
 title: <string>                   # Required: Document title
 created_at: <ISO 8601 datetime>   # Required: Creation timestamp
 updated_at: <ISO 8601 datetime>   # Required: Last update timestamp
@@ -330,12 +331,27 @@ Supports all standard Markdown:
 - [[folder/nested-note]]
 ```
 
+**A note without an `id`.** A note written outside Lithos, for example by hand
+in Obsidian, may have no `id`, or an empty or null one. It is still a document.
+Its id is derived from its path: a UUIDv5 of the path relative to the knowledge
+directory, in POSIX form (`frontmatter_codec.path_derived_id`). The startup scan
+and the file watcher derive the same id, so the note is one document across
+events, restarts and processes.
+
+The derived id becomes permanent when it is written into the frontmatter: on the
+first Lithos write to the note (a `lithos_write` update, or the enrich worker
+writing back extracted entities), or with `lithos validate --fix`. Until then it
+follows the path: renaming or moving the file gives the note a new id (§6.2).
+`lithos validate` reports such a note as `missing_id`.
+
 ### 3.3 Filename Convention
 
 - Format: `<slug>.md` where slug is URL-safe lowercase with hyphens
 - Example: `python-asyncio-patterns.md`
 - Subdirectories allowed for organization
-- The `id` in frontmatter is the canonical identifier, not the filename
+- The `id` in frontmatter is the canonical identifier, not the filename. A note
+  without an `id` is the exception: until its id is written into the frontmatter,
+  the id is derived from its path (§3.2)
 
 ### 3.4 Wiki-Links
 
@@ -1407,7 +1423,18 @@ be gated behind it.
 | File moved/renamed | `WatchIntake.rename_on_disk` handles in-corpus renames, enter-corpus moves, and leave-corpus moves explicitly |
 
 **Note on renames and wiki-links:** `WatchIntake.rename_on_disk` preserves the
-document id and rebinds Search and Graph state to the new path. However,
+document id and rebinds Search and Graph state to the new path.
+
+**A note without an `id`** (§3.2) is the exception: its id is derived from its
+path, so a rename gives it a new one. The id derived from the old path is
+released from the corpus index, Search and the graph, `note.deleted` fires for
+it with the old path, and `note.renamed` carries the new id. The same happens
+when the file at a known path starts declaring another id: the previous id is
+released, `note.deleted` fires for it, and `note.updated` carries the id the
+file declares now. Subscribers keyed by note id (the enrich worker's edges and
+stats) clean up on `note.deleted` as they do for a deleted file. An id that
+another file still holds (a duplicated id) is not released, and no
+`note.deleted` fires for it. However,
 wiki-link text in *other* files still points to the old path until those files
 are updated. `lithos validate` reports these as broken links.
 

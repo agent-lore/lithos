@@ -153,8 +153,10 @@ class WatchIntake:
                     except ValueError:
                         return
 
-                    is_new = not self._knowledge.get_id_by_path(relative_path)
+                    previous_id = self._knowledge.get_id_by_path(relative_path)
+                    is_new = not previous_id
                     doc = await self._knowledge.sync_from_disk(relative_path)
+                    await self._remove_released_from_views(((previous_id, relative_path),), doc.id)
                     indexable = KnowledgeManager.to_indexable(doc)
                     await asyncio.to_thread(self._search.index, indexable)
                     # graph.add_document() debounces its own flush (#203)
@@ -258,6 +260,11 @@ class WatchIntake:
         preserving wiki-link targets that previously went stale on
         delete+create. The ``_update_lock`` serialises the in-corpus rename;
         the degradation branches acquire the lock through the inner method.
+
+        A note with no frontmatter id is the exception: its id is derived from
+        its path, so the rename gives it a new one. The id of the old path is
+        released from the corpus index, Search and the graph, and
+        ``NOTE_RENAMED`` carries the id the note has now.
         """
 
         def _relative_or_none(p: Path) -> Path | None:
@@ -291,12 +298,20 @@ class WatchIntake:
             degrade_to_delete = False
             async with self._update_lock:
                 try:
-                    doc_id = self._knowledge.get_id_by_path(src_rel)
+                    # Capture-before-mutate: the ids both paths hold now.
+                    src_id = self._knowledge.get_id_by_path(src_rel)
+                    dest_id = self._knowledge.get_id_by_path(dest_rel)
                     # sync_from_disk re-reads frontmatter and rebinds the
                     # path mapping under the existing doc id. The graph
                     # and search backends overwrite by id, so re-indexing
                     # closes the loop without losing wiki-link targets.
-                    doc = await self._knowledge.sync_from_disk(dest_rel)
+                    doc = await self._knowledge.sync_from_disk(dest_rel, moved_from=src_rel)
+                    # A note with no frontmatter id took a new path-derived id
+                    # (src_id is gone), and a file moved over another document
+                    # replaced it (dest_id is gone).
+                    await self._remove_released_from_views(
+                        ((src_id, src_rel), (dest_id, dest_rel)), doc.id
+                    )
                     indexable = KnowledgeManager.to_indexable(doc)
                     await asyncio.to_thread(self._search.index, indexable)
                     self._graph.add_document(doc)
@@ -307,7 +322,7 @@ class WatchIntake:
                             type=NOTE_RENAMED,
                             agent=WATCHER_AGENT,
                             payload={
-                                "id": doc_id or doc.id,
+                                "id": doc.id,
                                 "src_path": str(src_rel),
                                 "dest_path": str(dest_rel),
                             },
@@ -323,6 +338,35 @@ class WatchIntake:
 
             if degrade_to_delete:
                 await self.delete_from_disk(src)
+
+    async def _remove_released_from_views(
+        self, previous: tuple[tuple[str | None, Path], ...], current_id: str
+    ) -> None:
+        """Remove from Search and the graph the ids ``sync_from_disk`` released.
+
+        *previous* pairs each id a synced path held before the sync with that
+        path. An id that is no longer a document was released because the file
+        now carries *current_id*: it leaves Search and the graph, or it stays a
+        ghost search hit and a ghost graph node, and ``NOTE_DELETED`` fires for
+        it, so subscribers keyed by note id (the enrich worker's edges and
+        stats) clean up as they do for a deleted file. An id that still is a
+        document lives at another path (a duplicated id) and is kept.
+        """
+        for previous_id, previous_path in previous:
+            if (
+                previous_id
+                and previous_id != current_id
+                and not self._knowledge.has_document(previous_id)
+            ):
+                await asyncio.to_thread(self._search.remove, previous_id)
+                self._graph.remove_document(previous_id)
+                await self._emit(
+                    LithosEvent(
+                        type=NOTE_DELETED,
+                        agent=WATCHER_AGENT,
+                        payload={"id": previous_id, "path": str(previous_path)},
+                    )
+                )
 
     async def _emit(self, event: LithosEvent) -> None:
         """Emit an event, logging any failure without propagating.
