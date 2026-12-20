@@ -50,7 +50,12 @@ Permitted by the pre-1.0 compatibility policy in `SPECIFICATION.md §1.4`.
 
   Malformed and case-variant ids are refused either way. `lithos_edge_upsert`'s
   `provenance_actor` and `lithos_conflict_resolve`'s `resolver` are checked
-  the same way: each must be a registered agent id. Lithos registers its own ids at
+  the same way: each must be a registered agent id. Every refusal is
+  logged at WARNING (`lithos_write refused agent id 'x': agent_not_registered`),
+  tagged on the tool span (`lithos.error_code`, `lithos.refused_agent_id`)
+  and counted in `lithos.agent_id.refusals` (by `tool_name` and `code`), so
+  after upgrading, the server log shows any client still writing under an
+  unregistered id. Lithos registers its own ids at
   startup (`lithos-enrich`, `lithos-cli`, `lithos-edge-upsert`); the
   `lithos_edge_upsert` actor without a `provenance_actor` is now
   `lithos-edge-upsert`.

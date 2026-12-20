@@ -167,12 +167,21 @@ class AgentIdError(LithosError):
     message telling it which id to use. ``code`` is one of
     ``invalid_agent_id``, ``agent_id_case_mismatch`` or
     ``agent_not_registered``; ``extra`` carries ``existing_id``,
-    ``suggested_id`` or ``similar_ids``.
+    ``suggested_id`` or ``similar_ids``. ``agent_id`` is the refused id, for
+    the server's log and span (it is not added to the envelope).
     """
 
-    def __init__(self, code: str, message: str, *, extra: dict[str, Any] | None = None) -> None:
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        *,
+        agent_id: str,
+        extra: dict[str, Any] | None = None,
+    ) -> None:
         self.code = code
         self.message = message
+        self.agent_id = agent_id
         self.extra: dict[str, Any] = extra or {}
         super().__init__(message)
 

@@ -436,6 +436,12 @@ nothing is written:
 | `invalid_agent_id` | the id breaks the rule in §4.1 | `suggested_id`, or `existing_id` when the suggestion is already registered |
 | `agent_not_registered` | the id is well formed but unregistered, and `require_registered_agents` is on | `similar_ids`: up to 5 active ids that are its first segment or start with it plus a hyphen (`claude-code-x` → `claude`, `claude-…`) |
 
+The server records every refusal: a WARNING log line on the tool's logger
+(`<tool> refused agent id '<id>': <code>`), the span attributes
+`lithos.error_code` and `lithos.refused_agent_id` (the id capped at 128
+characters), and the counter `lithos.agent_id.refusals` labelled by
+`tool_name` and `code`.
+
 `lithos_agent_register` applies the first two checks to a new id. Both
 lookups are index searches (`lower(id)`, and a primary-key range for the
 first segment), never table scans.

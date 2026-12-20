@@ -3,6 +3,8 @@ refuses a malformed id, a case variant of a registered id and, while
 ``coordination.require_registered_agents`` is on, an unregistered id on a
 write, with an error that names the id to use."""
 
+import logging
+
 import aiosqlite
 import pytest
 
@@ -264,6 +266,18 @@ class TestToolResponses:
         assert result["code"] == "agent_id_case_mismatch"
         assert result["existing_id"] == "garuda"
         assert server.knowledge.document_count == 0
+
+    async def test_a_refusal_is_logged_on_the_server(
+        self, strict, server: LithosServer, caplog
+    ) -> None:
+        with caplog.at_level(logging.WARNING, logger="lithos.tools"):
+            await call_tool(
+                server, "lithos_write", {"title": "Plan", "content": "Plan.", "agent": "newcomer"}
+            )
+
+        assert "lithos_write refused agent id 'newcomer': agent_not_registered" in [
+            r.getMessage() for r in caplog.records
+        ]
 
     async def test_register_a_case_variant(self, strict, server: LithosServer) -> None:
         await call_tool(server, "lithos_agent_register", {"id": "garuda"})
