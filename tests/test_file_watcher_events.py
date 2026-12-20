@@ -331,7 +331,10 @@ class TestFileWatcherEventEmission:
 
         new_id = "22222222-3333-4444-8555-666666666666"
         copy_path.write_text(copy_path.read_text().replace(doc.id, new_id))
+        deleted = server.event_bus.subscribe(event_types=[NOTE_DELETED])
         await server.watch_intake.upsert_from_disk(copy_path)
+        # The document still exists at the owner's path: nothing was released.
+        assert deleted.empty()
 
         assert server.knowledge.get_id_by_path(copy_rel) == new_id
         assert server.knowledge.has_document(doc.id)
@@ -579,6 +582,93 @@ class TestFileWatcherEventEmission:
         assert server.search.count_documents() == indexed_before - 1
         assert not server.graph.has_node(overwritten.id)
         assert server.graph.has_node(kept.id)
+
+    async def test_released_id_emits_note_deleted_when_the_file_changes_identity(
+        self, server: LithosServer
+    ) -> None:
+        """A path whose file now declares another id releases the previous id.
+        ``note.deleted`` fires for it, so subscribers keyed by note id (the
+        enrich worker's edges and stats) clean up, before the update for the
+        id the file carries now."""
+        doc = (
+            await server.knowledge.create(
+                title="Released Id Event Doc",
+                content="Same path, new identity.",
+                agent="test-agent",
+                path="watched",
+            )
+        ).document
+        server.search.index(KnowledgeManager.to_indexable(doc))
+        server.graph.add_document(doc)
+
+        file_path = server.config.storage.knowledge_path / doc.path
+        new_id = "33333333-4444-4555-8666-777777777777"
+        file_path.write_text(file_path.read_text().replace(doc.id, new_id))
+
+        queue = server.event_bus.subscribe(event_types=[NOTE_DELETED, NOTE_UPDATED])
+        await server.watch_intake.upsert_from_disk(file_path)
+
+        deleted = queue.get_nowait()
+        assert deleted.type == NOTE_DELETED
+        assert deleted.agent == WATCHER_AGENT
+        assert deleted.payload == {"id": doc.id, "path": str(doc.path)}
+        updated = queue.get_nowait()
+        assert updated.type == NOTE_UPDATED
+        assert updated.payload["id"] == new_id
+        assert queue.empty()
+
+    async def test_renaming_note_without_id_emits_note_deleted_for_the_old_id(
+        self, server: LithosServer
+    ) -> None:
+        """Renaming an id-less note before its id is persisted releases the id
+        derived from the old path: ``note.deleted`` fires for it, with the old
+        path, and ``note.renamed`` carries the new id."""
+        knowledge_path = server.config.storage.knowledge_path
+        src_rel = Path("no-id-event-before.md")
+        dest_rel = Path("no-id-event-after.md")
+        src_path = knowledge_path / src_rel
+        dest_path = knowledge_path / dest_rel
+        src_path.write_text("---\ntitle: No Id Rename Event\n---\nBody.\n")
+        await server.watch_intake.upsert_from_disk(src_path)
+        old_id = server.knowledge.get_id_by_path(src_rel)
+        assert old_id is not None
+
+        src_path.rename(dest_path)
+        queue = server.event_bus.subscribe(event_types=[NOTE_DELETED, NOTE_RENAMED])
+        await server.watch_intake.rename_on_disk(src_path, dest_path)
+
+        new_id = server.knowledge.get_id_by_path(dest_rel)
+        deleted = queue.get_nowait()
+        assert deleted.type == NOTE_DELETED
+        assert deleted.payload == {"id": old_id, "path": str(src_rel)}
+        renamed = queue.get_nowait()
+        assert renamed.type == NOTE_RENAMED
+        assert renamed.payload["id"] == new_id
+        assert queue.empty()
+
+    async def test_rename_of_a_note_with_an_id_emits_no_note_deleted(
+        self, server: LithosServer
+    ) -> None:
+        """A note that declares its id keeps it across a rename: nothing is
+        released and no ``note.deleted`` fires."""
+        doc = (
+            await server.knowledge.create(
+                title="Kept Id Rename",
+                content="Declares its id.",
+                agent="test-agent",
+                path="watched",
+            )
+        ).document
+        knowledge_path = server.config.storage.knowledge_path
+        src_path = knowledge_path / doc.path
+        dest_path = src_path.with_name("kept-id-renamed.md")
+        src_path.rename(dest_path)
+
+        queue = server.event_bus.subscribe(event_types=[NOTE_DELETED])
+        await server.watch_intake.rename_on_disk(src_path, dest_path)
+
+        assert server.knowledge.has_document(doc.id)
+        assert queue.empty()
 
     async def test_file_change_update_rebuilds_graph_edges(self, server: LithosServer) -> None:
         """upsert_from_disk rebuilds graph edges when a file is modified."""
