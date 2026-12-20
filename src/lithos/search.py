@@ -23,6 +23,7 @@ import chromadb
 import networkx as nx
 import numpy as np
 import tantivy
+from chromadb.config import Settings as ChromaSettings
 from sentence_transformers import SentenceTransformer
 from sentence_transformers.util import ORIGINAL_TRANSFORMER_MODELS
 
@@ -735,6 +736,17 @@ def canonical_model_name(name: str) -> str:
     return f"{_HUB_ORGANIZATION}/{name}"
 
 
+def _chroma_client_settings() -> ChromaSettings:
+    """Settings for every Chroma client Lithos opens.
+
+    Chroma sends anonymized usage events (client start, collection add, query,
+    delete) to PostHog unless told not to. Lithos keeps everything local, so
+    telemetry is off. Chroma refuses a second client on the same path with
+    different settings in one process, so every client uses these.
+    """
+    return ChromaSettings(anonymized_telemetry=False)
+
+
 class ChromaIndex:
     """ChromaDB semantic search index."""
 
@@ -873,9 +885,10 @@ class ChromaIndex:
         probe = """
 import os
 import chromadb
+from chromadb.config import Settings
 
 path = os.environ["LITHOS_CHROMA_PATH"]
-client = chromadb.PersistentClient(path=path)
+client = chromadb.PersistentClient(path=path, settings=Settings(anonymized_telemetry=False))
 collection = client.get_or_create_collection(
     name="knowledge",
     metadata={"hnsw:space": "cosine"},
@@ -968,7 +981,9 @@ collection.count()
         """Get ChromaDB client."""
         if self._client is None:
             self.chroma_path.mkdir(parents=True, exist_ok=True)
-            self._client = chromadb.PersistentClient(path=str(self.chroma_path))
+            self._client = chromadb.PersistentClient(
+                path=str(self.chroma_path), settings=_chroma_client_settings()
+            )
         return self._client
 
     @property

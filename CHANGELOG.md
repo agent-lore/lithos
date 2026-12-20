@@ -328,6 +328,13 @@ Known limits:
 
 ### Fixed
 
+- **Chroma no longer sends usage telemetry.** Chroma reports anonymized
+  usage events (client start, collection create, add, query and delete) to
+  PostHog unless it is told not to, and Lithos never told it: one
+  deployment logged 356 PostHog send retries in three weeks. Every Chroma
+  client Lithos opens, the store probe's included, now sets
+  `anonymized_telemetry=False`, and the Docker image sets
+  `ANONYMIZED_TELEMETRY=False` for any other Chroma use in the container.
 - **A server startup failure is reported as itself when telemetry is off.**
   The no-op span rejected the status description the server passes while
   handling a startup error, so the real error was replaced by a `TypeError`.
