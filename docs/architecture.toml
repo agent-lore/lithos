@@ -112,11 +112,11 @@ Foundation  = ["Events", "Config", "Telemetry", "Errors", "IdResolution", "Loggi
 # left this table with kit 1.7 for that reason.
 # See [review], [policies], and docs/quality-guide.md.
 [budgets]
-component_cycles       = 0    # measured 2026-07; task 4a3836a9 extracted the codec so graph.py/provenance.py import the pure format module, not KnowledgeManager — the 4-component Core SCC (Graph/Knowledge/Provenance/Search) is gone. PR1c had shrunk it from 7; goal: hold at 0
-module_cycles          = 1    # server<->tools; the knowledge<->graph<->search<->provenance SCC broke when the codec moved out (task 4a3836a9); goal: 0
-max_module_lines       = 2900 # stop-loss; largest today is coordination.py at 2823 after the agent registry moved out to lithos.agent_registry (#423 prep; was 3005 after task 6dbc3b80 CAS + tag set-ops and the PR #419 review hardenings). Ratcheted 3050→2900. Next split candidate: claims/findings
-cross_module_private_refs = 20  # measured 2026-11-04 after task 8a6c9418 made LithosServer.emit public (30→20: the ten tools→server._emit reaches); remaining: server._config x4, findings_stats cached counters, lcma internals. Prior: 42 measured 2026-07 (normalize_datetime made public in task 4a3836a9); goal: 0
-tests_private_imports     = 89  # measured 2026-09; test_telemetry alone is 46; direction: down. 91→89: parse_datetime went public in lithos.sqlite_datetime (#423 prep). 88→90: two white-box config-wiring tests import _rerank_fast / _usage_from_stats to prove the newly-exposed LcmaConfig rerank/usage fields actually change behaviour (task e7d8ef60, review finding 5). 90→91: the WS1 NoOp-instrument test uses test_telemetry.py's established _reset_for_testing idiom (19 prior uses in that file) to verify the five new lcma_llm_* metrics construct and record as no-ops (task 7387506b, PR #405 review).
+component_cycles       = 0    # frontmatter_codec keeps Graph/Provenance/Search off KnowledgeManager; hold at 0
+module_cycles          = 1    # server <-> tools; goal: 0
+max_module_lines       = 2900 # ceiling over coordination.py; its next split candidate is claims/findings
+cross_module_private_refs = 20  # server._config x4, findings_stats cached counters, lcma internals; goal: 0
+tests_private_imports     = 89  # test_telemetry alone is 46; direction: down
 
 # MCP tool surface: modules scanned for @…tool()-decorated handlers (counted in
 # the metrics snapshot; catalogued in docs/generated/tool_catalog.md). Omit the
