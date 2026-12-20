@@ -38,12 +38,19 @@ Permitted by the pre-1.0 compatibility policy in `SPECIFICATION.md §1.4`.
   Ids already in the registry keep working, including archived and
   malformed ones, so existing deployments need no change. A client that
   writes under an id it never registered (on a fresh install, for example)
-  must call `lithos_agent_register` first. Set
-  `coordination.require_registered_agents: false` to go back to
-  registering well-formed ids on their first write; malformed and
-  case-variant ids are refused either way. `lithos_edge_upsert`'s
-  `provenance_actor` is checked the same way: it must be a registered agent
-  id. Lithos registers its own ids at
+  must call `lithos_agent_register` first. To go back to registering
+  well-formed ids on their first write, set `require_registered_agents:
+  false` under `coordination:` in the config file (or the environment
+  variable `LITHOS_COORDINATION__REQUIRE_REGISTERED_AGENTS=false`):
+
+  ```yaml
+  coordination:
+    require_registered_agents: false
+  ```
+
+  Malformed and case-variant ids are refused either way. `lithos_edge_upsert`'s
+  `provenance_actor` and `lithos_conflict_resolve`'s `resolver` are checked
+  the same way: each must be a registered agent id. Lithos registers its own ids at
   startup (`lithos-enrich`, `lithos-cli`, `lithos-edge-upsert`); the
   `lithos_edge_upsert` actor without a `provenance_actor` is now
   `lithos-edge-upsert`.

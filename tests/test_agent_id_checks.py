@@ -299,3 +299,95 @@ class TestToolResponses:
         )
 
         assert "task_id" in result
+
+    async def _contradiction(self, server: LithosServer) -> tuple[str, str, str]:
+        """Two notes by a registered author and a ``contradicts`` edge between them."""
+        await call_tool(server, "lithos_agent_register", {"id": "author", "name": "Author"})
+        alpha = await call_tool(
+            server, "lithos_write", {"title": "Alpha", "content": "X is true.", "agent": "author"}
+        )
+        beta = await call_tool(
+            server, "lithos_write", {"title": "Beta", "content": "X is false.", "agent": "author"}
+        )
+        edge = await call_tool(
+            server,
+            "lithos_edge_upsert",
+            {
+                "from_id": alpha["id"],
+                "to_id": beta["id"],
+                "type": "contradicts",
+                "weight": 1.0,
+                "namespace": "default",
+                "provenance_actor": "author",
+            },
+        )
+        return alpha["id"], beta["id"], edge["edge_id"]
+
+    @pytest.mark.parametrize("resolution", ["accepted_dual", "superseded", "refuted", "merged"])
+    async def test_refused_resolver_leaves_the_conflict_unchanged(
+        self, strict, server: LithosServer, resolution: str
+    ) -> None:
+        alpha_id, beta_id, edge_id = await self._contradiction(server)
+        before = await call_tool(server, "lithos_edge_list", {"from_id": alpha_id})
+
+        result = await call_tool(
+            server,
+            "lithos_conflict_resolve",
+            {
+                "edge_id": edge_id,
+                "resolution": resolution,
+                "resolver": "reviewer",
+                "winner_id": alpha_id,
+            },
+        )
+
+        assert result["status"] == "error"
+        assert result["code"] == "agent_not_registered"
+        after = await call_tool(server, "lithos_edge_list", {"from_id": alpha_id})
+        assert after == before
+        (edge,) = [e for e in after["results"] if e["edge_id"] == edge_id]
+        assert edge["conflict_state"] is None
+        assert edge["provenance_actor"] == "author"
+        winner, _ = await server.knowledge.read(id=alpha_id)
+        assert winner.metadata.supersedes is None
+        assert beta_id
+
+    async def test_registered_resolver_resolves(self, strict, server: LithosServer) -> None:
+        alpha_id, beta_id, edge_id = await self._contradiction(server)
+        await call_tool(server, "lithos_agent_register", {"id": "reviewer", "name": "Reviewer"})
+
+        result = await call_tool(
+            server,
+            "lithos_conflict_resolve",
+            {
+                "edge_id": edge_id,
+                "resolution": "superseded",
+                "resolver": "reviewer",
+                "winner_id": alpha_id,
+            },
+        )
+
+        assert result["status"] == "ok"
+        winner, _ = await server.knowledge.read(id=alpha_id)
+        assert winner.metadata.supersedes == beta_id
+
+    async def test_edge_upsert_with_an_empty_actor_is_refused(
+        self, strict, server: LithosServer
+    ) -> None:
+        result = await call_tool(
+            server,
+            "lithos_edge_upsert",
+            {
+                "from_id": "note-a",
+                "to_id": "note-b",
+                "type": "related_to",
+                "weight": 0.5,
+                "namespace": "default",
+                "provenance_actor": "",
+            },
+        )
+
+        assert result["status"] == "error"
+        assert result["code"] == "invalid_agent_id"
+        listed = await call_tool(server, "lithos_edge_list", {"from_id": "note-a"})
+        assert listed["results"] == []

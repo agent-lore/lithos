@@ -408,8 +408,9 @@ CREATE TABLE agents (
 ### 4.3 Agent ids on writes
 
 Every write that takes an agent id (`lithos_write`, `lithos_task_claim`,
-`lithos_finding_post`, `lithos_edge_upsert`'s `provenance_actor`, …) checks it
-before doing anything else. Reads that take an `agent_id` for auditing
+`lithos_finding_post`, `lithos_edge_upsert`'s `provenance_actor`,
+`lithos_conflict_resolve`'s `resolver`, …) checks it before doing anything
+else. Reads that take an `agent_id` for auditing
 (`lithos_search`, `lithos_retrieve`) do not:
 
 ```python
@@ -1308,7 +1309,7 @@ and an `edge.upserted` event is emitted carrying the new `conflict_state`.
 |------|------|----------|-------------|
 | `edge_id` | string | Yes | Edge ID of the `contradicts` edge to resolve |
 | `resolution` | string | Yes | One of `accepted_dual` \| `superseded` \| `refuted` \| `merged` |
-| `resolver` | string | Yes | Agent or user identifier performing the resolution |
+| `resolver` | string | Yes | Registered agent id performing the resolution, checked (§4.3) before the edge or the winner changes |
 | `winner_id` | string | No | Required when `resolution="superseded"`; must equal the edge's `from_id` or `to_id`. The winner is also marked as superseding the loser via `lithos_write` (`supersedes` field). |
 
 **Returns:** `{ "status": "ok", "edge_id": "...", "conflict_state": "..." }` on
@@ -1321,6 +1322,8 @@ Error codes:
 - `not_found` — no edge with the given `edge_id` exists.
 - `update_failed` — the edge lookup succeeded but the persistence write did
   not (e.g. concurrent deletion).
+- `agent_not_registered`, `agent_id_case_mismatch`, `invalid_agent_id` — the
+  `resolver` was refused (§4.3); the edge and the winner are unchanged.
 
 **Side effect:** emits `edge.upserted` (see §8.2) carrying the new
 `conflict_state`.

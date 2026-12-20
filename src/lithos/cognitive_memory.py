@@ -1275,6 +1275,13 @@ class CognitiveMemory:
                     }
                 loser_id = to_id if winner_id == from_id else from_id
 
+            # Check the resolver before anything changes: a refused id
+            # (AgentIdError) must leave the edge and the winner untouched.
+            assert self._coordination is not None, (
+                "CognitiveMemory.conflict_resolve requires attach_coordination(...) before use."
+            )
+            await self._coordination.ensure_agent_known(resolver)
+
             updated = await self._projection.edge_store.update_conflict_resolution(
                 edge_id,
                 conflict_state=resolution,
