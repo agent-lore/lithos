@@ -7,7 +7,9 @@
         --out queries.jsonl
 
 One query per distinct query text per agent (case- and whitespace-folded),
-latest receipt first, up to ``--per-agent``. Each row carries the caller's
+latest receipt first, up to ``--per-agent``. Receipt timestamps have a
+resolution of one second; receipts within the same second are taken in the
+reverse of the order they were written. Each row carries the caller's
 ``namespace_filter`` as its scope and the receipt id, timestamp and original
 limit as its source, so the pool can be traced back to the call. Read a
 **copy** of the database, never the live file.
@@ -47,7 +49,7 @@ def queries_from_receipts(
             seen: set[str] = set()
             cursor = db.execute(
                 f'SELECT id, ts, query, "limit", namespace_filter FROM receipts '
-                f"WHERE {where} ORDER BY ts DESC",
+                f"WHERE {where} ORDER BY ts DESC, rowid DESC",
                 params,
             )
             for receipt_id, ts, query, limit, namespace_filter in cursor:
