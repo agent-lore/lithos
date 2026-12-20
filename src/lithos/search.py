@@ -13,7 +13,7 @@ import subprocess
 import sys
 import threading
 import time
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -59,7 +59,13 @@ SCOPE_PREFILTER_MAX_IDS = 30_000
 _SCOPE_UNFILTERED_POOL_MAX = 500
 _SCOPE_WIDEN_FACTOR = 4
 
-_TANTIVY_RESERVED_CHAR_RE = re.compile(r'([+\-!(){}\[\]^"~*?:\\/|&\'])')
+_TANTIVY_RESERVED_CHAR_RE = re.compile(r'([+\-!(){}\[\]^"~*?:\\/|&\'`<>=])')
+# Tantivy reads these uppercase words as operators wherever they stand alone:
+# ``NOT x`` excludes x, and a bare ``IN`` is a syntax error.
+_TANTIVY_OPERATOR_WORD_RE = re.compile(r"\b(AND|OR|NOT|IN)\b")
+# The query grammar splits terms on ASCII whitespace only: a no-break space
+# fails to parse.
+_WHITESPACE_RE = re.compile(r"\s+")
 
 
 def _literalize_tantivy_query(query: str) -> str:
@@ -67,9 +73,16 @@ def _literalize_tantivy_query(query: str) -> str:
 
     This keeps BM25 tokenization on the indexed fields while preventing paper
     titles and other ordinary prose from being parsed as explicit Tantivy
-    syntax.
+    syntax: every reserved character is escaped, an operator word is escaped
+    by its first letter (``\\NOT`` is the term "not"), and every whitespace
+    character becomes a plain space. Input with no letter or digit has no term
+    to search for, and Tantivy rejects two or more such tokens, so it becomes
+    the empty query.
     """
-    return _TANTIVY_RESERVED_CHAR_RE.sub(r"\\\1", query)
+    if not any(ch.isalnum() for ch in query):
+        return ""
+    escaped = _TANTIVY_RESERVED_CHAR_RE.sub(r"\\\1", _WHITESPACE_RE.sub(" ", query))
+    return _TANTIVY_OPERATOR_WORD_RE.sub(r"\\\1", escaped)
 
 
 @dataclass
@@ -571,6 +584,11 @@ class TantivyIndex:
                 )
             results = searcher.search(parsed_query, effective_limit).hits
         except Exception as exc:
+            # The analyzer can drop every token of literal input (a token longer
+            # than its limit, such as a long CJK run): nothing to search for.
+            if query_mode == "literal" and "Only excluding terms" in str(exc):
+                logger.debug("Literal query has no searchable term: %r", query)
+                return []
             logger.warning("Tantivy query parse/search failed: %s | query=%r", exc, full_query)
             return []
 
@@ -696,8 +714,11 @@ def generate_snippet(content: str, query: str, context_chars: int = 150) -> str:
 
 def _query_rows(
     results: chromadb.QueryResult,
-) -> Iterable[tuple[Mapping[str, object], str, float]]:
-    """``(metadata, chunk text, distance)`` rows of a single-embedding Chroma query."""
+) -> Iterable[tuple[Mapping[str, object] | None, str, float]]:
+    """``(metadata, chunk text, distance)`` rows of a single-embedding Chroma query.
+
+    A row's metadata can be ``None``: see :func:`_rows_with_metadata`.
+    """
     if not results["ids"] or not results["ids"][0]:
         return []
     metadatas = results["metadatas"][0] if results["metadatas"] else None
@@ -711,6 +732,22 @@ def _query_rows(
         )
         for i in range(len(results["ids"][0]))
     ]
+
+
+def _rows_with_metadata(
+    rows: Iterable[tuple[Mapping[str, object] | None, str, float]],
+) -> Iterator[tuple[Mapping[str, object], str, float]]:
+    """The rows that carry a document id.
+
+    Chroma can return a chunk that was replaced while the query ran without
+    its metadata. Skipping that row loses one candidate; reading it failed the
+    whole search.
+    """
+    for metadata, document, distance in rows:
+        if metadata and metadata.get("doc_id"):
+            yield metadata, document, distance
+        else:
+            logger.debug("Semantic search: skipping a Chroma row without metadata")
 
 
 # Read once at import: tests replace ``SentenceTransformer`` with a mock.
@@ -1162,15 +1199,19 @@ collection.count()
         limit: int,
         *,
         cut: bool,
-    ) -> list[tuple[Mapping[str, object], str, float]]:
+    ) -> list[tuple[Mapping[str, object] | None, str, float]]:
         """Exact cosine ranking of ``chunk_ids``: each doc's best chunk, nearest first.
 
         ``cut`` keeps only the top ``limit`` docs; pass False when metadata filters
-        applied afterwards can still drop some.
+        applied afterwards can still drop some. A chunk replaced since
+        ``chunk_ids`` were listed may be gone, or come back without metadata:
+        it is skipped, and with ``cut`` the next ranked doc takes its place.
         """
         if not chunk_ids:
             return []
         stored = self.collection.get(ids=chunk_ids, include=["embeddings"])
+        if not stored["ids"]:
+            return []
         vectors = np.asarray(stored["embeddings"], dtype=np.float32)
         query_vector = np.asarray(embedding, dtype=np.float32)
         norms = np.linalg.norm(vectors, axis=1) * np.linalg.norm(query_vector)
@@ -1182,29 +1223,38 @@ collection.count()
             if similarity > best.get(doc_id, (-2.0, ""))[0]:
                 best[doc_id] = (similarity, chunk_id)
         ranked = sorted(best.values(), reverse=True)
-        if cut:
-            ranked = ranked[:limit]
-        if not ranked:
-            return []
 
+        found: list[tuple[Mapping[str, object] | None, str, float]] = []
+        start, batch = 0, (limit if cut else len(ranked))
+        while start < len(ranked) and batch > 0:
+            found.extend(self._ranked_rows(ranked[start : start + batch]))
+            start += batch
+            # Only a cut ranking refills the gaps a lost chunk left.
+            batch = limit - len(found) if cut else 0
+        return found
+
+    def _ranked_rows(
+        self, ranked: list[tuple[float, str]]
+    ) -> list[tuple[Mapping[str, object] | None, str, float]]:
+        """``(metadata, chunk text, distance)`` rows for ``(similarity, chunk id)``
+        pairs, in order, leaving out a chunk that is gone or has no metadata."""
         detail = self.collection.get(
             ids=[chunk_id for _, chunk_id in ranked], include=["metadatas", "documents"]
         )
-        rows = {
-            chunk_id: (metadata, document)
-            for chunk_id, metadata, document in zip(
-                detail["ids"], detail["metadatas"] or [], detail["documents"] or [], strict=True
-            )
-        }
+        ids = detail["ids"]
+        metadatas = detail["metadatas"] or [None] * len(ids)
+        documents = detail["documents"] or [""] * len(ids)
+        rows = dict(zip(ids, zip(metadatas, documents, strict=True), strict=True))
         return [
-            (rows[chunk_id][0], rows[chunk_id][1], 1.0 - similarity)
+            (metadata, document, 1.0 - similarity)
             for similarity, chunk_id in ranked
-            if chunk_id in rows
+            for metadata, document in [rows.get(chunk_id, (None, ""))]
+            if metadata and metadata.get("doc_id")
         ]
 
     def _collect(
         self,
-        rows: Iterable[tuple[Mapping[str, object], str, float]],
+        rows: Iterable[tuple[Mapping[str, object] | None, str, float]],
         limit: int,
         threshold: float,
         tags: list[str] | None,
@@ -1217,8 +1267,8 @@ collection.count()
         seen_docs: set[str] = set()
         semantic_results: list[SemanticResult] = []
 
-        for metadata, document, distance in rows:
-            doc_id = str(metadata.get("doc_id", ""))
+        for metadata, document, distance in _rows_with_metadata(rows):
+            doc_id = str(metadata["doc_id"])
 
             # Skip if already seen this document
             if doc_id in seen_docs:

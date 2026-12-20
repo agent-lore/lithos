@@ -365,6 +365,23 @@ Known limits:
   list, any other scalar is one item, and `tags: a, b` is two tags. A
   mapping is read as an empty list and logged. The file is rewritten with
   real lists on its next update.
+- **A semantic search that runs while a note is written no longer fails.**
+  Chroma can return a chunk being replaced without its metadata, and one
+  such row failed the whole search with `'NoneType' object has no attribute
+  'get'`: edge inference skipped the note, or `lithos_retrieve` lost its
+  vector scout. The row is now skipped. Seen 3 times on prod and twice on
+  staging in December.
+- **Literal-mode full-text search no longer fails on ordinary prose.** A
+  backtick, `<`, `>` or `=`, a no-break space, or a query with no letter or
+  digit was a Tantivy syntax error, so the lexical leg returned nothing:
+  Influx retrieves quoting a command such as `` `gh secure` `` hit it 5
+  times. An uppercase `AND`, `OR`, `NOT` or `IN` in prose was read as an
+  operator (`Why NOT Use Agents` excluded every note containing "use"), or
+  as a syntax error; literal mode now reads them as words. Syntax mode is
+  unchanged.
+- **A directory named `*.md` is not read as a note.** The startup scan
+  warned `Is a directory` on every start, and `lithos validate` and
+  `lithos reindex` counted it as a file.
 
 ## [0.6.0] — 2026-10-04
 

@@ -207,6 +207,7 @@ def serve(
 @click.pass_context
 def reindex(ctx: click.Context, clear: bool) -> None:
     """Rebuild search indices from knowledge files."""
+    from lithos.knowledge import markdown_files
     from lithos.pipeline import build_pipeline
 
     config: LithosConfig = ctx.obj["config"]
@@ -227,7 +228,7 @@ def reindex(ctx: click.Context, clear: bool) -> None:
             # --clear forces a full rebuild; otherwise plan_reconcile is the
             # single source of truth for what needs touching.
             knowledge_path = config.storage.knowledge_path
-            files = list(knowledge_path.rglob("*.md"))
+            files = markdown_files(knowledge_path)
 
             click.echo(f"Found {len(files)} markdown files")
             logger.info("reindex started: file_count=%d clear=%s", len(files), clear)
@@ -339,7 +340,7 @@ def validate(ctx: click.Context, fix: bool) -> None:
     import frontmatter
 
     from lithos.graph import KnowledgeGraph
-    from lithos.knowledge import KnowledgeManager
+    from lithos.knowledge import KnowledgeManager, markdown_files
 
     config: LithosConfig = ctx.obj["config"]
     config.ensure_directories()
@@ -349,7 +350,7 @@ def validate(ctx: click.Context, fix: bool) -> None:
 
     async def do_validate() -> None:
         knowledge_path = config.storage.knowledge_path
-        files = list(knowledge_path.rglob("*.md"))
+        files = markdown_files(knowledge_path)
 
         click.echo(f"Validating {len(files)} files...\n")
 

@@ -1,6 +1,7 @@
 """Tests for knowledge module - document CRUD operations."""
 
 import asyncio
+import logging
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -18,7 +19,7 @@ from lithos.frontmatter_codec import (
     slugify,
     validate_derived_from_ids,
 )
-from lithos.knowledge import KnowledgeManager, WriteResult, _atomic_write
+from lithos.knowledge import KnowledgeManager, WriteResult, _atomic_write, markdown_files
 
 
 class TestAtomicWrite:
@@ -50,6 +51,33 @@ class TestAtomicWrite:
 
         # Target was NOT created
         assert not target.exists()
+
+
+class TestMarkdownFiles:
+    """A directory named ``*.md`` is not a note (staging log, 2026-12)."""
+
+    def test_markdown_files_skips_a_directory_named_md(self, tmp_path: Path):
+        (tmp_path / "projects" / "context.md").mkdir(parents=True)
+        (tmp_path / "projects" / "context.md" / "inner.md").write_text("inner")
+        (tmp_path / "top.md").write_text("top")
+
+        found = sorted(p.relative_to(tmp_path) for p in markdown_files(tmp_path))
+
+        assert found == [Path("projects/context.md/inner.md"), Path("top.md")]
+
+    def test_startup_scan_skips_a_directory_named_md(
+        self, test_config: LithosConfig, caplog: pytest.LogCaptureFixture
+    ):
+        folder = test_config.storage.knowledge_path / "projects" / "context.md"
+        folder.mkdir(parents=True)
+        note_id = "5a1e0c1e-0000-4000-8000-000000000001"
+        (folder / "inner.md").write_text(f"---\nid: {note_id}\ntitle: Inner\n---\nBody.\n")
+
+        with caplog.at_level(logging.WARNING, logger="lithos.knowledge"):
+            manager = KnowledgeManager(test_config)
+
+        assert manager.has_document(note_id)
+        assert not caplog.records
 
 
 class TestWikiLinkParsing:
