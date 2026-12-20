@@ -28,6 +28,9 @@ always in the same shape; task-graph tools also emit `invalid_edge_type`,
 | `doc_not_found` | ID doesn't exist | Verify the UUID |
 | `note_not_found` | `lithos_note_update` id doesn't exist | Verify the UUID |
 | `task_not_found` | Task doesn't exist or is closed | Verify the task id |
+| `agent_not_registered` | A write by an id nobody registered; response carries `similar_ids` | If one of `similar_ids` (or your remembered id) is you, retry with it; otherwise `lithos_agent_register` this id, then retry |
+| `agent_id_case_mismatch` | The id differs only in case from a registered one; response carries `existing_id` | Retry with `existing_id`, and remember it |
+| `invalid_agent_id` | The id is not kebab-case; response carries `suggested_id`, or `existing_id` when that is registered | Use `existing_id` if it is you; else register `suggested_id` and use it |
 | `agent_not_found` | `lithos_agent_archive` id doesn't exist | Check `lithos_agent_list(include_archived=True)` for the exact id |
 | `task_not_resolved` | `lithos_task_reopen` on a task that is already open | Nothing to do |
 | `claim_failed` | Claim denied — aspect held by another agent, or task closed/missing | Normal contention; try another task or wait |

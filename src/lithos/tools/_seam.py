@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from lithos.envelopes import coordination_error_envelope, error_envelope, invalid_input_envelope
-from lithos.errors import AmbiguousIdPrefixError, CoordinationError
+from lithos.errors import AgentIdError, AmbiguousIdPrefixError, CoordinationError
 from lithos.telemetry import get_current_span, get_tracer
 
 AsyncHandler = Callable[..., Awaitable[Any]]
@@ -122,6 +122,11 @@ def tool_span(
                 preamble.enter(span, args, kwargs)
                 try:
                     return await func(*args, **kwargs)
+                except AgentIdError as exc:
+                    # Mapped unconditionally: every write checks its agent id,
+                    # and the message names the id to use instead.
+                    span.set_attribute("lithos.success", False)
+                    return error_envelope(exc.code, exc.message, **exc.extra)
                 except AmbiguousIdPrefixError as exc:
                     # Mapped unconditionally: raised only by the id resolvers,
                     # and never silently picked (task 83257ced).

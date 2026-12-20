@@ -30,7 +30,16 @@ def register(mcp: FastMCP, server: LithosServer) -> None:
         type: str | None = None,
         metadata: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Register or update an agent.
+        """Register or update an agent. Register once, before your first
+        write, then reuse the id: writes by an unregistered id are refused
+        (``agent_not_registered``).
+
+        An id is kebab-case: lowercase letters, digits and hyphens, starting
+        and ending with a letter or digit, at most 64 characters
+        (``claude-code-dns``); put display text in ``name``. A new id that
+        breaks this is refused with ``invalid_agent_id`` (``suggested_id``);
+        one that differs only in case from a registered id is refused with
+        ``agent_id_case_mismatch`` (``existing_id``: use that one).
 
         Re-registering an existing id is idempotent (``created: false``) and
         un-archives it. Registering a *new* id whose ``name`` is already used
@@ -39,13 +48,15 @@ def register(mcp: FastMCP, server: LithosServer) -> None:
         id and should reuse it.
 
         Args:
-            id: Agent identifier
+            id: Agent identifier (kebab-case)
             name: Human-friendly display name
             type: Agent type (e.g., "agent-zero", "claude-code")
             metadata: Optional extra info
 
         Returns:
-            Dict with success and created booleans, plus warnings (list)
+            Dict with success and created booleans, plus warnings (list); or
+            the error envelope with code invalid_agent_id or
+            agent_id_case_mismatch
         """
         span = get_current_span()
         span.set_attribute("lithos.agent.id", id)

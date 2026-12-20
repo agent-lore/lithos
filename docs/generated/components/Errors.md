@@ -12,7 +12,7 @@ Standard error types and canonical MCP error envelopes.
 | Module | Size | Classes | Functions |
 |---|---|---:|---:|
 | `lithos.envelopes` | XS | 0 | 3 |
-| `lithos.errors` | S | 13 | 0 |
+| `lithos.errors` | S | 14 | 0 |
 
 ## Public API
 
@@ -30,6 +30,7 @@ Standard error types and canonical MCP error envelopes.
 - class `EmbeddingModelMismatchError` — The semantic index was built with another embedding model than the configured one.
 - class `CorpusScanError` — An authoritative corpus scan could not read every known document.
 - class `CoordinationError` — A coordination operation failed validation.
+- class `AgentIdError` — An agent id was refused: malformed, a case variant of a registered id, or unregistered on a write.
 - class `AmbiguousIdPrefixError` — A short id prefix matched more than one task or note (task 83257ced).
 - class `CognitiveMemoryError` — Base error for any failure originating inside CognitiveMemory.
 - class `ScoutFailure` — A single retrieval scout's backend raised.

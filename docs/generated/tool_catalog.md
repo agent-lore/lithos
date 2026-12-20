@@ -13,7 +13,7 @@
 | `lithos_agent_archive` | Archive an agent: it keeps its history (tasks, claims, findings still attribute to it) and stays readable via lithos_agent_info, but drops out of lithos_agent_list until it is next active. Any write by the archived id — or re-registering it — un-archives it. | Coordination, Events |
 | `lithos_agent_info` | Get agent information. | Coordination |
 | `lithos_agent_list` | List known agents, most recently active first. | Coordination |
-| `lithos_agent_register` | Register or update an agent. | Coordination, Events |
+| `lithos_agent_register` | Register or update an agent. Register once, before your first write, then reuse the id: writes by an unregistered id are refused (``agent_not_registered``). | Coordination, Events |
 
 ```text
 lithos_agent_archive(id: str, agent: str)

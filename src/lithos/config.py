@@ -135,6 +135,12 @@ class CoordinationConfig(BaseModel):
 
     claim_default_ttl_minutes: int = 60
     claim_max_ttl_minutes: int = 480
+    # Refuse a write whose ``agent`` is not in the registry
+    # (``agent_not_registered``): agents register once with
+    # ``lithos_agent_register`` and reuse their id. Off, a well-formed new id
+    # is created on its first write. Malformed and case-variant ids are
+    # refused either way.
+    require_registered_agents: bool = True
 
 
 class TelemetryConfig(BaseModel):

@@ -25,6 +25,7 @@ import pytest
 import pytest_asyncio
 
 from lithos.config import (
+    CoordinationConfig,
     LithosConfig,
     SearchConfig,
     StorageConfig,
@@ -146,9 +147,12 @@ def test_config(
     # ~20 GB of VRAM across a full integration run (issue #272). Tests
     # don't need a GPU — MiniLM-L6 on CPU embeds the few short docs
     # each test produces in well under a second.
+    # Tests write under many made-up agent ids without registering them;
+    # tests/test_agent_id_checks.py covers the check switched on.
     config = LithosConfig(
         storage=StorageConfig(data_dir=temp_dir),
         search=SearchConfig(device="cpu"),
+        coordination=CoordinationConfig(require_registered_agents=False),
     )
     config.ensure_directories()
     set_config(config)

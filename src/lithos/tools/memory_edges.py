@@ -46,7 +46,10 @@ def register(mcp: FastMCP, server: LithosServer) -> None:
             type: Edge type (e.g. 'derived_from', 'related_to')
             weight: Edge weight (float)
             namespace: Namespace for the edge (required)
-            provenance_actor: Agent/process that created the edge
+            provenance_actor: Agent that created the edge: a registered agent
+                id, checked like any write's ``agent`` (an unregistered,
+                malformed or case-variant id is refused). Omitted, the edge is
+                attributed to ``lithos-edge-upsert``.
             provenance_type: How the edge was derived
             evidence: Supporting evidence (dict or list only, not scalars)
             conflict_state: Conflict state marker
@@ -73,8 +76,9 @@ def register(mcp: FastMCP, server: LithosServer) -> None:
         # The MCP surface carries no separate ``agent`` field for
         # this tool; the asserting party is ``provenance_actor`` (with
         # a tool-name fallback so ``ensure_agent_known`` always runs,
-        # per ADR-0006 Slice 1 / issue #263).
-        agent = provenance_actor or "lithos_edge_upsert"
+        # per ADR-0006 Slice 1 / issue #263). Only ``None`` falls back: an
+        # explicit "" is checked as given (and refused), never stored blank.
+        agent = "lithos-edge-upsert" if provenance_actor is None else provenance_actor
         edge_id = await server.memory.edge_upsert(
             agent=agent,
             from_id=from_id,
@@ -147,7 +151,10 @@ def register(mcp: FastMCP, server: LithosServer) -> None:
         Args:
             edge_id: The edge ID of the contradiction to resolve
             resolution: One of: accepted_dual, superseded, refuted, merged
-            resolver: Agent or user identifier performing the resolution
+            resolver: Registered agent id performing the resolution. An
+                unregistered or malformed id is refused (agent_not_registered,
+                agent_id_case_mismatch, invalid_agent_id) before the edge
+                or the winner changes.
             winner_id: Required when resolution is 'superseded'; must be
                 either from_id or to_id of the edge (an unambiguous
                 >= 6-char note prefix resolves to its full id)

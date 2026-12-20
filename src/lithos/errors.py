@@ -157,6 +157,26 @@ class CoordinationError(LithosError):
         super().__init__(message)
 
 
+class AgentIdError(LithosError):
+    """An agent id was refused: malformed, a case variant of a registered id,
+    or unregistered on a write.
+
+    Deliberately NOT a ``CoordinationError`` subclass: every write path checks
+    its ``agent``, including tools that do not map ``CoordinationError``, and
+    the tool seam maps this one unconditionally so the caller always gets the
+    message telling it which id to use. ``code`` is one of
+    ``invalid_agent_id``, ``agent_id_case_mismatch`` or
+    ``agent_not_registered``; ``extra`` carries ``existing_id``,
+    ``suggested_id`` or ``similar_ids``.
+    """
+
+    def __init__(self, code: str, message: str, *, extra: dict[str, Any] | None = None) -> None:
+        self.code = code
+        self.message = message
+        self.extra: dict[str, Any] = extra or {}
+        super().__init__(message)
+
+
 class AmbiguousIdPrefixError(LithosError):
     """A short id prefix matched more than one task or note (task 83257ced).
 
