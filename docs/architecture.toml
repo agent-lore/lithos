@@ -253,7 +253,8 @@ engine = "SQLite"
 function_complexity = 10
 function_length = 75
 module_lines = 800
-enforce_new = false
+enforce_new = true        # a NEW over-threshold function/module blocks the PR unless one
+                          # file in docs/architecture-exceptions/ accepts it
 enforce_worsened = false
 enforce_new_edges = false
 
