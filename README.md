@@ -222,6 +222,21 @@ Each environment gets its own container (`lithos`, `lithos-staging`,
 `lithos-fuzz`), its own host port, and its own data volume, so they can
 all run concurrently. Running `./run.sh` with no arguments prints usage.
 
+### Container logs
+
+Docker keeps each container's log in rotated files: by default 5 files of
+50 MB, after which the oldest is dropped. To keep more or less, set these in
+`docker/.env.<env>`:
+
+```bash
+LITHOS_LOG_MAX_SIZE=50m   # size of one file (k, m or g)
+LITHOS_LOG_MAX_FILE=5     # number of files kept
+```
+
+A running container keeps the settings it was created with: they take
+effect on the next `./run.sh <env> restart`. With OTEL on, the full log
+history is also in your log backend.
+
 ## Embedding model
 
 Semantic and hybrid search embed your notes with a

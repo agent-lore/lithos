@@ -20,6 +20,13 @@
 
 Permitted by the pre-1.0 compatibility policy in `SPECIFICATION.md §1.4`.
 
+- **Docker: the container log is capped.** `docker/docker-compose.yml`
+  had no logging settings, so Docker's json-file log grew without limit
+  (one server wrote about 490 MB in three weeks). It now rotates at 5 files
+  of 50 MB; set `LITHOS_LOG_MAX_SIZE` and `LITHOS_LOG_MAX_FILE` in
+  `docker/.env.<env>` to change that. Older lines drop out of
+  `docker logs`; with OTEL on they stay in the log backend. A running
+  container picks this up when it is recreated (`./run.sh <env> restart`).
 - **Lithos refuses to start on an index built with another embedding
   model.** The semantic index now records the model that built it
   (`.chroma/.embedding_model`). When `search.embedding_model` names another
