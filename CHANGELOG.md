@@ -2,19 +2,32 @@
 
 ## [Unreleased]
 
-### Docs
+## [0.7.0] — 2026-12-20
 
-- `docs/runbooks/llm-model-migration.md`: the end-to-end procedure for
-  evaluating and migrating the adjudication LLM — roles and timeline,
-  filling the call log, exporting and labelling the golden set, running and
-  gating candidates (hosted or local), the staging canary and prod cutover,
-  troubleshooting.
-- `docs/case-studies/`: reports from deployments. The first one covers a
-  self-hosted multi-agent vault that is mostly Brazilian Portuguese: 71
-  questions, a paired A/B that changes only `search.embedding_model`
-  (hybrid top 10 from 44 to 57 with a multilingual model of the same vector
-  size), the limits of the method and how it maps to `evals/retrieval/`
-  (#470).
+Eleven weeks of work on `main` since 0.6.0:
+- **Agent ids are checked on every write.** A write by an unregistered,
+  malformed or case-variant id is refused with an error that names the id
+  to use. Clients must register before their first write: read the
+  behaviour changes before upgrading.
+- **Typed-edge adjudication can be measured and changed safely.** Request
+  knobs for reasoning models, a replayable call log, a golden set with human
+  labels and a promotion gate (`lithos eval run` / `compare --gate`), and
+  prompt v2, which names a relation correctly 84% of the time against 44%.
+- **`lithos_cache_lookup` stops returning unrelated notes,** and says how it
+  matched.
+- **The embedding model is pinned to the index:** Lithos refuses to start on
+  an index built with another model, and Docker selects the model with one
+  variable.
+- **The file watcher no longer deletes a note git replaced,** and a note
+  without a frontmatter id is one document instead of a new ghost id per
+  event.
+- **Search survives** a Chroma row without metadata and prose that Tantivy
+  cannot parse; Chroma's usage telemetry is off and the Docker log is capped.
+- **`lithos_search` hybrid is the measured default** for knowledge search
+  (retrieval eval harness and decision run); the agent skill now says search
+  first.
+
+The tool surface stays at 39.
 
 ### Behaviour changes — read before upgrading
 
@@ -289,6 +302,24 @@ until now the client had no way to say so.
   `usage.completion_tokens_details.reasoning_tokens` when the endpoint
   reports it, so cost reports can separate hidden reasoning from output.
 
+### Added — retrieval evaluation
+
+- **`lithos eval retrieve-pool`** runs a query set through `lithos_search`
+  hybrid, semantic and `lithos_retrieve` against a copy of a data directory
+  and writes the pooled cases for labelling. It opens the copy with the
+  enrich worker stopped and retrieves with `record=False`, so pooling writes
+  no receipt, working-memory, node-stats or coactivation row (#464).
+- **`lithos eval retrieve-score`** scores case roots against their labels:
+  graded nDCG@10, P@3, P@5, MRR, latency per method and per slice, and a
+  relevance-floor sweep. Several `--cases`/`--labels` roots score together,
+  so private slices kept outside this repository can join the public one
+  (#464, #481).
+- **The decision run** (`evals/runs/20261128-retrieve-vs-search.md`, #465):
+  on 115 labelled queries, `lithos_search` hybrid scores nDCG@10 0.764,
+  semantic 0.602 and `lithos_retrieve` 0.450, so hybrid search is the
+  default for knowledge search. Robot recall keeps semantic search with a
+  0.35 similarity floor.
+
 ### Fixed — cognitive memory
 
 #### `lithos_cache_lookup` reports how it matched and stops returning unrelated notes (task d0392561)
@@ -418,9 +449,53 @@ Known limits:
   operator (`Why NOT Use Agents` excluded every note containing "use"), or
   as a syntax error; literal mode now reads them as words. Syntax mode is
   unchanged.
+- **A rejected update no longer corrupts the source-URL index.** An
+  `update` that changed `source_url` and was then refused (a
+  `derived_from_ids` naming the note itself, for example) left the note
+  unchanged on disk but moved the URL in the index: another note could then
+  claim the original URL, and a create with the new URL was refused as a
+  duplicate. The update is now validated before any index changes (#456).
 - **A directory named `*.md` is not read as a note.** The startup scan
   warned `Is a directory` on every start, and `lithos validate` and
   `lithos reindex` counted it as a file.
+
+### Docs
+
+- `docs/runbooks/llm-model-migration.md`: the end-to-end procedure for
+  evaluating and migrating the adjudication LLM — roles and timeline,
+  filling the call log, exporting and labelling the golden set, running and
+  gating candidates (hosted or local), the staging canary and prod cutover,
+  troubleshooting.
+- `docs/case-studies/`: reports from deployments. The first one covers a
+  self-hosted multi-agent vault that is mostly Brazilian Portuguese: 71
+  questions, a paired A/B that changes only `search.embedding_model`
+  (hybrid top 10 from 44 to 57 with a multilingual model of the same vector
+  size), the limits of the method and how it maps to `evals/retrieval/`
+  (#470).
+- **The `lithos` agent skill says search first** (plugin 0.4.4, #466):
+  `lithos_search` for answers, `lithos_retrieve` when you want a note's
+  neighbourhood. The `lithos_search` and `lithos_retrieve` tool descriptions
+  say the same.
+- **`lithos_search`'s `threshold` default is documented as 0.3,** the value
+  the code uses; the tool description and the SPECIFICATION said 0.5 (#478).
+- **The `influx-inbox` agent skill** documents the force and tier overrides
+  (0.2.0, #446) and reads the note id from `inbox_result.note_id` (0.2.1,
+  #488).
+
+### Internal
+
+- Dependencies, all in the lock file: mcp 1.28.1 → 1.30.0 (#453), fsspec
+  2026.2.0 → 2026.6.0 (#448), and security updates for six transitive
+  packages: authlib, certifi, oauthlib, dnspython, filelock and setuptools
+  (#479).
+- Refactors with no behaviour change: the tool span and log preamble moved
+  into `tool_span`, and `LithosServer.emit` is public (#459);
+  `CognitiveMemory.complete_task` owns the task-completion sequence (#458).
+- Guardrails: the architecture kit moved to 1.6.0, 1.7.1 and 1.7.3 (#455,
+  #482, #490); PR CI now fails on new over-threshold findings (#483); a
+  bounded function-length exception for `lithos.tools.tasks.register`
+  (#457).
+- CI tells the docs site to rebuild when `main` moves (#447).
 
 ## [0.6.0] — 2026-10-04
 
