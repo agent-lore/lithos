@@ -292,12 +292,25 @@ class TestTantivyIndex:
         ]
         assert failures == []
 
-    @pytest.mark.parametrize("query", ["", "   ", ". .", "- -", "\u2018 ;\u2018\u2019", "_ _"])
+    @pytest.mark.parametrize(
+        "query",
+        [
+            "",
+            "   ",
+            ". .",
+            "- -",
+            "\u2018 ;\u2018\u2019",
+            "_ _",
+            # The analyzer drops tokens over its length limit, leaving no term.
+            "a" * 41 + " " + "b" * 41,
+            "人工智能技术在现代社会中的应用 机器学习模型的训练与性能优化",
+        ],
+    )
     async def test_literal_mode_without_a_term_matches_nothing(
         self, search_engine: SearchEngine, caplog: pytest.LogCaptureFixture, query: str
     ):
-        """Input with no letter or digit has nothing to search for: no hits,
-        and no parse failure logged."""
+        """Input with nothing to search for, no letter or digit or only tokens
+        the analyzer drops: no hits, and no parse failure logged."""
         with caplog.at_level(logging.WARNING, logger="lithos.search"):
             assert search_engine.full_text_search(query, query_mode="literal") == []
         assert not caplog.records
@@ -1911,6 +1924,16 @@ class _MetadataLostCollection(_RecordingCollection):
         return {**raw, "metadatas": self._blank(raw["metadatas"])}
 
 
+class _VanishingCollection(_RecordingCollection):
+    """Deletes the listed chunks just before their embeddings are read, as a
+    write that replaces them between the id lookup and the fetch would."""
+
+    def get(self, **kwargs):
+        if "embeddings" in (kwargs.get("include") or []):
+            self._inner.delete(ids=kwargs["ids"])  # type: ignore[attr-defined]
+        return self._inner.get(**kwargs)  # type: ignore[attr-defined]
+
+
 class TestChromaRowsWithoutMetadata:
     """A row without metadata is skipped, not a failed search (prod, 2026-12)."""
 
@@ -1956,3 +1979,34 @@ class TestChromaRowsWithoutMetadata:
 
         assert lossy.queries == []
         assert [r.id for r in results] == [other]
+
+    async def test_scoped_search_fills_the_gap_a_lost_top_hit_leaves(
+        self, two_docs, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """With ``limit=1`` and the nearest doc's metadata lost, the runner-up
+        is returned, as the unscoped path does."""
+        engine, nearest, other = two_docs
+        lossy = _MetadataLostCollection(engine._chroma.collection, {nearest})
+        monkeypatch.setattr(engine._chroma, "_collection", lossy)
+
+        results = engine.semantic_search(
+            "the sky is blue", limit=1, threshold=0.0, within_ids={nearest, other}
+        )
+
+        assert lossy.queries == []
+        assert [r.id for r in results] == [other]
+
+    async def test_scoped_search_survives_its_chunks_vanishing(
+        self, two_docs, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Every scoped chunk deleted between the id lookup and the embedding
+        fetch: no hits, not an error."""
+        engine, nearest, other = two_docs
+        vanishing = _VanishingCollection(engine._chroma.collection)
+        monkeypatch.setattr(engine._chroma, "_collection", vanishing)
+
+        results = engine.semantic_search(
+            "the sky is blue", threshold=0.0, within_ids={nearest, other}
+        )
+
+        assert results == []

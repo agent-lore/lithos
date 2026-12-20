@@ -583,6 +583,11 @@ class TantivyIndex:
                 )
             results = searcher.search(parsed_query, effective_limit).hits
         except Exception as exc:
+            # The analyzer can drop every token of literal input (a token longer
+            # than its limit, such as a long CJK run): nothing to search for.
+            if query_mode == "literal" and "Only excluding terms" in str(exc):
+                logger.debug("Literal query has no searchable term: %r", query)
+                return []
             logger.warning("Tantivy query parse/search failed: %s | query=%r", exc, full_query)
             return []
 
@@ -1183,11 +1188,15 @@ collection.count()
         """Exact cosine ranking of ``chunk_ids``: each doc's best chunk, nearest first.
 
         ``cut`` keeps only the top ``limit`` docs; pass False when metadata filters
-        applied afterwards can still drop some.
+        applied afterwards can still drop some. A chunk replaced since
+        ``chunk_ids`` were listed may be gone, or come back without metadata:
+        it is skipped, and with ``cut`` the next ranked doc takes its place.
         """
         if not chunk_ids:
             return []
         stored = self.collection.get(ids=chunk_ids, include=["embeddings"])
+        if not stored["ids"]:
+            return []
         vectors = np.asarray(stored["embeddings"], dtype=np.float32)
         query_vector = np.asarray(embedding, dtype=np.float32)
         norms = np.linalg.norm(vectors, axis=1) * np.linalg.norm(query_vector)
@@ -1199,24 +1208,33 @@ collection.count()
             if similarity > best.get(doc_id, (-2.0, ""))[0]:
                 best[doc_id] = (similarity, chunk_id)
         ranked = sorted(best.values(), reverse=True)
-        if cut:
-            ranked = ranked[:limit]
-        if not ranked:
-            return []
 
+        found: list[tuple[Mapping[str, object] | None, str, float]] = []
+        start, batch = 0, (limit if cut else len(ranked))
+        while start < len(ranked) and batch > 0:
+            found.extend(self._ranked_rows(ranked[start : start + batch]))
+            start += batch
+            # Only a cut ranking refills the gaps a lost chunk left.
+            batch = limit - len(found) if cut else 0
+        return found
+
+    def _ranked_rows(
+        self, ranked: list[tuple[float, str]]
+    ) -> list[tuple[Mapping[str, object] | None, str, float]]:
+        """``(metadata, chunk text, distance)`` rows for ``(similarity, chunk id)``
+        pairs, in order, leaving out a chunk that is gone or has no metadata."""
         detail = self.collection.get(
             ids=[chunk_id for _, chunk_id in ranked], include=["metadatas", "documents"]
         )
-        rows = {
-            chunk_id: (metadata, document)
-            for chunk_id, metadata, document in zip(
-                detail["ids"], detail["metadatas"] or [], detail["documents"] or [], strict=True
-            )
-        }
+        ids = detail["ids"]
+        metadatas = detail["metadatas"] or [None] * len(ids)
+        documents = detail["documents"] or [""] * len(ids)
+        rows = dict(zip(ids, zip(metadatas, documents, strict=True), strict=True))
         return [
-            (rows[chunk_id][0], rows[chunk_id][1], 1.0 - similarity)
+            (metadata, document, 1.0 - similarity)
             for similarity, chunk_id in ranked
-            if chunk_id in rows
+            for metadata, document in [rows.get(chunk_id, (None, ""))]
+            if metadata and metadata.get("doc_id")
         ]
 
     def _collect(
