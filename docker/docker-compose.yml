@@ -63,8 +63,9 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     # Docker's json-file driver keeps every line forever unless capped. The
-    # default cap is 5 files of 50 MB, about a week of a busy server's logs;
-    # with OTEL on, the full history is in the log backend.
+    # default cap is 5 files of 50 MB, about a week of a busy server's logs.
+    # This replaces the daemon's default driver for this container; see
+    # "Container logs" in the README.
     logging:
       driver: json-file
       options:

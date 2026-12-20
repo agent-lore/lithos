@@ -234,8 +234,21 @@ LITHOS_LOG_MAX_FILE=5     # number of files kept
 ```
 
 A running container keeps the settings it was created with: they take
-effect on the next `./run.sh <env> restart`. With OTEL on, the full log
-history is also in your log backend.
+effect on the next `./run.sh <env> restart`. That command removes the
+container, and its Docker log with it, so save anything you need first
+(`docker logs <container> > lithos-$(date +%F).log`).
+
+With OTEL on, what Lithos logs through Python logging is also exported to
+your log backend, as long as the collector is reachable, and kept for as
+long as the backend's retention allows. Output written straight to
+stdout or stderr, such as a traceback from a crash during startup, is only
+in the Docker log.
+
+These settings replace the Docker daemon's default logging driver for the
+Lithos container. That makes no difference on the usual `json-file`
+setup, but if your host forwards container logs through a daemon-wide
+driver such as syslog or Fluentd, change the `logging` section of
+`docker/docker-compose.yml` to match it.
 
 ## Embedding model
 
