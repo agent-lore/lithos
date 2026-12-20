@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+import tomllib
 from copy import deepcopy
 
 from scripts.quality import (
@@ -201,6 +203,7 @@ def test_enforced_new_dependency_blocks_until_an_exception_accepts_it() -> None:
     # the Markdown report escapes the arrow, so repo-supplied names cannot inject markup
     rendered = render_report(report(old, new))
     assert "new dependency Web -&gt; Store (review; unaccepted)" in rendered
+    assert '`target = "Web -> Store"`' in rendered  # verbatim, so it can be pasted
 
     new["review"]["exceptions"] = [_edge_exception()]
     assert not policy_errors(new["review"])
@@ -275,3 +278,107 @@ def test_unreadable_or_duplicate_exception_file_fails_validation() -> None:
     errors = policy_errors(policy_config(arch))
     assert any("Duplicate exception" in e for e in errors)
     assert any("Unreadable exception file c.toml" in e for e in errors)
+
+
+def test_blocked_report_names_each_finding_and_its_exception_file() -> None:
+    rendered = render_report(report(snapshot(11), snapshot(18)))
+    assert "#### Why this change is blocked" in rendered
+    assert "`pkg.work` `function_complexity` is worsened at 18 (threshold 10)" in rendered
+    assert '`metric = "function_complexity"`' in rendered
+    assert "`limit = 18` or more" in rendered
+    # a worsened finding is not a move, so the rename hint stays out of it
+    assert "moved or renamed" not in rendered
+
+
+def test_new_finding_guidance_explains_that_a_move_counts_as_new() -> None:
+    old, new = snapshot(3), snapshot(18)
+    new["review"] = policy_config({"review": {"enforce_new": True}})
+    rendered = render_report(report(old, new))
+    assert "is new at 18" in rendered
+    assert "moved or renamed" in rendered
+
+
+def test_unblocked_report_has_no_blocked_section() -> None:
+    rendered = render_report(report(snapshot(11), snapshot(11)))
+    assert "Why this change is blocked" not in rendered
+
+
+def test_invariant_breach_guidance_never_offers_an_exception() -> None:
+    old, new = snapshot(3), snapshot(3)
+    new["review"] = policy_config(
+        {"budgets": {"module_cycles": 0}, "policies": {"module_cycles": "invariant"}}
+    )
+    new["review"]["actuals"] = {"module_cycles": 1}
+    rendered = render_report(report(old, new))
+    assert "The repository breaks the invariant `module_cycles`" in rendered
+    assert "architecture-exceptions" not in rendered.split("Why this change is blocked")[1]
+
+
+_CODE_SPAN = re.compile(r"(`+) ?(.*?) ?\1")
+
+
+def _pasted_exception(rendered: str) -> dict:
+    """The TOML a contributor copies out of the guidance, as an exception table."""
+    lines = [
+        span
+        for _, span in _CODE_SPAN.findall(rendered.split("Why this change is blocked")[1])
+        if span.startswith(("metric = ", "target = ", "limit = "))
+    ]
+    return {**tomllib.loads("\n".join(lines)), "reason": "kept whole", "review": "PR #9"}
+
+
+def test_copied_dependency_exception_accepts_the_finding() -> None:
+    old, new = _edge_snapshots(enforce_new_edges=True)
+    exception = _pasted_exception(render_report(report(old, new)))
+    assert exception["target"] == "Web -> Store"
+    new["review"]["exceptions"] = [exception]
+    assert not policy_errors(new["review"])
+    assert not report(old, new)["blocked"]
+
+
+def test_copied_function_exception_accepts_the_finding_and_keeps_dunder_names() -> None:
+    old, new = snapshot(3), snapshot(18)
+    new["functions"] = {"pkg.Model.__init__": new["functions"].pop("pkg.work")}
+    new["review"] = policy_config({"review": {"enforce_new": True}})
+    rendered = render_report(report(old, new))
+    assert "`pkg.Model.__init__`" in rendered  # a code span, so never bold "init"
+    exception = _pasted_exception(rendered)
+    assert exception == {**exception, "target": "pkg.Model.__init__", "limit": 18}
+    new["review"]["exceptions"] = [exception]
+    assert not policy_errors(new["review"])
+    assert not report(old, new)["blocked"]
+
+
+def test_code_span_outgrows_backticks_in_a_name() -> None:
+    old, new = snapshot(3), snapshot(18)
+    new["functions"] = {"pkg.`odd`": new["functions"].pop("pkg.work")}
+    new["review"] = policy_config({"review": {"enforce_new": True}})
+    rendered = render_report(report(old, new))
+    assert '``target = "pkg.`odd`"``' in rendered
+
+
+def test_invariant_function_gets_no_exception_or_rename_hint() -> None:
+    old, new = snapshot(3), snapshot(18)
+    new["review"] = policy_config(
+        {"review": {"enforce_new": True}, "policies": {"function_complexity": "invariant"}}
+    )
+    rendered = render_report(report(old, new))
+    blocked = rendered.split("Why this change is blocked")[1]
+    assert "`pkg.work` breaks the invariant `function_complexity`" in blocked
+    assert "moved or renamed" not in blocked
+    assert "architecture-exceptions" not in blocked
+
+
+def test_classifying_a_domain_module_keeps_revisions_comparable() -> None:
+    old, new = snapshot(11), snapshot(18)
+    old["measurement"]["scope"]["domain"] = {"include_modules": ["pkg.models"]}
+    new["measurement"]["scope"]["domain"] = {"include_modules": ["pkg.models", "pkg.findings"]}
+    result = report(old, new)
+    assert result["violations"][0]["status"] == "worsened"  # still judged, not "unverified"
+    assert {"target": "baseline", "metric": "comparability"} not in result["blocked"]
+
+
+def test_a_different_source_root_still_breaks_comparability() -> None:
+    old, new = snapshot(11), snapshot(18)
+    new["measurement"]["scope"] = {**new["measurement"]["scope"], "source_root": "src/other"}
+    assert report(old, new)["violations"][0]["status"] == "unverified"

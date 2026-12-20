@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import tomllib
 from typing import Any
 
@@ -12,6 +13,8 @@ ENTITY_LIMITS = {"function_complexity": 10, "function_length": 75, "module_lines
 EDGE_METRIC = "component_edge"
 MODES = {"invariant", "review", "context"}
 _ENFORCEMENT = ("enforce_new", "enforce_worsened", "enforce_new_edges")
+# Where accepted findings live, one TOML file each (relative to the kit root).
+EXCEPTIONS_DIR = "docs/architecture-exceptions/"
 
 
 def merge_exception_files(architecture: dict, files: dict[str, str]) -> dict:
@@ -164,10 +167,23 @@ def compatibility(old: dict, new: dict) -> list[str]:
     return messages
 
 
+# Which modules the domain diagram scans changes no function, module or
+# dependency finding, and the domain completeness test requires every new model
+# module to be classified, so that classification never breaks comparability.
+_SCOPE_OUTSIDE_FINDINGS = ("domain",)
+
+
+def _findings_scope(measurement: dict, key: str) -> Any:
+    value = measurement[key]
+    if key == "scope" and isinstance(value, dict):
+        return {k: v for k, v in value.items() if k not in _SCOPE_OUTSIDE_FINDINGS}
+    return value
+
+
 def comparable(old: dict, new: dict) -> bool:
     a, b = old.get("measurement", {}), new.get("measurement", {})
     return bool(a and b) and all(
-        key in a and key in b and a[key] == b[key]
+        key in a and key in b and _findings_scope(a, key) == _findings_scope(b, key)
         for key in ("definitions", "language", "scope", "tools")
     )
 
@@ -429,26 +445,107 @@ def report(old: dict, new: dict) -> dict:
     }
 
 
-def render_report(result: dict) -> str:
-    def cell(value: Any) -> str:
-        if value is None:
-            return "—"
-        text = (
-            json.dumps(value, sort_keys=True, ensure_ascii=False)
-            if isinstance(value, (dict, list))
-            else str(value)
-        )
-        return (
-            text.replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace("|", "&#124;")
-            .replace("`", "&#96;")
-            .replace("\n", " ")
-        )
+def _cell(value: Any) -> str:
+    """One Markdown-safe table cell: repo-supplied names cannot inject markup."""
+    if value is None:
+        return "—"
+    text = (
+        json.dumps(value, sort_keys=True, ensure_ascii=False)
+        if isinstance(value, (dict, list))
+        else str(value)
+    )
+    return (
+        text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("|", "&#124;")
+        .replace("`", "&#96;")
+        .replace("\n", " ")
+    )
 
+
+def _code(text: Any) -> str:
+    """``text`` verbatim in a Markdown code span, so it can be copied exactly.
+
+    Inside a code span nothing is interpreted (no entities, no emphasis), so
+    a repo-supplied name like ``pkg.Model.__init__`` or ``Web -> Store``
+    renders and copies as itself; the fence outgrows any backtick run inside.
+    """
+    text = str(text).replace("\n", " ")
+    fence = "`" * (max((len(run) for run in re.findall(r"`+", text)), default=0) + 1)
+    pad = " " if text[:1] in ("`", " ") or text[-1:] in ("`", " ") else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
+
+
+def _toml_assignment(key: str, value: Any) -> str:
+    """One TOML line a contributor can paste: JSON strings are TOML basic strings."""
+    rendered = json.dumps(value, ensure_ascii=False) if isinstance(value, str) else str(value)
+    return _code(f"{key} = {rendered}")
+
+
+def _exception_eligible(row: dict) -> bool:
+    """A review finding on a function, module or dependency: one an exception may accept."""
+    return row.get("policy") == "review" and (
+        row.get("metric") in ENTITY_LIMITS or row.get("metric") == EDGE_METRIC
+    )
+
+
+def _remedy(row: dict) -> str:
+    """What a contributor can do about one blocked finding."""
+    metric, target = row.get("metric"), row.get("target")
+    if target == "baseline":
+        return (
+            f"{_code(metric)}: the base and head were not measured comparably (a different "
+            + "analyzer, scope or definitions). Re-run the comparison against a base "
+            + "measured the same way."
+        )
+    if target == "measurement":
+        return f"Invariant budget {_code(metric)} has no supported measurement: fix the key in [budgets]."
+    if not _exception_eligible(row):
+        subject = "The repository" if target == "repository" else _code(target)
+        return (
+            f"{subject} breaks the invariant {_code(metric)}. Keep the rule, or revise "
+            + "the architecture explicitly in docs/architecture.toml and explain why in the PR."
+        )
+    exception = (
+        f"one file in {_code(EXCEPTIONS_DIR)} containing {_toml_assignment('metric', metric)}, "
+        + f"{_toml_assignment('target', target)}, a reason and a review reference"
+    )
+    if metric == EDGE_METRIC:
+        return f"New dependency {_code(target)}: remove it, or accept it with {exception}."
+    return (
+        f"{_code(target)} {_code(metric)} is {row.get('status')} at {row.get('after')} "
+        + f"(threshold {row.get('limit')}): refactor along a real seam, or accept it with "
+        + f"{exception}, and {_toml_assignment('limit', row.get('after'))} or more."
+    )
+
+
+def blocked_guidance(blocked: list[dict]) -> list[str]:
+    """The report's closing section: why the change is blocked and what to do."""
+    if not blocked:
+        return []
+    lines = ["", "#### Why this change is blocked", ""]
+    lines.extend(f"- {_remedy(row)}" for row in blocked)
+    if any(
+        row.get("status") == "new"
+        and row.get("metric") in ENTITY_LIMITS
+        and _exception_eligible(row)
+        for row in blocked
+    ):
+        lines.append(
+            "- A moved or renamed function or module counts as new: if an exception "
+            + "already covers it, change that exception's target instead of adding one."
+        )
+    lines.append(
+        "- Split code only where there is a real seam; see docs/quality-guide.md and "
+        + "the guardrail policy in AGENTS.md."
+    )
+    return lines
+
+
+def render_report(result: dict) -> str:
     lines = ["### Quality review", ""]
-    lines.extend(f"- {cell(w)}" for w in result["warnings"])
+    lines.extend(f"- {_cell(w)}" for w in result["warnings"])
     lines += [
         "",
         "| Status | Metric | Target | Before | After | Policy | Exception |",
@@ -457,21 +554,21 @@ def render_report(result: dict) -> str:
     lines.extend(
         "| "
         + " | ".join(
-            cell(row[key]) for key in ("status", "metric", "target", "before", "after", "policy")
+            _cell(row[key]) for key in ("status", "metric", "target", "before", "after", "policy")
         )
         + " | "
-        + (cell(row["reason"]) + " (" + cell(row["review"]) + ")" if row["accepted"] else "—")
+        + (_cell(row["reason"]) + " (" + _cell(row["review"]) + ")" if row["accepted"] else "—")
         + " |"
         for row in result["violations"]
     )
     for row in result.get("edges", []):
         note = "unaccepted"
         if row["accepted"]:
-            note = "accepted: " + cell(row["reason"]) + " (" + cell(row["review"]) + ")"
+            note = "accepted: " + _cell(row["reason"]) + " (" + _cell(row["review"]) + ")"
         lines.append(
-            f"- {row['status']} dependency {cell(row['target'])} ({row['policy']}; {note})"
+            f"- {row['status']} dependency {_cell(row['target'])} ({row['policy']}; {note})"
             if row["status"] == "new"
-            else f"- removed dependency {cell(row['target'])}"
+            else f"- removed dependency {_cell(row['target'])}"
         )
     for row in result["budgets"]:
         if row["actual"] is not None and row["actual"] > row["limit"]:
@@ -479,21 +576,20 @@ def render_report(result: dict) -> str:
                 f"- {row['policy']} budget {row['key']}: {row['actual']} exceeds {row['limit']}."
             )
     for row in result["structure"]:
-        lines.append(f"- {row['kind']} {row['status']}: {cell(row['item'])}")
+        lines.append(f"- {row['kind']} {row['status']}: {_cell(row['item'])}")
         if "before" in row:
-            lines.append(f"  {cell(row['before'])} → {cell(row['after'])}")
+            lines.append(f"  {_cell(row['before'])} → {_cell(row['after'])}")
     for key in ("branch_coverage", "mutation"):
         evidence = result.get("quality", {}).get(key, {})
         lines.append(
-            f"- {key}: {cell(evidence.get('status', 'missing'))}; value {cell(evidence.get('value'))}; scope {cell(evidence.get('scope', 'not recorded'))}; evidence {cell(evidence.get('reference', 'not recorded'))}"
+            f"- {key}: {_cell(evidence.get('status', 'missing'))}; value {_cell(evidence.get('value'))}; scope {_cell(evidence.get('scope', 'not recorded'))}; evidence {_cell(evidence.get('reference', 'not recorded'))}"
         )
     for outcome in result.get("quality", {}).get("outcomes", []):
-        lines.append(f"- Observed outcome: {cell(outcome)} (observation, not causal proof)")
+        lines.append(f"- Observed outcome: {_cell(outcome)} (observation, not causal proof)")
     for row in result["configuration"]:
         lines.append(
-            f"- Policy/configuration {row['key']}: {cell(row['before'])} → {cell(row['after'])}"
+            f"- Policy/configuration {row['key']}: {_cell(row['before'])} → {_cell(row['after'])}"
         )
-    lines.extend(f"- {cell(s)}" for s in result["suggestions"])
-    if result["blocked"]:
-        lines.append("\nConfigured quality policies require review before this change can pass.")
+    lines.extend(f"- {_cell(s)}" for s in result["suggestions"])
+    lines.extend(blocked_guidance(result["blocked"]))
     return "\n".join(lines) + "\n"

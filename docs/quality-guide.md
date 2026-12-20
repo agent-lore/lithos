@@ -131,9 +131,16 @@ revision's `architecture.toml`, so there is no committed baseline to establish
 or keep fresh. The comparison applies the head thresholds to both revisions. A
 threshold change is therefore a policy decision rather than an invented source
 regression. A language or measurement-scope change between the two revisions
-still prevents verified new/worsened/resolved judgments, and enabled gates fail
-with a baseline message. A base that cannot be measured at all (the PR that
-first adopts the kit) compares against an empty snapshot.
+(the source root, source suffixes, test exclusions, analyzer definitions or
+tools) still prevents verified new/worsened/resolved judgments, and enabled
+gates fail with a baseline message. The one exception is the `[domain]`
+include/exclude lists: they decide which models the domain diagram scans and
+change no function, module or dependency finding, so editing them (as the
+domain completeness test requires for every new model module) keeps the two
+revisions comparable. The report still warns that the measurement scope
+changed, and history charts mark the boundary, because domain counts on either
+side of it are not like for like. A base that cannot be measured at all (the PR
+that first adopts the kit) compares against an empty snapshot.
 
 A snapshot contains all measured functions, module ownership, dependency edges
 and their importing modules, domain fields/relationships, accepted policies, and
