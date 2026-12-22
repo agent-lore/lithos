@@ -464,6 +464,18 @@ class TantivyIndex:
 
         raise RuntimeError("unreachable: Tantivy writer retry loop exhausted")
 
+    @staticmethod
+    def _commit_and_merge(writer: tantivy.IndexWriter) -> None:
+        """Commit, let the merges the commit scheduled finish, release the lock.
+
+        Merges run on the writer's own threads. Dropping the writer right after
+        ``commit()`` abandons them, so every write leaves one more segment
+        behind and the index is never compacted. ``wait_merging_threads()``
+        consumes the writer, which also releases Tantivy's writer lock.
+        """
+        writer.commit()
+        writer.wait_merging_threads()
+
     def add_document(self, doc: IndexableDocument) -> None:
         """Add or update a document in the index."""
         with self._write_lock:
@@ -486,8 +498,7 @@ class TantivyIndex:
                 )
             )
 
-            writer.commit()
-            del writer  # Release lock
+            self._commit_and_merge(writer)
             # Reload to see changes immediately
             self.index.reload()
 
@@ -515,8 +526,7 @@ class TantivyIndex:
                         expires_at=doc.expires_at,
                     )
                 )
-            writer.commit()
-            del writer  # Release lock
+            self._commit_and_merge(writer)
             self.index.reload()
 
     def remove_document(self, doc_id: str) -> None:
@@ -524,8 +534,7 @@ class TantivyIndex:
         with self._write_lock:
             writer = self._acquire_writer()
             writer.delete_documents("id", doc_id)
-            writer.commit()
-            del writer  # Release lock
+            self._commit_and_merge(writer)
             # Reload to see changes immediately
             self.index.reload()
 
@@ -677,8 +686,7 @@ class TantivyIndex:
         with self._write_lock:
             writer = self._acquire_writer()
             writer.delete_all_documents()
-            writer.commit()
-            del writer  # Release lock
+            self._commit_and_merge(writer)
             self.index.reload()
 
 
