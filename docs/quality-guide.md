@@ -6,7 +6,8 @@ matter when interpreting a trend.
 
 ## Policies and exceptions
 
-`[budgets]` holds repository-wide ceilings. `[policies]` classifies each budget or
+`[budgets]` holds repository-wide counts, each a ratchet (see "A budget is a
+ratchet" below). `[policies]` classifies each budget or
 entity threshold as `invariant`, `review`, or `context`. Cycle budgets default to
 `invariant`; other keys default to `review`. Explicit dependency contracts remain
 invariants. An invariant breach fails generation; review findings remain visible
@@ -44,6 +45,23 @@ They apply only to review policies, require a reason and review reference, and
 accept only values at or below their recorded limit. They do not raise the
 repository-wide ceiling or hide measured worsening. Reports suggest removing
 retired exceptions or reducing unused headroom; they never edit configuration.
+
+How much room a limit leaves decides whether an exception needs attention. The
+pull-request report and the guardrail hub apply the same rule
+(`exception_state` in `scripts/quality.py`):
+
+| State | When | What to do |
+|---|---|---|
+| `lapsed` | the value is over the limit | The finding is unaccepted again: decide again |
+| `near_limit` | the value is at 90% of the limit or more | Nothing yet: an early warning. The value stays accepted up to and including the limit |
+| *(none)* | the value is between 75% and 90% of the limit | Nothing |
+| `unused_headroom` | the value is at 75% of the limit or less, and a lower limit exists | Lower the limit; the report names one |
+| `retired` | the target is gone, or back at or under its threshold | Remove the exception |
+
+A new limit of the value plus 15%, rounded up, lands in the quiet band. Give
+more headroom only where the reason says why the code will grow. A value under
+4 (possible only with a custom threshold) has no whole limit inside the band:
+the limit that rule gives is kept, and nothing lower is suggested.
 Names/paths identify entities: a rename is reported as removal plus addition.
 Review those pairs together instead of claiming automatic debt reduction.
 
@@ -66,19 +84,40 @@ review = "PR #123"
 Inline tables and files are merged; the same `(metric, target)` in both is an
 error, and so is a file that does not parse. The file name is free.
 
-### Ratchet against the base, not against a pinned count
+### A budget is a ratchet
 
-A `[budgets]` count pinned at the measured value has to be edited by every pull
-request that moves it. Parallel pull requests then conflict on that line, and
-the textually merged number is wrong. Use `[budgets]` for invariants and for
-ceilings with headroom, and let the base-relative checks carry the ratchet:
+`[budgets]` is for repository-wide counts that no per-entity check covers:
+cycles and private reaches across seams. Set one to today's count and lower it
+as the count falls. The pull-request report and the guardrail hub apply the
+same rule (`budget_state` in `scripts/quality.py`):
 
-| Instead of pinning | Rely on |
+| State | When | What to do |
+|---|---|---|
+| `held` | the count is at the budget | Nothing: this is where a ratchet belongs |
+| `slack` | the count is below the budget | Lower the budget to the count; the report names it |
+| `breach` | the count is over the budget | An invariant blocks; a review budget is reported |
+| `unmeasured` | the key has no supported measurement | Fix or delete the key |
+
+Only a pull request that improves the count edits the line. Two that each
+lower it merge to a budget one above the count, which the next report calls
+`slack`.
+
+Do not declare a count that `[review]` already judges one entity at a time. It
+is a second copy of those findings: it ignores the exception files that accept
+one of them, and every pull request that adds an accepted one must edit the
+same line. Let the base-relative checks carry that ratchet:
+
+| Instead of declaring | Rely on |
 |---|---|
-| `functions_over_10`, `max_function_complexity` | `function_complexity` with `enforce_new` / `enforce_worsened` |
+| `functions_over_10` | `function_complexity` with `enforce_new` / `enforce_worsened` |
 | `functions_over_75_lines` | `function_length` with `enforce_new` / `enforce_worsened` |
 | `modules_over_800_lines` | `module_lines` with `enforce_new` / `enforce_worsened` |
-| `cross_component_edges`, `tier_skipping_edges` | `component_edge` with `enforce_new_edges` |
+| `cross_component_edges` | `component_edge` with `enforce_new_edges` |
+
+`tier_skipping_edges` is not in that table. A new dependency is not the only
+way to get one: reassigning a component to another tier can make an existing
+dependency skip a tier without adding an edge, and no per-dependency check
+sees that. It stays a budget.
 
 `component_edge` is a cross-component dependency, named `"Source -> Target"`.
 With `enforce_new_edges = true`, a dependency the base revision did not have
@@ -95,8 +134,94 @@ review = "PR #212"
 
 The exception stays as the record of why the dependency exists; the report
 suggests removing it once the dependency is gone. Seam counts
-(`cross_module_private_refs`, `tests_private_imports`) have no entity-level
-check yet: keep those as invariants at zero, or as ceilings.
+(`cross_module_private_refs`, `tests_private_imports`) and cycle counts have no
+entity-level check: those are the budgets, as invariants at today's count.
+
+### A module that spans several files
+
+The seam counts treat one Python file as one module. A module with one
+caller-facing interface can sensibly span several: an interface file and a
+private adapter, say. Without telling the kit, the adapter's `_Store` imported
+by its sibling counts against `cross_module_private_refs`, and the cheapest
+ways to make the number pass are the wrong ones: make the internal name public,
+or fold everything into one file. Declare the module instead:
+
+```toml
+[seams.modules]
+# name = the files that form one module, as dotted names (a package covers everything under it)
+retrieval = ["pkg.retrieval", "pkg._retrieval_index"]
+```
+
+- A private name shared **among the files of one entry** is internal. It is
+  reported (`seams.internal_private_refs`, and listed in `.guardrail/metrics.md`)
+  and not counted.
+- **Anything outside the entry reaching in still counts**, exactly as before, and
+  so does the declared module reaching into anyone else.
+- **Tests are not part of any declared module.** `tests_private_imports` is
+  unchanged: a test that imports a private name breaks on a refactor that
+  changes no behaviour, whichever module the name belongs to. Test through the
+  interface.
+- A file belongs to at most one entry. A file in two, an entry that is not a list
+  of dotted module names (`pkg.store`, never `pkg/store.py`), and an unknown
+  `[seams]` setting are policy errors; a well-formed name that matches no source
+  file fails `test_declared_multi_file_modules_name_real_files` and is a warning
+  in the report.
+- A declaration applies to the revision that holds it. Measuring an older tree
+  with a config supplied from outside (`measure.py --config`, as the hub does for
+  commits from before the kit) ignores it, so declaring a module later never
+  rewrites an earlier commit's count.
+- Declaring or changing an entry appears in the pull-request report as a
+  configuration change (`seam_modules`), so the exemption is reviewed, never
+  silent. A repo that declares nothing measures exactly what it measured before.
+
+Declare a module when the files are one thing to their callers: they are read
+together, change together, and only one of them is meant to be imported from
+outside. Do not declare one to make a reach between two real modules disappear;
+that reach is the finding.
+
+The ceilings over the largest function or module (`max_module_lines`,
+`max_function_complexity`) were removed in kit 1.7.5. `[review]` judges each
+function and module against its own threshold and an exception file accepts
+one with a limit of its own, so a ceiling over all of them was one number for
+several entities: it blocked nothing under a review policy, it ignored the
+exceptions, and it was raised whenever any of them grew. Delete the keys from
+`[budgets]` and `[policies]`; the report and the kit's own tests say so until
+they are gone.
+
+The counts of what `[review]` judges one at a time (`functions_over_10`,
+`functions_over_75_lines`, `modules_over_800_lines`, `cross_component_edges`)
+were removed as budget keys in kit 1.9.1, for the same reason and with the
+same message. The numbers themselves are still measured; they are
+no longer something a repo can pin.
+
+Deleting a removed key is a clean-up **unless it was declared `invariant`**.
+An invariant blocked. Its replacement blocks only where the matching gate is
+on (`enforce_new` or `enforce_worsened` for functions and modules,
+`enforce_new_edges` for dependencies), and a rule per function, module or
+dependency is not the same rule as a total: one caps how many there are, the
+other judges each new or grown one. That holds under the replacement's default
+`review` policy. Where `[policies]` gives the replacement metric itself another
+mode, the gates do not apply: as an `invariant` it blocks whatever they say and
+takes no exception file, and as `context` it never blocks. The report says
+which case applies and which gates are on. Check them and decide explicitly, in
+the pull request that deletes the key, whether the gate goes on or the rule
+becomes advisory; never switch a gate or change a policy just to make a check
+pass.
+
+The budget keys that remain:
+
+| Key | Why it is a budget |
+|---|---|
+| `component_cycles`, `module_cycles` | A cycle belongs to no one function or module; invariants by default |
+| `cross_module_private_refs`, `tests_private_imports` | Private reaches across seams, counted for the repository |
+| `cross_component_module_edges` | An existing dependency deepening: `[review]` sees a dependency appear, never grow |
+| `tier_skipping_edges` | A property of the whole component graph |
+| `complexity_p90` | A statistic over every function, not a count of offenders |
+
+The summary counts with a threshold in their name (`functions_over_10`,
+`functions_over_75_lines`, `modules_over_800_lines`) and the trend charts count
+at the default thresholds whatever `[review]` sets. Findings use the configured
+threshold. The report warns when the two differ.
 
 Set `[project] layering = "open"` (default) to permit downward dependencies across
 multiple tiers. Use `"adjacent"` only when direct dependencies must stay within a
@@ -112,8 +237,9 @@ configured dependency restrictions; C++ enforces downward direction directly.
    fails until they are gone) and switch the Makefile and CI wiring to
    `scripts/measure.py` (`guardrail-hub apply` prints the current snippets).
 3. Review policy classifications, measurement scope, and existing exceptions.
-   Move pinned review counts out of `[budgets]` and rationale comments into
-   exception files.
+   Delete the budget keys the kit removed: the ceilings (kit 1.7.5) and the
+   counts `[review]` judges per entity (kit 1.9.1). Move rationale comments
+   into exception files: one per module or function they explain.
 4. Enable `enforce_new`, `enforce_worsened`, and/or `enforce_new_edges` if these
    review findings must block PRs until addressed or explicitly excepted.
 5. In PR CI, measure both sides and compare them:
@@ -153,7 +279,8 @@ snapshot itself.
 Open a repository's **Compare revisions and review changes** link. Choose any two
 commit refs; JSON is available at `/repos/NAME/changes.json?base=REF&head=REF`.
 The view shows added/removed dependencies, changed import evidence, component and
-module moves, domain changes, individual violations, and policy/budget decisions.
+module moves, domain changes, individual violations, what the change added
+(see the next section), and policy/budget decisions.
 Green diagram edges are added, red dashed edges are removed, and amber edges
 have changed importing modules. Malformed or
 missing revision data produces an unavailable message, never an inferred gain.
@@ -165,6 +292,42 @@ without interpolation; language, scope, and definitions must agree before values
 are compared. Hotspots label the legacy unnormalized fallback separately from
 churn density multiplied by current module complexity. They are review priorities,
 not predictions or progress scores.
+
+## What a change added: context, never a finding
+
+Every threshold says "too big", so the cheapest way under one is to scatter the
+code: helpers with one caller, functions that only pass their arguments on, a
+module one other module imports. The comparison shows that under **What this
+change adds**:
+
+- Where a finding got smaller, the new functions only its target calls (directly
+  or through another new helper), or the new modules only that module imports.
+  The number moved; this is where the code went.
+- Other new functions with one caller, new functions that only forward, and new
+  modules with one importer, in one line.
+- The longest parameter list among the new functions.
+
+Nothing in the section blocks, no threshold applies to it, and none of its
+counts can be declared in `[budgets]`. It is a prompt for the deletion test:
+imagine deleting the new piece. If its code would simply move back into its one
+caller, nothing was separated; if the complexity would reappear in several
+callers, it is earning its keep. A helper with one caller is often right.
+
+The measurement behind it (`shape` in the snapshot, and `line`, `params`,
+`callers`, `caller` and `forwards` on each function) is static and deliberately
+incomplete:
+
+- A caller is a place the source names the function: a call, or passing it
+  along. Tests are not callers.
+- A function is judged only where every caller can be seen. A public method
+  (called through instances), a decorated function (called by a framework) and
+  a nested function carry no `callers` count.
+- Python only. A C++ instance reports who imports each module and nothing per
+  function.
+
+Across a whole repository most judged functions have one caller; that is what
+ordinary decomposition looks like. The totals are there to trend, not to
+minimise.
 
 ## Optional test-effectiveness evidence
 

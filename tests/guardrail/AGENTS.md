@@ -76,7 +76,8 @@ fail until the config matches reality, which is the point: adding a module,
 component, store, or tool means editing the toml.
 
 Config sections: `[project]`, `[components]`, `[tiers]`, `[domain]`,
-`[tool_catalog]`, `[containers]`, `[cpp]`, `[budgets]`, `[component_docs]`.
+`[tool_catalog]`, `[containers]`, `[cpp]`, `[budgets]`, `[component_docs]`,
+`[seams]`.
 
 For C++ projects, `[cpp] virtual_includes` maps generated include-path prefixes
 (e.g. protobuf headers emitted into the build dir) to synthetic modules so a
@@ -124,14 +125,42 @@ metrics alone is not evidence of a good change.
 - **Review thresholds:** file/function length, complexity, and dependency counts
   prompt design review, unless the project explicitly designates one as an
   invariant. Do not split files, extract helpers, or add forwarding layers solely
-  to satisfy a number. Refactor when there is a cohesive responsibility, a clear
-  interface, or independently testable behavior.
+  to satisfy a number. Refactor when the result is a deeper module: more behaviour
+  behind a smaller interface, which callers and tests use without knowing what
+  is inside. That can mean extracting a piece with its own name and its own
+  reason to change. It can equally mean merging small modules that only make
+  sense read together. A layer that only forwards, a function pulled out just to
+  be tested, and a helper extracted for one caller are suspect. Imagine
+  deleting the new piece: if its code would simply move back into its one
+  caller, nothing was separated; if the complexity would reappear in several
+  callers, it is earning its keep.
 
 If there is no clean seam and separation would scatter related logic, increase
-coupling, or reduce comprehensibility, keep the code together. Adjust the
-relevant threshold in `docs/architecture.toml` in the same PR, explaining the
-affected code and why the design is clearer. Keep the adjustment proportionate;
-lower thresholds after improvements where doing so protects useful gains.
+coupling, or reduce comprehensibility, keep the code together and accept the
+finding: one file under `docs/architecture-exceptions/` in the same PR, saying
+what the code is and why it is clearer whole. A module that passed a threshold
+because several shallow ones were merged into it is accepted the same way, and
+the merge is the reason. Keep the acceptance proportionate; remove or tighten
+exceptions after improvements.
+
+The thresholds only ever say "too big". No threshold says "too scattered", so
+that half of the judgment is yours: a change that adds modules, functions and
+dependencies while moving no number is not an improvement. The pull-request
+report helps you see it. Under **What this change adds** it names the new
+functions only one place calls, the new functions that only pass their
+arguments on, and the new modules one other module imports; where a finding
+got smaller in the same change, it names the helpers added for that function
+alone. That section is context: it has no threshold, blocks nothing, and none
+of its counts can be a budget. A helper with one caller is fine when it has a
+name and a reason of its own.
+
+Decisions are read before they are made again. An exception file is a recorded
+decision; so is an architecture decision record, where the project keeps them
+(`docs/adr/`). An architecture review does not re-propose a split that an
+exception file declined, and a guardrail finding does not reopen what an ADR
+settled, as if either were new. Reopening one is its own decision: name the
+record, and say what has changed (the condition it names has come true, or
+there is evidence it did not have). Until it is revised it stays in force.
 
 `[policies]` assigns `invariant`, `review`, or `context` to budget keys and
 entity metrics (`function_complexity`, `function_length`, `module_lines`,
@@ -144,15 +173,40 @@ CI must **never** auto-rewrite budgets, and agents must not silently bypass
 checks or raise budgets just to make a build pass. `test_budget_keys_are_known`
 catches a typo'd key so a budget can't be silently disabled.
 
-### Do not pin a count to today's value
+### A budget is a ratchet
 
-A `[budgets]` count pinned at the measured value (`cross_component_edges = 46`)
-is a second copy of the metric: every PR that moves it must edit the same line,
-so parallel PRs conflict, and the merged number is wrong anyway. Keep `[budgets]`
-for invariants (`component_cycles = 0`) and for ceilings with real headroom
-(`max_module_lines = 800`). Let the base-relative checks do the ratcheting: a
-new over-threshold function or module, a worsened one, or a new cross-component
-dependency is a finding in the PR that introduces it, whatever the total was.
+`[budgets]` is for repository-wide counts that no per-entity check covers:
+cycles (`component_cycles`, `module_cycles`) and private reaches across seams
+(`cross_module_private_refs`, `tests_private_imports`). Set one to today's
+count and lower it as the count falls. `held` at the measured value is where a
+budget belongs; when the count drops below it (`slack`) the report names the
+new value; an increase breaks it, which is the point. The line is edited only
+by a PR that improves the count.
+
+The private-reach counts take one file as one module. Where a module spans
+several files, say so in `[seams.modules]` (`name = ["pkg.a", "pkg._a_store"]`):
+a private name shared among those files is then internal, reported but not
+counted, while anything outside reaching in still counts and tests always do.
+Do not make an internal name public, or fold files together, to move the count.
+See `docs/quality-guide.md`.
+
+What `[review]` already judges one entity at a time is not a budget. A count
+such as `functions_over_10 = 46` or `cross_component_edges = 46` was a second
+copy of those findings: it ignored the exception files that accept one of
+them, and every PR that added an accepted one had to edit the same line, so
+parallel PRs conflicted. A new over-threshold function or module, a worsened
+one, or a new cross-component dependency is a finding in the PR that
+introduces it, whatever the total was. Those counts (`functions_over_10`,
+`functions_over_75_lines`, `modules_over_800_lines`, `cross_component_edges`)
+were removed as budget keys in kit 1.9.1, and the ceilings over the largest
+function or module (`max_module_lines`, `max_function_complexity`) in kit
+1.7.5: delete them from `[budgets]` and `[policies]`. Where one was declared
+`invariant`, deleting it is a decision, not a clean-up: the replacement blocks
+only where its gate is on, so check the gates the report names and get the
+decision made explicitly. The keys that remain are
+the cycle counts, the two private-reach counts, `cross_component_module_edges`
+(an existing dependency deepening, which no per-entity check sees),
+`tier_skipping_edges` and `complexity_p90`.
 
 Accept a finding by adding **one file** under `docs/architecture-exceptions/`
 (any name, `.toml`): `metric`, `target`, `reason`, `review`, plus `limit` for
@@ -167,7 +221,8 @@ things never touch the same lines. Do not stack rationale comments above
 | `_common.py` | shared plumbing: paths (the measured tree is `GUARDRAIL_ROOT`, default this repo), `load_architecture` (toml + exception files), `component_of`, `module_name_of`, memoized `build_import_graph`, `write`, `write_local`, `with_header` |
 | `_diagram_toolkit.py` | `architecture.md` (component diagram, grimp) + `domain_model.md` (AST class scan) |
 | `_metrics_toolkit.py` / `_metrics_render.py` | compute metrics / render the snapshot as JSON + Markdown (written to `.guardrail/`, never committed) |
-| `_private_access.py` | `seams` metrics: cross-module `_private` reaches in src + tests importing src privates (python-only; optional budgets `cross_module_private_refs`, `tests_private_imports`) |
+| `_private_access.py` | `seams` metrics: cross-module `_private` reaches in src + tests importing src privates (python-only; optional budgets `cross_module_private_refs`, `tests_private_imports`); private names shared inside a `[seams.modules]` entry are reported, not counted |
+| `_shape.py` | `shape` metrics, context only: each function's start line, parameter count, whether it only forwards, and how many places in the source name it (python-only, and only where every caller can be seen); each module's importers. Never a finding or a budget |
 | `_tool_catalog.py` | `tool_catalog.md` (AST scan of `@*.tool()`-decorated handlers) |
 | `_containers.py` | `containers.md` (data stores, declared but anchored to `StorageConfig`) |
 | `_cpp_graph.py` | quoted-`#include` graph for `language = "cpp"` (grimp duck-type) |

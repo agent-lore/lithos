@@ -105,16 +105,16 @@ Foundation  = ["Events", "Config", "Telemetry", "Errors", "IdResolution", "Loggi
 # findings. Budget changes require an explicit, reviewed edit to this file; lower
 # a threshold after improving the code where that protects a useful gain.
 #
-# Hold invariants and ceilings with headroom here — never a count pinned at
-# today's value, which every PR that moves it must edit. A new cross-component
-# dependency or a new/worsened over-threshold module is judged against the PR
-# base instead (see [review]); cross_component_edges and modules_over_800_lines
-# left this table with kit 1.7 for that reason.
+# A budget is a ratchet for a repository-wide count that no per-entity check
+# covers: it sits at today's count and is lowered as the count falls. Sizes and
+# counts of functions, modules and dependencies are not declared here: a new or
+# worsened over-threshold function/module, or a new cross-component dependency,
+# is a finding in the PR that introduces it (see [review]), and an accepted one
+# is one file under docs/architecture-exceptions/.
 # See [review], [policies], and docs/quality-guide.md.
 [budgets]
 component_cycles       = 0    # frontmatter_codec keeps Graph/Provenance/Search off KnowledgeManager; hold at 0
 module_cycles          = 1    # server <-> tools; goal: 0
-max_module_lines       = 2900 # ceiling over coordination.py; its next split candidate is claims/findings
 cross_module_private_refs = 20  # server._config x4, findings_stats cached counters, lcma internals; goal: 0
 tests_private_imports     = 89  # test_telemetry alone is 46; direction: down
 
@@ -265,7 +265,6 @@ enforce_new_edges = false
 component_edge = "review"
 component_cycles = "invariant"
 module_cycles = "invariant"
-max_module_lines = "review"
 cross_module_private_refs = "invariant"
 tests_private_imports = "invariant"
 function_complexity = "review"

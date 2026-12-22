@@ -46,7 +46,7 @@ SOURCES = {
     "src/mini/__init__.py": "",
     "src/mini/core.py": "def double(x: int) -> int:\n    return 2 * x\n",
     "src/mini/api.py": (
-        "from mini.core import double\n\n\ndef handle(x: int) -> int:\n    return double(x)\n"
+        "from mini.core import double\n\n\ndef handle(x: int) -> int:\n    return " + "double(x)\n"
     ),
     "tests/test_core.py": "def test_nothing() -> None:\n    assert True\n",
 }
@@ -193,6 +193,37 @@ def test_config_option_supplies_a_missing_architecture(tmp_path: Path) -> None:
 
     assert result.returncode == 0, result.stderr
     assert json.loads(out.read_text(encoding="utf-8"))["size"]["total_modules"] == 3
+
+
+def test_a_borrowed_config_s_module_declaration_does_not_rewrite_the_tree_s_count(
+    tmp_path: Path,
+) -> None:
+    pytest.importorskip("grimp")
+    project = _write_project(tmp_path / "project", architecture=False)
+    (project / "src/mini/_rows.py").write_text("class _Rows:\n    pass\n", encoding="utf-8")
+    (project / "src/mini/core.py").write_text(
+        "from mini._rows import _Rows\n\n\ndef double(x: int) -> int:\n    return 2 " + "* x\n",
+        encoding="utf-8",
+    )
+    plain, declaring = tmp_path / "plain.toml", tmp_path / "declaring.toml"
+    plain.write_text(ARCHITECTURE, encoding="utf-8")
+    declaring.write_text(
+        ARCHITECTURE + '\n[seams.modules]\nrows = ["mini.core", "mini._rows"]\n', encoding="utf-8"
+    )
+
+    def seams(config: Path) -> dict:
+        out = tmp_path / f"{config.stem}.json"
+        result = _measure(
+            "--root", str(project), "--config", str(config), "--out", str(out), cwd=tmp_path
+        )
+        assert result.returncode == 0, result.stderr
+        return json.loads(out.read_text(encoding="utf-8"))["seams"]
+
+    # The config comes from another revision: what it exempts was
+    # decided about that one.
+    assert seams(plain)["cross_module_private_refs"] == 1
+    assert seams(declaring)["cross_module_private_refs"] == 1
+    assert seams(declaring)["internal_private_refs"] == 0
 
 
 def test_measures_a_revision_not_the_working_tree(tmp_path: Path) -> None:

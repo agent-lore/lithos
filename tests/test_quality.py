@@ -7,11 +7,22 @@ import tomllib
 from copy import deepcopy
 
 from scripts.quality import (
+    BUDGET_ACTUALS,
+    EXCEPTIONS_DIR,
+    NEAR_LIMIT,
+    REMOVED_BUDGETS,
+    UNUSED_HEADROOM,
+    budget_state,
+    exception_state,
     merge_exception_files,
     policy_config,
     policy_errors,
+    removed_budget_note,
     render_report,
     report,
+    seam_module_of,
+    shape_changes,
+    suggested_limit,
     violations,
 )
 
@@ -52,6 +63,75 @@ def test_bounded_exception_accepts_growth_only_up_to_its_limit() -> None:
     assert not report(old, new)["blocked"]
     new["functions"]["pkg.work"]["complexity"] = 19
     assert report(old, new)["blocked"]
+
+
+def _accepted(score: int, limit: int) -> dict:
+    """A snapshot whose one function is accepted by an exception with ``limit``."""
+    new = snapshot(score)
+    new["review"]["exceptions"] = [
+        {
+            "metric": "function_complexity",
+            "target": "pkg.work",
+            "limit": limit,
+            "reason": "One cohesive parser",
+            "review": "PR #42",
+        }
+    ]
+    return new
+
+
+def test_exception_states_by_how_much_room_the_limit_leaves() -> None:
+    states = {
+        value: exception_state(value, 20, 10) for value in (None, 10, 11, 15, 16, 17, 18, 20, 21)
+    }
+
+    assert states == {
+        None: "retired",  # the target is gone
+        10: "retired",  # back at its threshold: the exception is not needed
+        11: "unused_headroom",
+        15: "unused_headroom",  # exactly 75% of the limit
+        16: None,
+        17: None,
+        18: "near_limit",  # exactly 90% of the limit
+        20: "near_limit",
+        21: "lapsed",
+    }
+    assert exception_state(11, None, None) is None  # a dependency exception has no limit
+
+
+def test_lowering_is_suggested_only_when_the_headroom_is_unused() -> None:
+    roomy = report(snapshot(15), _accepted(15, 20))["suggestions"]
+    fitting = report(snapshot(17), _accepted(17, 20))["suggestions"]
+    tight = report(snapshot(20), _accepted(20, 20))["suggestions"]
+
+    assert roomy == [
+        "Review lowering function_complexity exception for pkg.work to 18: "
+        + "15 is at most 75% of its limit 20."
+    ]
+    assert fitting == []  # headroom the exception was given is not a finding
+    assert tight == []
+
+
+def test_a_limit_is_never_suggested_as_its_own_replacement() -> None:
+    # 3 against a limit of 4 is exactly 75%, and no whole limit puts 3 strictly
+    # between the two marks, so there is nothing lower to suggest.
+    assert suggested_limit(3) == 4
+    assert exception_state(3, 4, 2) is None
+    assert exception_state(3, 5, 2) == "unused_headroom"  # 4 is lower, and then quiet
+
+    old, new = snapshot(3), _accepted(3, 4)
+    for side in (old, new):
+        side["review"]["limits"]["function_complexity"] = 2
+
+    assert report(old, new)["suggestions"] == []
+
+
+def test_the_suggested_limit_is_one_nobody_would_then_ask_to_change() -> None:
+    # From 1, not from the default thresholds: a repo may set a lower one.
+    for value in range(1, 3000):
+        assert exception_state(value, suggested_limit(value), 0) is None, value
+    assert (suggested_limit(12), suggested_limit(14), suggested_limit(318)) == (14, 17, 366)
+    assert UNUSED_HEADROOM < 1 / 1.15 < NEAR_LIMIT
 
 
 def test_retired_exception_is_suggested_for_removal_without_none_comparison() -> None:
@@ -314,6 +394,205 @@ def test_invariant_breach_guidance_never_offers_an_exception() -> None:
     assert "architecture-exceptions" not in rendered.split("Why this change is blocked")[1]
 
 
+def _budgeted(limit: int, actual: int | None, mode: str = "invariant") -> dict:
+    """A snapshot with one budget, ``module_cycles``, and its measured count."""
+    new = snapshot(3)
+    new["review"] = policy_config(
+        {"budgets": {"module_cycles": limit}, "policies": {"module_cycles": mode}}
+    )
+    if actual is not None:
+        new["review"]["actuals"] = {"module_cycles": actual}
+    return new
+
+
+def test_a_budget_is_a_ratchet_held_at_the_measured_count() -> None:
+    states = {actual: budget_state(actual, 3) for actual in (None, 0, 2, 3, 4)}
+
+    assert states == {None: "unmeasured", 0: "slack", 2: "slack", 3: "held", 4: "breach"}
+    assert budget_state(0, 0) == "held"
+
+
+def test_lowering_a_budget_is_suggested_only_when_the_count_fell_below_it() -> None:
+    held = report(snapshot(3), _budgeted(3, 3))
+    slack = report(snapshot(3), _budgeted(3, 2))
+    context = report(snapshot(3), _budgeted(3, 2, "context"))
+
+    assert held["suggestions"] == []  # a ratchet at its count is where it belongs
+    assert slack["suggestions"] == [
+        "Review lowering budget module_cycles to 2: the count is below its limit of 3, "
+        + "and a budget follows the count down."
+    ]
+    assert context["suggestions"] == []
+    assert [row["state"] for row in slack["budgets"]] == ["slack"]
+
+
+def test_a_removed_ceiling_says_what_replaced_it_and_blocks_nothing() -> None:
+    new = snapshot(3)
+    new["review"] = policy_config(
+        {"budgets": {"max_module_lines": 950}, "policies": {"max_module_lines": "review"}}
+    )
+
+    result = report(snapshot(3), new)
+
+    assert not policy_errors(new["review"])  # an older config still measures
+    assert not result["blocked"]
+    assert any(
+        "max_module_lines was removed in kit 1.7.5" in w and "[review] module_lines" in w
+        for w in result["warnings"]
+    )
+    assert not set(REMOVED_BUDGETS) & set(BUDGET_ACTUALS)
+
+
+def test_a_count_an_older_kit_stored_for_a_removed_ceiling_is_ignored() -> None:
+    new = snapshot(3)
+    new["review"] = policy_config({"budgets": {"max_module_lines": 800}})
+    new["review"]["actuals"] = {"max_module_lines": 595}  # as kit 1.7.4 measured it
+
+    result = report(snapshot(3), new)
+
+    assert result["suggestions"] == []  # never "lower it to 595"
+    assert [(row["actual"], row["state"]) for row in result["budgets"]] == [(None, "unmeasured")]
+    assert any("was removed in kit 1.7.5" in w for w in result["warnings"])
+
+
+def test_a_removed_ceiling_declared_invariant_blocks_with_the_way_out() -> None:
+    new = snapshot(3)
+    new["review"] = policy_config(
+        {"budgets": {"max_module_lines": 950}, "policies": {"max_module_lines": "invariant"}}
+    )
+
+    result = report(snapshot(3), new)
+
+    # An invariant nothing measures any more must not pass silently.
+    (blocked,) = result["blocked"]
+    assert (blocked["target"], blocked["metric"]) == ("measurement", "max_module_lines")
+    text = render_report(result)
+    assert "delete it from [budgets] and [policies]" in text
+    # Deleting it is a decision: the per-module rule blocks only where a gate is on.
+    assert "It was declared an invariant, so it blocked." in text
+    assert "enforce_new or enforce_worsened is on (here enforce_new is off" in text
+
+
+def test_the_removal_note_follows_the_policy_of_the_rule_that_replaced_the_key() -> None:
+    """The replacement is gated and accepts exceptions only under a review policy."""
+
+    def note(replacement: str, key: str = "cross_component_edges") -> str:
+        policies = {key: "invariant", REMOVED_BUDGETS[key]: replacement}
+        return removed_budget_note(key, policy_config({"policies": policies})) or ""
+
+    reviewed, pinned, shown = note("review"), note("invariant"), note("context")
+    assert "blocks only where enforce_new_edges is on" in reviewed
+    assert "docs/architecture-exceptions/ accepts one" in reviewed
+    # An invariant replacement blocks whatever the gate, and takes no exception file.
+    assert "[policies] component_edge is an invariant here" in pinned
+    assert "every new dependency blocks, whatever the [review] gates" in pinned
+    assert "Its replacement blocks too, whatever the gates" in pinned
+    # A context replacement never blocks, gate or no gate.
+    assert "[policies] component_edge is context here" in shown
+    assert "Its replacement never blocks here, whatever the gates" in shown
+    for text in (pinned, shown):
+        assert "enforce_new_edges" not in text and EXCEPTIONS_DIR not in text
+        assert "get an explicit decision first" in text
+    assert "every one over its threshold blocks" in note("invariant", "max_module_lines")
+
+
+def test_the_replacement_policy_decides_what_blocks_once_the_key_is_deleted() -> None:
+    def blocked(replacement: str, gate: bool) -> list:
+        new = snapshot(3)
+        new["graph"]["edges"] = [{"source": "Api", "target": "Store", "imports": ["a -> b"]}]
+        new["review"] = policy_config(
+            {"policies": {"component_edge": replacement}, "review": {"enforce_new_edges": gate}}
+        )
+        return [row["target"] for row in report(snapshot(3), new)["blocked"]]
+
+    assert blocked("invariant", gate=False) == ["Api -> Store"]
+    assert blocked("context", gate=True) == []
+    assert blocked("review", gate=False) == []
+    assert blocked("review", gate=True) == ["Api -> Store"]
+
+
+def test_deleting_a_removed_invariant_is_a_decision_not_a_clean_up() -> None:
+    """A total that blocked is replaced by a per-entity rule that blocks only
+    where its gate is on."""
+
+    def head(architecture: dict) -> dict:
+        new = snapshot(3)
+        new["graph"]["edges"] = [{"source": "Api", "target": "Store", "imports": ["a -> b"]}]
+        new["review"] = policy_config(architecture)
+        return new
+
+    pinned = {
+        "budgets": {"cross_component_edges": 1},
+        "policies": {"cross_component_edges": "invariant"},
+    }
+    base = snapshot(3)
+
+    declared = report(base, head(pinned))
+    text = render_report(declared)
+    assert [row["metric"] for row in declared["blocked"]] == ["cross_component_edges"]
+    assert "It was declared an invariant, so it blocked." in text
+    assert "blocks only where enforce_new_edges is on (here enforce_new_edges is off)" in text
+    assert "get an explicit decision first" in text
+    # Deleted as if it were a clean-up: the new dependency is reported
+    # and nothing blocks.
+    deleted = report(base, head({}))
+    assert [(e["target"], e["status"]) for e in deleted["edges"]] == [("Api -> Store", "new")]
+    assert deleted["blocked"] == []
+    # What keeps it blocking is the gate, and switching that on is somebody's decision.
+    gated = report(base, head({"review": {"enforce_new_edges": True}}))
+    assert [row["target"] for row in gated["blocked"]] == ["Api -> Store"]
+    # A key that was only ever reviewed loses nothing, and its note says no such thing.
+    reviewed = policy_config({"budgets": {"cross_component_edges": 1}})
+    assert "invariant" not in (removed_budget_note("cross_component_edges", reviewed) or "")
+
+
+def test_the_counts_review_judges_per_entity_are_no_longer_budgets() -> None:
+    replaced_by = {
+        "functions_over_10": "function_complexity",
+        "functions_over_75_lines": "function_length",
+        "modules_over_800_lines": "module_lines",
+        "cross_component_edges": "component_edge",
+    }
+    new = snapshot(3)
+    new["review"] = policy_config({"budgets": dict.fromkeys(replaced_by, 40)})
+    new["review"]["actuals"] = dict.fromkeys(replaced_by, 12)  # as kit 1.9.0 measured them
+
+    result = report(snapshot(3), new)
+    warnings = "\n".join(result["warnings"])
+
+    assert not policy_errors(new["review"])  # an older config still measures
+    assert not result["blocked"] and result["suggestions"] == []  # never "lower it to 12"
+    assert {row["state"] for row in result["budgets"]} == {"unmeasured"}
+    for key, metric in replaced_by.items():
+        assert f"Budget {key} was removed in kit 1.9.1" in warnings, key
+        assert f"[review] {metric} judges each" in warnings, key
+    assert "judges each new dependency in the pull request that adds it" in warnings
+    # What is left has no per-entity check: nothing an exception file could name.
+    assert set(BUDGET_ACTUALS) == {
+        "complexity_p90",
+        "component_cycles",
+        "cross_component_module_edges",
+        "cross_module_private_refs",
+        "module_cycles",
+        "tests_private_imports",
+        "tier_skipping_edges",
+    }
+
+
+def test_a_custom_threshold_warns_that_the_summary_counts_ignore_it() -> None:
+    new = snapshot(3)
+    new["review"] = policy_config({"review": {"function_complexity": 15}})
+
+    custom = report(snapshot(3), new)["warnings"]
+    default = report(snapshot(3), snapshot(3))["warnings"]
+
+    assert custom == [
+        "[review] function_complexity is 15, but the summary count functions_over_10 "
+        + "and the trend charts still count at 10."
+    ]
+    assert default == []
+
+
 _CODE_SPAN = re.compile(r"(`+) ?(.*?) ?\1")
 
 
@@ -382,3 +661,243 @@ def test_a_different_source_root_still_breaks_comparability() -> None:
     old, new = snapshot(11), snapshot(18)
     new["measurement"]["scope"] = {**new["measurement"]["scope"], "source_root": "src/other"}
     assert report(old, new)["violations"][0]["status"] == "unverified"
+
+
+# --- shape: what a change added that no size threshold sees ------------------ #
+def _shaped(functions: dict, modules: dict | None = None) -> dict:
+    """A measured snapshot with shape detail: ``functions`` and ``modules`` as given."""
+    result = snapshot()
+    result["review"] = policy_config({"review": {"enforce_new": True, "enforce_worsened": True}})
+    result["functions"] = {
+        name: {"complexity": 3, "length": 10, "path": "src/pkg.py", "params": 1, **stats}
+        for name, stats in functions.items()
+    }
+    result["modules"] = modules or {}
+    result["shape"] = {}
+    return result
+
+
+def _helper(caller: str, **stats: int) -> dict:
+    return {"callers": 1, "caller": caller, **stats}
+
+
+def test_a_split_that_resolves_a_finding_shows_where_the_code_went() -> None:
+    old = _shaped({"pkg.work": {"length": 90, "callers": 2}})
+    new = _shaped(
+        {
+            "pkg.work": {"length": 30, "callers": 2},
+            "pkg._load": _helper("pkg.work", params=2),
+            "pkg._check": _helper("pkg.work", params=7),
+            "pkg._check_one": _helper("pkg._check"),  # reached through another new helper
+        }
+    )
+
+    result = report(old, new)
+    text = render_report(result)
+
+    assert [(row["status"], row["after"]) for row in result["violations"]] == [("resolved", 30)]
+    (relieved,) = result["shape"]["relieved"]
+    assert relieved["target"] == "pkg.work"
+    assert relieved["added"] == ["pkg._check", "pkg._check_one", "pkg._load"]
+    assert "#### What this change adds" in text
+    assert (
+        "function_length went from 90 to 30, and 3 new functions are called only " + "from it"
+        in text
+    )
+    assert "the number moved and the design did not" in text
+    assert "Longest parameter list among the 3 new functions: 7, on `pkg._check`." in text
+    assert "Also new" not in text  # every helper is already named with its finding
+    assert not result["blocked"]
+
+
+def test_a_change_that_adds_no_helper_gets_no_context_section() -> None:
+    old = _shaped({"pkg.work": {"callers": 2}})
+    new = _shaped({"pkg.work": {"callers": 2}, "pkg.also": {"callers": 3, "params": 9}})
+
+    result = report(old, new)
+
+    assert result["shape"]["new_functions"] == 1
+    assert not result["shape"]["single_caller"] and not result["shape"]["relieved"]
+    assert "What this change adds" not in render_report(result)
+    assert "What this change adds" not in render_report(report(old, old))
+
+
+def test_new_helpers_with_no_finding_behind_them_are_one_line() -> None:
+    old = _shaped({"pkg.work": {"callers": 2}})
+    new = _shaped(
+        {
+            "pkg.work": {"callers": 2},
+            "pkg._step": _helper("pkg.work"),
+            "pkg.Store.save": {"forwards": True},
+        },
+        {"pkg.extra": {"importers": 1, "importer": "pkg.main"}, "pkg.shared": {"importers": 4}},
+    )
+
+    result = report(old, new)
+    text = render_report(result)
+
+    assert result["shape"]["relieved"] == []
+    assert (
+        "- New: 1 function with one caller (`pkg._step`); 1 function that only passes "
+        + "arguments on to another call (`pkg.Store.save`); 1 module imported by "
+        + "one other module (`pkg.extra`)."
+    ) in text
+    assert "Imagine deleting" not in text
+    assert "pkg.shared" not in text  # four importers: nothing to say
+
+
+def test_a_module_split_into_one_only_it_imports_is_shown_with_its_finding() -> None:
+    old = _shaped({}, {"pkg.big": {"lines": 900, "importers": 3}})
+    new = _shaped(
+        {},
+        {
+            "pkg.big": {"lines": 500, "importers": 3},
+            "pkg.big_helpers": {"lines": 400, "importers": 1, "importer": "pkg.big"},
+        },
+    )
+
+    result = report(old, new)
+
+    assert result["shape"]["relieved"][0]["added"] == ["pkg.big_helpers"]
+    text = render_report(result)
+    assert (
+        "- `pkg.big`: module_lines went from 900 to 500, and 1 new module is "
+        + "imported only from it: `pkg.big_helpers`.\n"
+    ) in text
+    assert text.count("Imagine deleting each one") == 1  # said once, not per finding
+
+
+def test_shape_is_context_that_never_blocks_and_can_never_be_a_budget() -> None:
+    old = _shaped({"pkg.work": {"callers": 2}})
+    new = _shaped(
+        {"pkg.work": {"callers": 2}, **{f"pkg._h{i:02}": _helper("pkg.work") for i in range(15)}}
+    )
+
+    result = report(old, new)
+
+    assert len(result["shape"]["single_caller"]) == 15 and not result["blocked"]
+    assert "`pkg._h07` and 7 more" in render_report(result)  # eight named, the rest counted
+    shape_counts = {"single_caller_functions", "forwarding_functions", "single_importer_modules"}
+    assert not shape_counts & set(BUDGET_ACTUALS)
+    assert any(
+        "single_caller_functions has no supported measurement" in warning
+        for warning in report(
+            old, {**new, "review": policy_config({"budgets": {"single_caller_functions": 0}})}
+        )["warnings"]
+    )
+
+
+def test_no_shape_is_inferred_from_a_snapshot_that_has_none() -> None:
+    old = _shaped({"pkg.work": {"callers": 2}})
+    new = _shaped({"pkg.work": {"callers": 2}, "pkg._step": _helper("pkg.work")})
+    del new["shape"]
+
+    assert shape_changes(old, new) == {
+        "new_functions": 0,
+        "single_caller": [],
+        "forwarding": [],
+        "single_importer": [],
+        "widest": None,
+        "relieved": [],
+    }
+    assert "What this change adds" not in render_report(report(old, new))
+
+
+def test_nothing_is_called_new_unless_the_base_lists_what_it_had() -> None:
+    modules = {"pkg.lone": {"importers": 1, "importer": "pkg.main"}}
+    old = _shaped({"pkg.work": {"callers": 2}}, modules)
+    new = _shaped({"pkg.work": {"callers": 2}, "pkg._step": _helper("pkg.work")}, modules)
+
+    # A base that lists functions but no modules: pkg.lone is not new, only unlisted.
+    del old["modules"]
+    partial = shape_changes(old, new)
+    assert [row["target"] for row in partial["single_caller"]] == ["pkg._step"]
+    assert partial["single_importer"] == []
+    # A different source root is a different thing measured: no additions are claimed.
+    moved = deepcopy(new)
+    moved["measurement"]["scope"] = {"source_root": "lib/pkg"}
+    assert shape_changes(_shaped({}, {}), moved)["new_functions"] == 0
+    assert shape_changes(_shaped({}, {}), moved)["single_importer"] == []
+
+
+# --- [seams.modules]: a module that spans several files ----------------------- #
+def _seams(table: object) -> dict:
+    return policy_config({"seams": table})
+
+
+def test_a_declared_module_holds_its_files_and_everything_under_a_package() -> None:
+    declared = {"search": ["pkg.search", "pkg._search_index"], "store": ["pkg.store"]}
+
+    assert seam_module_of("pkg.search", declared) == "search"
+    assert seam_module_of("pkg.search.rank", declared) == "search"  # under the package
+    assert seam_module_of("pkg._search_index", declared) == "search"
+    assert (
+        seam_module_of("pkg.searching", declared) is None
+    )  # a prefix of the name, not of the path
+    assert seam_module_of("pkg.other", declared) is None
+    assert seam_module_of("pkg.search", {}) is None
+    assert seam_module_of("pkg.search", {"bad": "pkg.search"}) is None  # malformed: not a list
+
+
+def test_a_valid_seams_table_is_no_policy_error() -> None:
+    config = _seams({"modules": {"search": ["pkg.search", "pkg._index"], "store": ["pkg.store"]}})
+
+    assert config["seam_modules"] == {
+        "search": ["pkg.search", "pkg._index"],
+        "store": ["pkg.store"],
+    }
+    assert policy_errors(config) == []
+    assert policy_errors(policy_config({})) == []  # no [seams] at all
+
+
+def test_a_file_claimed_by_two_declared_modules_is_an_error_that_names_both() -> None:
+    same = _seams({"modules": {"a": ["pkg.search"], "b": ["pkg.search"]}})
+    nested = _seams({"modules": {"a": ["pkg.search"], "b": ["pkg.search.rank"]}})
+
+    assert policy_errors(same) == ["pkg.search is in two [seams.modules] entries: a and b"]
+    assert policy_errors(nested) == ["pkg.search.rank is in two [seams.modules] entries: a and b"]
+    # The same file twice in one module is clumsy, not a conflict.
+    assert policy_errors(_seams({"modules": {"a": ["pkg.search", "pkg.search.rank"]}})) == []
+
+
+def test_a_malformed_seams_table_says_what_is_wrong() -> None:
+    assert policy_errors(_seams({"module": {}})) == ["Unknown [seams] settings: ['module']"]
+    assert policy_errors(_seams({"modules": ["pkg.a"]})) == [
+        "[seams.modules] must be a table: name = [dotted module names]"
+    ]
+    for entry in ("pkg.a", [], ["pkg.a", 3], [""]):
+        assert policy_errors(_seams({"modules": {"search": entry}})) == [
+            "[seams.modules] search must list its files as dotted module names"
+        ], entry
+    assert policy_errors(_seams("on")) == ["Unknown [seams] settings: ['']"]
+
+
+def test_a_module_must_be_named_as_a_dotted_name_not_a_path() -> None:
+    for wrong in ("mini/store.py", "mini..store", ".mini", "mini.store.py ", "mini-store"):
+        errors = policy_errors(_seams({"modules": {"rows": ["mini.core", wrong]}}))
+        assert errors == [
+            f"[seams.modules] rows: {wrong!r} is not a dotted module name "
+            + "(write pkg.module, not a file path)"
+        ], wrong
+    # Well formed but absent is not a policy error: the measurement
+    # reports it as a warning.
+    assert policy_errors(_seams({"modules": {"rows": ["mini.core", "mini._missing"]}})) == []
+
+
+def test_declaring_a_module_shows_in_the_report_as_a_configuration_change() -> None:
+    old, new = snapshot(), snapshot()
+    new["review"] = policy_config({"seams": {"modules": {"search": ["pkg.search", "pkg._index"]}}})
+    new["seams"] = {"module_errors": ["[seams.modules] search: pkg._index matches no source file"]}
+
+    result = report(old, new)
+
+    assert {
+        "key": "seam_modules",
+        "before": {},
+        "after": {"search": ["pkg.search", "pkg._index"]},
+    } in (result["configuration"])
+    assert "[seams.modules] search: pkg._index matches no source file" in result["warnings"]
+    assert "Policy/configuration seam_modules" in render_report(result)
+    # A base measured before the setting existed declares none: no change to report.
+    del old["review"]["seam_modules"]
+    assert "seam_modules" not in [row["key"] for row in report(old, snapshot())["configuration"]]
