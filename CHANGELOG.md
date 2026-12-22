@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **The full-text index compacts itself again.** Every single-note write
+  dropped the Tantivy writer right after the commit, which abandoned the
+  segment merges the commit had scheduled, so an index gained about one
+  segment per write and was never compacted. A long-running server ended up
+  with thousands of segments, slow searches and writes, and growing memory.
+  Writes now wait for their merges. An index that already has many segments
+  compacts over the next writes; `lithos reindex --clear` does it at once.
+
 ## [0.7.0] — 2026-12-20
 
 Eleven weeks of work on `main` since 0.6.0:

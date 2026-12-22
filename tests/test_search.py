@@ -1,11 +1,13 @@
 """Tests for search module - Tantivy and ChromaDB search."""
 
 import concurrent.futures
+import json
 import logging
 import random
 import string
 import threading
 from datetime import UTC
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -96,6 +98,26 @@ class TestTantivyIndex:
             updated_at="",
             expires_at="",
         )
+
+    @staticmethod
+    def _segment_count(index: TantivyIndex) -> int:
+        return len(json.loads((index.index_path / "meta.json").read_text())["segments"])
+
+    def test_single_document_writes_do_not_pile_up_segments(self, tmp_path: Path):
+        """Each write lets its merges finish, so segments stay bounded.
+
+        Dropping the writer right after ``commit()`` abandoned the scheduled
+        merges: one segment per write, forever.
+        """
+        index = TantivyIndex(tmp_path / "tantivy")
+        index.open_or_create()
+        writes = 60
+
+        for i in range(writes):
+            index.add_document(self._indexable_doc(f"doc-{i}"))
+
+        assert index.count_docs() == writes
+        assert self._segment_count(index) < 20
 
     @pytest.mark.asyncio
     async def test_index_and_search(
