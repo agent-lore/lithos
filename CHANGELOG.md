@@ -2,15 +2,29 @@
 
 ## [Unreleased]
 
+## [0.7.1] — 2026-12-22
+
+One fix, worth taking on any server that has been running for a while.
+
 ### Fixed
 
-- **The full-text index compacts itself again.** Every single-note write
-  dropped the Tantivy writer right after the commit, which abandoned the
-  segment merges the commit had scheduled, so an index gained about one
-  segment per write and was never compacted. A long-running server ended up
-  with thousands of segments, slow searches and writes, and growing memory.
-  Writes now wait for their merges. An index that already has many segments
-  compacts over the next writes; `lithos reindex --clear` does it at once.
+- **The full-text index compacts itself again** (#493, #495). Every
+  single-note write dropped the Tantivy writer right after the commit, which
+  abandoned the segment merges the commit had scheduled, so an index gained
+  about one segment per write and was never compacted. A long-running server
+  ended up with thousands of segments, slow searches and writes, and growing
+  memory: one index reached 13,683 segments for 20,356 documents. Writes now
+  wait for their merges.
+
+  No migration is needed: the first write after the upgrade merges the
+  backlog. That one write is slow, about 5 s for 4,800 segments and 13 s for
+  13,700, and a second process that writes to the index meanwhile (the CLI
+  next to the server) can fail with `LockBusy`. On an index of 6,300
+  documents in 4,802 segments, a search went from 122 ms to 1.4 ms and a
+  write from about 700 ms to about 90 ms.
+
+  On a small index about one write in seven merges the whole index and takes
+  longer: about 0.6 s at 6,500 documents.
 
 ## [0.7.0] — 2026-12-20
 
