@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -173,6 +174,99 @@ def test_a_push_that_loses_a_race_starts_again_from_the_remote_s_notes(
     reader = _clone(remote, tmp_path / "reader")
     assert coverage_evidence.read_note(reader, first, "origin") == _evidence(double=(1, 3))
     assert coverage_evidence.read_note(reader, second) == _evidence(double=(3, 3))
+
+
+def test_two_publishers_sharing_a_git_directory_both_get_their_note_there(
+    tmp_path: Path, remote: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Linked worktrees share their refs. One publisher is held just before its
+    # push while the other prepares its note, then finishes before the other pushes.
+    job = _clone(remote, tmp_path / "job")
+    first = _commit(job, "a.py")
+    second = _commit(job, "b.py")
+    linked = tmp_path / "linked"
+    _git(job, "worktree", "add", "--quiet", "--detach", str(linked))
+    earlier = _written(tmp_path, _evidence(double=(1, 3)))
+    later = tmp_path / "later"
+    later.mkdir()
+    real = coverage_evidence._call
+    held, prepared, finished = threading.Event(), threading.Event(), threading.Event()
+
+    def interleaved(*args: str, cwd: Path) -> subprocess.CompletedProcess[str]:
+        if args[0] == "push" and cwd == job and not held.is_set():
+            held.set()
+            prepared.wait(30)
+        elif args[0] == "push" and cwd == linked and not prepared.is_set():
+            prepared.set()
+            finished.wait(30)
+        return real(*args, cwd=cwd)
+
+    def publish_first() -> None:
+        try:
+            coverage_evidence.publish(job, earlier, first, "origin")
+        finally:
+            finished.set()
+
+    monkeypatch.setattr(coverage_evidence, "_call", interleaved)
+    one = threading.Thread(target=publish_first)
+    one.start()
+    assert held.wait(30)
+    coverage_evidence.publish(linked, _written(later, _evidence(double=(3, 3))), second, "origin")
+    one.join(30)
+
+    reader = _clone(remote, tmp_path / "reader")
+    assert coverage_evidence.read_note(reader, first, "origin") == _evidence(double=(1, 3))
+    assert coverage_evidence.read_note(reader, second) == _evidence(double=(3, 3))
+    assert _git(job, "for-each-ref", "refs/notes/guardrail-outgoing") == ""
+
+
+def test_a_publisher_that_finishes_late_keeps_the_notes_another_put_here_since(
+    tmp_path: Path, remote: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Linked worktrees share their refs. The second publisher starts and ends
+    # between the first one's push and its update of the notes they share.
+    job = _clone(remote, tmp_path / "job")
+    first = _commit(job, "a.py")
+    second = _commit(job, "b.py")
+    linked = tmp_path / "linked"
+    _git(job, "worktree", "add", "--quiet", "--detach", str(linked))
+    later = tmp_path / "later"
+    later.mkdir()
+    after = _written(later, _evidence(double=(3, 3)))
+    real = coverage_evidence._call
+
+    def overtaken(*args: str, cwd: Path) -> subprocess.CompletedProcess[str]:
+        done = real(*args, cwd=cwd)
+        if args[0] == "push" and cwd == job:
+            coverage_evidence.publish(linked, after, second, "origin")
+        return done
+
+    monkeypatch.setattr(coverage_evidence, "_call", overtaken)
+    coverage_evidence.publish(job, _written(tmp_path, _evidence(double=(1, 3))), first, "origin")
+
+    for clone in (job, linked):
+        assert coverage_evidence.read_note(clone, first) == _evidence(double=(1, 3))
+        assert coverage_evidence.read_note(clone, second) == _evidence(double=(3, 3))
+
+
+def test_a_note_this_clone_cannot_keep_is_published_and_the_clone_says_it_is_behind(
+    tmp_path: Path, remote: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    job = _clone(remote, tmp_path / "job")
+    commit = _commit(job, "a.py")
+    evidence = _evidence(double=(3, 3))
+    stale = job / ".git" / "refs" / "notes" / "guardrail" / "coverage.lock"
+    stale.parent.mkdir(parents=True)
+    stale.write_text("", encoding="utf-8")  # left by a git process that died
+
+    ref = coverage_evidence.publish(job, _written(tmp_path, evidence), "HEAD", "origin")
+
+    warned = capsys.readouterr().err
+    reader = _clone(remote, tmp_path / "reader")
+    assert coverage_evidence.read_note(reader, commit, "origin") == evidence
+    assert coverage_evidence.read_note(job, commit) is None
+    assert f"the note is on origin, but {ref} in this clone was not updated" in warned
+    assert "coverage.lock" in warned  # git's own words
 
 
 def test_a_push_the_remote_refuses_is_reported_in_git_s_own_words(

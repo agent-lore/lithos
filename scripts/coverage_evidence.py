@@ -27,6 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import secrets
 import subprocess
 import sys
 from collections.abc import Iterator, Mapping, Sequence
@@ -37,6 +38,7 @@ FORMAT = 1
 # Every instance's notes live under this prefix, so one refspec fetches them.
 NOTES = "refs/notes/guardrail/"
 # Where a note about to be pushed is built, so the notes kept here are not sent.
+# Each publish adds a name of its own: linked worktrees share their refs.
 OUTGOING = "refs/notes/guardrail-outgoing/"
 LOCAL_FILE = "coverage.json"
 PUSH_ATTEMPTS = 5
@@ -223,21 +225,45 @@ def _commit(root: pathlib.Path, rev: str) -> str:
     return resolved.strip() if resolved else rev
 
 
+def _adopt(root: pathlib.Path, ref: str, pushed: str) -> str:
+    """Move this clone's ``ref`` to the notes just pushed, unless it has them.
+
+    A publisher that shares this git directory can push after this one and
+    move the ref first. Its notes are built on these, so the ref stays there.
+    Returns git's own words where the ref could not be moved, else "".
+    """
+    refused = ""
+    for _ in range(PUSH_ATTEMPTS):
+        found = _git("rev-parse", "--verify", "--quiet", ref, cwd=root, check=False)
+        held = (found or "").strip()
+        included = ("merge-base", "--is-ancestor", pushed, held)
+        if held and _call(*included, cwd=root).returncode == 0:
+            return ""
+        moved = _call("update-ref", ref, pushed, held, cwd=root)
+        if moved.returncode == 0:
+            return ""
+        refused = moved.stderr.strip() or "git update-ref failed"
+    return refused
+
+
 def publish(root: pathlib.Path, file: pathlib.Path, rev: str, remote: str) -> str:
     """Attach ``file`` to ``rev`` as its note and push the notes ref.
 
     What is pushed is the remote's own notes plus this one, built on a ref
-    apart: a note this clone still holds and the remote withdrew is not sent
-    back. Another push to the same ref can land in between (two merges, two
-    jobs), so each attempt starts again from the remote's notes. A push
-    refused for any other reason fails every attempt, and git's own words are
-    reported. Afterwards this clone's notes are the remote's.
+    that only this call uses: a note this clone still holds and the remote
+    withdrew is not sent back, and two publishers that share a git directory
+    (linked worktrees) cannot push each other's work. Another push to the
+    same ref can land in between (two merges, two jobs), so each attempt
+    starts again from the remote's notes. A push refused for any other reason
+    fails every attempt, and git's own words are reported. Afterwards this
+    clone's notes hold what was pushed; where they cannot be updated the note
+    is published all the same, and a warning on stderr says they are behind.
     """
     file = file.resolve()
     parse(file.read_text(encoding="utf-8"))
     ref = notes_ref(root)
     commit = _commit(root, rev)
-    outgoing = OUTGOING + ref.removeprefix(NOTES)
+    outgoing = OUTGOING + secrets.token_hex(8)
     refused = ""
     try:
         for _ in range(PUSH_ATTEMPTS):
@@ -247,7 +273,10 @@ def publish(root: pathlib.Path, file: pathlib.Path, rev: str, remote: str) -> st
             _git(*_IDENTITY, *note, commit, cwd=root)
             pushed = _call("push", "--quiet", remote, f"{outgoing}:{ref}", cwd=root)
             if pushed.returncode == 0:
-                _git("update-ref", ref, outgoing, cwd=root)
+                behind = _adopt(root, ref, outgoing)
+                if behind:
+                    told = f"coverage_evidence: the note is on {remote}, but {ref} "
+                    print(told + f"in this clone was not updated: {behind}", file=sys.stderr)
                 return ref
             refused = pushed.stderr.strip()
     finally:
