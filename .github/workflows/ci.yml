@@ -88,13 +88,48 @@ jobs:
       - name: Run tests with coverage
         env:
           LITHOS_DETECT_THREAD_LEAKS: "1"
-        run: uv run pytest tests/ -m "not integration" --cov=lithos --cov-report=xml -v --tb=short
+        run: uv run pytest tests/ -m "not integration" --cov=lithos --cov-branch --cov-report=xml --cov-report=json:.guardrail/coverage-report.json -v --tb=short
 
       - name: Upload coverage
         uses: codecov/codecov-action@v4
         with:
           files: coverage.xml
           fail_ci_if_error: false
+
+      - name: Test coverage per function
+        # Evidence for whoever refactors a function next, never a gate: no
+        # step fails on a coverage figure. The label says which tests these
+        # were, because the integration suite runs in its own job.
+        run: uv run python scripts/coverage_evidence.py normalize .guardrail/coverage-report.json --tests 'pytest tests/ -m "not integration"'
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: coverage-evidence
+          path: .guardrail/coverage.json
+          include-hidden-files: true
+          if-no-files-found: error
+
+  # Attaches the counts to the mainline commit as a git note, where the
+  # guardrail hub reads them. Nothing is committed to the tree. This is the
+  # only job that may write to the repository, and it installs nothing: it
+  # runs the kit's script on the runner's own Python.
+  coverage-note:
+    name: Publish test coverage
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage-evidence
+          path: .guardrail
+
+      - run: python3 scripts/coverage_evidence.py publish
 
   integration:
     name: Integration Test
