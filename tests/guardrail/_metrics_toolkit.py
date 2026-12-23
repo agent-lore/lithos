@@ -320,34 +320,56 @@ def _function_complexities(tree: ast.Module, module: str) -> list[tuple[str, int
     return results
 
 
-def _cpp_function_complexities(
-    module: str, paths: list[pathlib.Path]
-) -> list[tuple[str, int, int]]:
-    """(qualname, CCN, physical length) per C++ function definition, via lizard.
+def _cpp_definitions(paths: list[pathlib.Path]) -> list[tuple[pathlib.Path, Any]]:
+    """Every C++ function definition in *paths*, with the file it is in, via lizard.
 
     lizard needs no compiler or build flags, keeping the cpp instance a pure
-    text scan; its counting rules differ from the Python AST visitor above, so
-    compare complexity trends within a language, not across languages. Pin the
-    lizard version — the committed snapshot embeds its counting rules. Length
-    is the physical span (``end_line - start_line + 1``), matching the Python
-    definition.
+    text scan. Pin the lizard version: the snapshot embeds its counting rules.
     """
     # Only cpp instances need lizard installed (short import line so 88-width
     # reflow can't strand the ignore comment).
     import lizard  # pyright: ignore
 
-    results: list[tuple[str, int, int]] = []
-    for path in paths:
-        analysis = lizard.analyze_file(str(path))
-        results.extend(
-            (
-                f"{module}.{fn.long_name}",
-                int(fn.cyclomatic_complexity),
-                int(fn.end_line - fn.start_line + 1),
-            )
-            for fn in analysis.function_list
+    return [(path, fn) for path in paths for fn in lizard.analyze_file(str(path)).function_list]
+
+
+Place = tuple[str, int]
+
+
+def _cpp_function_complexities(
+    module: str, paths: list[pathlib.Path]
+) -> tuple[list[tuple[str, int, int]], list[Place]]:
+    """(qualname, CCN, physical length) per C++ function definition, and where
+    each one is written: the file (of the module's several) and its first line.
+
+    lizard's counting rules differ from the Python AST visitor above, so
+    compare complexity trends within a language, not across languages. Length
+    is the physical span (``end_line - start_line + 1``), matching the Python
+    definition.
+    """
+    rows = sorted(
+        (
+            f"{module}.{fn.long_name}",
+            int(fn.cyclomatic_complexity),
+            int(fn.end_line - fn.start_line + 1),
+            path.relative_to(REPO_ROOT).as_posix(),
+            int(fn.start_line),
         )
-    return sorted(results)
+        for path, fn in _cpp_definitions(paths)
+    )
+    return [row[:3] for row in rows], [row[3:] for row in rows]
+
+
+def cpp_function_spans() -> dict[str, list[tuple[str, int, int]]]:
+    """Per C++ source file (named from the repo root): each function's name as
+    written, with its first and last line. What a line-by-line coverage report
+    is cut into functions by (``scripts/coverage_evidence.py``)."""
+    spans: dict[str, list[tuple[str, int, int]]] = {}
+    for _module, paths in sorted(module_paths().items()):
+        for path, fn in _cpp_definitions(paths):
+            span = (str(fn.long_name), int(fn.start_line), int(fn.end_line))
+            spans.setdefault(path.relative_to(REPO_ROOT).as_posix(), []).append(span)
+    return spans
 
 
 def _accumulate_complexity(stats: dict[str, Any], complexities: list[tuple[str, int, int]]) -> None:
@@ -370,8 +392,8 @@ def _merge_module_complexity(
             entry["max_complexity"] = score
 
 
-def _record_functions(details, functions, module, paths):
-    for name, score, length in functions:
+def _record_functions(details, functions, module, paths, places=None):
+    for index, (name, score, length) in enumerate(functions):
         identity = name
         occurrence = 1
         while identity in details:
@@ -384,6 +406,9 @@ def _record_functions(details, functions, module, paths):
             "path": paths[0].relative_to(REPO_ROOT).as_posix(),
             "paths": [p.relative_to(REPO_ROOT).as_posix() for p in paths],
         }
+        if places is not None:
+            # A module of several files: which one the function is written in.
+            details[identity]["file"], details[identity]["line"] = places[index]
 
 
 def _complexity_metrics(components: dict[str, list[str]]) -> dict[str, Any]:
@@ -409,8 +434,8 @@ def _complexity_metrics(components: dict[str, list[str]]) -> dict[str, Any]:
     else:
         for module, paths in sorted(module_paths().items()):
             comp = component_of(module, components)
-            complexities = _cpp_function_complexities(module, paths)
-            _record_functions(details, complexities, module, paths)
+            complexities, places = _cpp_function_complexities(module, paths)
+            _record_functions(details, complexities, module, paths, places)
             all_functions.extend(complexities)
             _merge_module_complexity(per_module, module, complexities)
             if comp is not None:

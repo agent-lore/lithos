@@ -342,7 +342,7 @@ definitions apart by line, so with an older version those have none:
 ```bash
 coverage run --branch -m pytest
 coverage json -o .guardrail/coverage-report.json
-python scripts/coverage_evidence.py normalize .guardrail/coverage-report.json
+python scripts/coverage_evidence.py normalize .guardrail/coverage-report.json --tests "pytest"
 python scripts/coverage_evidence.py show src/<package>/<file>.py
 ```
 
@@ -351,6 +351,55 @@ function under the source root, in `.guardrail/coverage.json` (never
 committed). `show` prints them. Set `relative_files = true` under
 `[tool.coverage.run]`, and name the package in `source` so that a file the
 tests never load is reported with zeroes instead of being left out.
+
+Say which tests ran with `--tests`, in your own words and on one line (at
+most 120 characters): the pytest command, or the name of the suite. A run
+rarely holds every test a project has. One that leaves the integration suite
+out shows whatever only that suite reaches as not run, and a reader who does
+not know which run it was takes that for untested. The label travels with the
+counts, and `show` and the hub print it beside them.
+
+### A C++ project
+
+A project with `language = "cpp"` measures coverage with its compiler, so
+`normalize` takes an lcov tracefile, which gcovr, lcov and llvm-cov can all
+write:
+
+```bash
+cmake -B build/coverage -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="--coverage -O0"
+cmake --build build/coverage && ctest --test-dir build/coverage
+gcovr --root . --filter src/ --lcov build/coverage/coverage.info build/coverage
+python scripts/coverage_evidence.py normalize build/coverage/coverage.info \
+    --tool "gcovr <version>" --tests "ctest, host build"
+python scripts/coverage_evidence.py show src/<file>.cpp src/<file>.h
+```
+
+Only the tracefile's line and branch records are read. Which lines are which
+function comes from the kit's own analyzer, so a function has the name and
+the first line the metrics snapshot gives it, and a lambda's lines count
+towards the function it is written in. A tracefile does not say what wrote
+it: name the tool with `--tool`.
+
+A tracefile names files as the build saw them, usually by full path. Run
+`normalize` in the checkout the coverage build ran in: in CI that is the same
+job, and the same container. One made elsewhere names no file of this
+project, and `normalize` refuses it instead of writing evidence that says
+nothing was measured. The file it writes names files from the project root,
+so that one can go anywhere.
+
+Read the figures with the build in mind:
+
+- A function with no instrumented line gets no figures: an inline function
+  or a template the test build never used, or code that build compiles out.
+- Two functions written on one line share that line's count, which does not
+  say which of them ran. Neither gets figures unless it has a line of its
+  own. A function that begins on the line another ends cannot be told from
+  one written inside it, and is counted as that.
+- A file the test build does not compile is not in the report, which the hub
+  shows as unknown, never as untested.
+- GCC counts the branches it adds for exception handling. gcovr's
+  `--exclude-throw-branches` leaves them out; say in `--tool` if you use it,
+  because the totals are not comparable with a run that does not.
 
 To see what a change did, keep the counts from before and compare:
 
@@ -383,11 +432,12 @@ and `compare` reads the notes back; a plain `git fetch` does not bring them.
 The hub quotes a note's figures for a file only while the file is unchanged
 since the commit the tests ran on. Otherwise it reports the coverage as stale
 and gives no number. Another tool can publish the same evidence: a JSON object
-with `"format": 1`, a `tool` name, and `files`, each path (relative to the kit
-instance) holding `lines` and optionally `branches` as `[covered, total]`, and
-`functions` by name with the same two pairs and, where known, the `line` each
-starts on. `lines` is required on every file and function. A second
-definition of a name is keyed `name@<line>`.
+with `"format": 1`, a `tool` name, optionally `tests` (one line saying which
+tests ran), and `files`, each path (relative to the kit instance) holding
+`lines` and optionally `branches` as `[covered, total]`, and `functions` by
+name with the same two pairs and, where known, the `line` each starts on.
+`lines` is required on every file and function. A second definition of a
+name is keyed `name@<line>`.
 
 ## Optional test-effectiveness evidence
 

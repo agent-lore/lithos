@@ -6,7 +6,12 @@ it. coverage.py already counts that per function; this script keeps those
 counts and nothing else:
 
 - ``normalize`` cuts a ``coverage json`` report down to covered and total
-  lines and branches, per file and per function of the measured source.
+  lines and branches, per file and per function of the measured source. For
+  a C++ project it reads an lcov tracefile instead (gcovr, lcov and llvm-cov
+  all write one), and cuts its lines into functions by where the kit's own
+  analyzer says each function begins and ends. ``--tests`` records which
+  tests ran: a run that leaves a suite out shows what only that suite reaches
+  as not run.
 - ``publish`` attaches that to a commit as a git note and pushes the notes ref.
   Nothing is committed to the tree, so no pull request edits a shared file. The
   guardrail hub reads the note when it fetches the repo.
@@ -16,7 +21,8 @@ counts and nothing else:
 No threshold reads these numbers and nothing here fails a build over them.
 
 Usage:
-    python scripts/coverage_evidence.py normalize REPORT [--out FILE]
+    python scripts/coverage_evidence.py normalize REPORT [--tests TEXT] [--tool NAME]
+                                                  [--out FILE]
     python scripts/coverage_evidence.py publish [--file FILE] [--commit REV]
     python scripts/coverage_evidence.py show [--file FILE | --rev REV] [PATH ...]
     python scripts/coverage_evidence.py compare (--base FILE | --base-rev REV)
@@ -49,6 +55,11 @@ ROWS_SHOWN = 40
 _IDENTITY = ("-c", "user.name=guardrail-kit", "-c", "user.email=guardrail-kit@localhost")
 
 Counts = Mapping[str, Any]
+# A function as the analyzer places it: its name as written, first and last line.
+Span = tuple[str, int, int]
+TRACEFILE_TOOL = "an lcov tracefile"
+# Which tests ran is a label for a reader, not the command's whole output.
+TESTS_MAX = 120
 
 
 class EvidenceError(Exception):
@@ -132,6 +143,18 @@ def _located(row: Mapping[str, Any], counts: dict[str, Any]) -> dict[str, Any]:
     return {"line": line, **counts} if type(line) is int else counts
 
 
+def _nothing_under(source: pathlib.Path, sample: pathlib.Path | None) -> EvidenceError:
+    """Why a report that measured nothing of the project is refused.
+
+    Written as evidence it would say every file went unreported. The usual
+    cause is a report made in another checkout (a container, a CI runner)
+    whose absolute paths are not this one's.
+    """
+    named = f"it names {sample}" if sample else "it names no file"
+    why = f"the report measured nothing under {source.resolve()}: {named}."
+    return EvidenceError(why + " Normalize it in the checkout the tests ran in.")
+
+
 def normalize(
     report: Mapping[str, Any], root: pathlib.Path, source: pathlib.Path, cwd: pathlib.Path
 ) -> dict[str, Any]:
@@ -145,7 +168,8 @@ def normalize(
     branches = bool(meta.get("branch_coverage"))
     files: dict[str, Any] = {}
     regions = False
-    for name, entry in sorted((report.get("files") or {}).items()):
+    reported = sorted((report.get("files") or {}).items())
+    for name, entry in reported:
         path = (cwd / name).resolve()
         if not path.is_relative_to(source.resolve()):
             continue
@@ -158,10 +182,164 @@ def normalize(
         }
         counts = _counts(entry["summary"], branches)
         files[path.relative_to(root.resolve()).as_posix()] = {**counts, "functions": functions}
-    if files and not regions:
+    if not files:
+        raise _nothing_under(source, (cwd / reported[0][0]).resolve() if reported else None)
+    if not regions:
         raise EvidenceError("no per-function data in the report: coverage.py 7.6 or newer")
     tool = f"coverage.py {meta.get('version', 'unknown')}"
     return {"format": FORMAT, "tool": tool, "files": files}
+
+
+Tallies = tuple[dict[int, int], dict[tuple[int, str, str], int]]
+
+
+def _number(text: str, record: str) -> int:
+    try:
+        return int(text)
+    except ValueError:
+        raise EvidenceError(f"not an lcov tracefile: {record!r}") from None
+
+
+def _tracefile(text: str, cwd: pathlib.Path) -> dict[pathlib.Path, Tallies]:
+    """Per source file of an lcov tracefile: how often each line ran, and how
+    often each branch was taken (by line, block and branch).
+
+    Only ``SF``, ``DA`` and ``BRDA`` records are read. A file measured in
+    several records (one per test binary) is added up, whichever way each
+    record spells its path: a relative one starts at ``cwd``. The function
+    records are not used: they name functions as the compiler does, lambdas
+    apart from the function they are written in.
+    """
+    files: dict[pathlib.Path, Tallies] = {}
+    lines: dict[int, int] | None = None
+    branches: dict[tuple[int, str, str], int] = {}
+    for record in text.splitlines():
+        kind, _, rest = record.strip().partition(":")
+        if kind == "SF":
+            lines, branches = files.setdefault((cwd / rest).resolve(), ({}, {}))
+        elif kind in ("DA", "BRDA") and lines is None:
+            raise EvidenceError(f"not an lcov tracefile: {record!r} before any SF record")
+        elif kind == "DA" and lines is not None:
+            fields = rest.split(",")
+            line = _number(fields[0], record)
+            lines[line] = lines.get(line, 0) + _number(fields[1] if len(fields) > 1 else "", record)
+        elif kind == "BRDA":
+            # Line first and times taken last; a branch written as an
+            # expression (lcov 2) may hold commas of its own in between.
+            fields = rest.split(",")
+            if len(fields) < 4:
+                raise EvidenceError(f"not an lcov tracefile: {record!r}")
+            branch = (_number(fields[0], record), fields[1], ",".join(fields[2:-1]))
+            # "-": the line never ran, so the branch was never reached.
+            taken = 0 if fields[-1] == "-" else _number(fields[-1], record)
+            branches[branch] = branches.get(branch, 0) + taken
+    if not files:
+        raise EvidenceError("not an lcov tracefile: no SF record")
+    return files
+
+
+def _between(tallies: Tallies, first: int, last: int, with_branches: bool) -> dict[str, Any] | None:
+    """Covered and total lines and branches from ``first`` to ``last``; None
+    where no line there was instrumented (the code was never compiled)."""
+    lines, branches = tallies
+    ran = [count for line, count in lines.items() if first <= line <= last]
+    if not ran:
+        return None
+    # A count below zero is a counter that overflowed: nothing ran, as far as it says.
+    counts: dict[str, Any] = {"lines": [sum(1 for count in ran if count > 0), len(ran)]}
+    if with_branches:
+        taken = [count for (line, _, _), count in branches.items() if first <= line <= last]
+        counts["branches"] = [sum(1 for count in taken if count > 0), len(taken)]
+    return counts
+
+
+def _only_shared(lines: Mapping[int, int], index: int, spans: Sequence[Span]) -> bool:
+    """Whether every instrumented line of ``spans[index]`` is also a line of
+    a function beside it.
+
+    Two functions written on one line share that line's count, and it does
+    not say which of them ran. Beside means neither is written inside the
+    other: a function's lines do include those of one nested in it.
+    """
+    _, first, last = spans[index]
+    beside = [
+        (a, b)
+        for other, (_, a, b) in enumerate(spans)
+        if other != index
+        and a <= last
+        and first <= b
+        and ((a, b) == (first, last) or not (first <= a <= b <= last or a <= first <= last <= b))
+    ]
+    mine = [line for line in lines if first <= line <= last]
+    return bool(beside) and all(any(a <= line <= b for a, b in beside) for line in mine)
+
+
+def _functions_between(
+    tallies: Tallies, spans: Sequence[Span], with_branches: bool
+) -> dict[str, Any]:
+    """The counts of each function of one file, by name."""
+    functions: dict[str, Any] = {}
+    ordered = sorted(spans, key=lambda span: (span[1], span[0]))
+    for index, (function, first, last) in enumerate(ordered):
+        counts = _between(tallies, first, last, with_branches)
+        if counts is None or _only_shared(tallies[0], index, ordered):
+            continue
+        # A name written twice in one file: told apart by its line.
+        key = f"{function}@{first}" if function in functions else function
+        functions[key] = {"line": first, **counts}
+    return functions
+
+
+def normalize_tracefile(
+    text: str,
+    spans: Mapping[str, Sequence[Span]],
+    root: pathlib.Path,
+    source: pathlib.Path,
+    cwd: pathlib.Path,
+    tool: str = "",
+) -> dict[str, Any]:
+    """The evidence in an lcov tracefile: the same counts, for a C++ project.
+
+    The tracefile counts lines; ``spans`` says which lines are which function
+    (per file named from ``root``, as the metrics snapshot names them), so a
+    function here is the one the snapshot measures, under the same name and
+    first line. A function gets no row where nothing is known of it alone:
+    one with no instrumented line (an inline or a template the test build
+    never used, code compiled out), and one whose only instrumented lines it
+    shares with a function beside it. A function written inside another (a
+    local class's method) is counted in both, so a file's functions need not
+    add up to the file. ``cwd`` is where the tracefile's relative file names
+    start. A tracefile with no instrumented line under ``source`` is refused.
+    """
+    measured = _tracefile(text, cwd)
+    with_branches = any(branches for _, branches in measured.values())
+    files: dict[str, Any] = {}
+    instrumented = False
+    for path, tallies in sorted(measured.items()):
+        if not path.is_relative_to(source.resolve()):
+            continue
+        instrumented = instrumented or bool(tallies[0])
+        relative = path.relative_to(root.resolve()).as_posix()
+        functions = _functions_between(tallies, spans.get(relative, ()), with_branches)
+        whole = _between(tallies, 0, sys.maxsize, with_branches) or {"lines": [0, 0]}
+        files[relative] = {**whole, "functions": functions}
+    if not instrumented:
+        raise _nothing_under(source, next(iter(measured)))
+    return {"format": FORMAT, "tool": tool or TRACEFILE_TOOL, "files": files}
+
+
+def said(tests: str) -> dict[str, str]:
+    """Which tests ran, in the project's own words, as the evidence keeps it:
+    on one line, and not at all where nothing was said.
+
+    A run rarely holds every test a project has (an integration suite runs
+    elsewhere, or not in CI). What only the missing tests reach shows as not
+    run, so the reader needs to know which run this was.
+    """
+    label = " ".join(tests.split())
+    if len(label) > TESTS_MAX:
+        raise EvidenceError(f"--tests is over {TESTS_MAX} characters: name the run")
+    return {"tests": label} if label else {}
 
 
 def _is_pair(value: object) -> bool:
@@ -191,6 +369,8 @@ def parse(text: str) -> dict[str, Any]:
     files = evidence.get("files")
     if not isinstance(files, dict):
         raise EvidenceError("coverage evidence without files")
+    if not isinstance(evidence.get("tests", ""), str):
+        raise EvidenceError("coverage evidence whose `tests` is not text")
     for path, entry in files.items():
         functions = entry.get("functions", {}) if isinstance(entry, dict) else None
         if not _counted(entry) or not isinstance(functions, dict):
@@ -309,6 +489,8 @@ def _under(path: str, wanted: Sequence[str]) -> bool:
 def show(evidence: Mapping[str, Any], paths: Sequence[str]) -> list[str]:
     """Covered/total lines and branches: per file, or per function of ``paths``."""
     lines = [f"measured by {evidence.get('tool', 'an unnamed tool')}"]
+    if evidence.get("tests"):
+        lines[0] += f", running {evidence['tests']}"
     files = evidence["files"]
     if not paths:
         return lines + [f"{path}  {_run_of(files[path])}" for path in sorted(files)]
@@ -390,9 +572,14 @@ def _parser() -> argparse.ArgumentParser:
     local = "the evidence file (default: .guardrail/" + LOCAL_FILE + ")"
     fetch = "fetch the notes from this remote first"
 
-    one = commands.add_parser("normalize", help="cut a coverage.py JSON report down")
-    one.add_argument("report", type=pathlib.Path, help="output of `coverage json`")
+    one = commands.add_parser("normalize", help="cut a coverage report down to counts")
+    report = "output of `coverage json`, or for C++ an lcov tracefile"
+    one.add_argument("report", type=pathlib.Path, help=report)
     one.add_argument("--out", type=pathlib.Path, help=local)
+    tool = "what measured it, where the report does not say (an lcov tracefile)"
+    one.add_argument("--tool", default="", help=tool)
+    tests = "which tests ran, in your own words (the pytest command, the suite)"
+    one.add_argument("--tests", default="", help=tests)
 
     two = commands.add_parser("publish", help="attach the evidence to a commit and push")
     two.add_argument("--file", type=pathlib.Path, help=local)
@@ -414,11 +601,40 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _spans() -> dict[str, list[Span]]:
+    """Where the analyzer places each function of this (C++) project."""
+    from tests.guardrail import _common
+
+    if _common.LANGUAGE != "cpp":
+        why = "an lcov tracefile is read for a C++ project only"
+        raise EvidenceError(why + ": for Python pass a `coverage json` report")
+    from tests.guardrail._metrics_toolkit import cpp_function_spans
+
+    return cpp_function_spans()
+
+
+def _normalized(text: str, root: pathlib.Path, source: pathlib.Path, tool: str) -> dict[str, Any]:
+    """The evidence in a report: coverage.py's JSON, or an lcov tracefile."""
+    cwd = pathlib.Path.cwd()
+    if text.lstrip().startswith(("{", "[")):
+        if tool:
+            raise EvidenceError(
+                "--tool is for an lcov tracefile: a coverage.py report names itself"
+            )
+        return normalize(json.loads(text), root, source, cwd)
+    if not any(record.startswith("SF:") for record in text.splitlines()):
+        why = "neither a coverage.py JSON report nor an lcov tracefile"
+        raise EvidenceError(why + " (no SF record): did the tests run?")
+    return normalize_tracefile(text, _spans(), root, source, cwd, tool)
+
+
 def _run(args: argparse.Namespace) -> list[str]:
     root, source, local_dir = _project()
     if args.command == "normalize":
-        report = json.loads(args.report.read_text(encoding="utf-8"))
-        evidence = normalize(report, root, source, pathlib.Path.cwd())
+        label = said(args.tests)
+        # utf-8-sig: a report redirected to a file by PowerShell starts with a mark.
+        report = args.report.read_text(encoding="utf-8-sig")
+        evidence = {**_normalized(report, root, source, args.tool), **label}
         out = args.out or local_dir / LOCAL_FILE
         if args.out is None:
             from scripts.measure import self_ignoring
