@@ -256,7 +256,7 @@ module_lines = 800
 enforce_new = true        # a NEW over-threshold function/module blocks the PR unless one
                           # file in docs/architecture-exceptions/ accepts it
 enforce_worsened = false
-enforce_new_edges = false
+enforce_new_edges = true  # a NEW dependency between components blocks the PR unless one exception file accepts it
 
 # Dependency/cycle contracts remain invariants; size/count thresholds prompt review.
 # component_edge: a new cross-component dependency, judged against the PR base.
