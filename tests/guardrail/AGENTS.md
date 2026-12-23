@@ -27,6 +27,11 @@ function of the tree and the analyzer version, so it is measured where needed:
   or any revision (`--rev`). CI measures a pull request's base and head in the
   same job, with the same analyzer, and diffs them.
 - The guardrail hub measures every mainline commit and keeps the history.
+- `scripts/coverage_evidence.py` keeps what the tests run of each function
+  (covered and total lines and branches, from a coverage.py report) in
+  `.guardrail/coverage.json`, and can attach it to a commit as a git note for
+  the hub. It is evidence for a refactor: nothing reads it as a threshold. See
+  `docs/quality-guide.md`.
 
 The budgets test computes its metrics fresh, so none of the gating depends on a
 committed file.

@@ -226,6 +226,46 @@ def test_a_borrowed_config_s_module_declaration_does_not_rewrite_the_tree_s_coun
     assert seams(declaring)["internal_private_refs"] == 0
 
 
+def test_a_cycle_lists_its_imports_and_a_reach_names_the_module_reached_into(
+    tmp_path: Path,
+) -> None:
+    pytest.importorskip("grimp")
+    project = _write_project(tmp_path / "project")
+    (project / "src/mini/core.py").write_text(
+        "def double(x: int) -> int:\n    from mini.api import handle\n\n"
+        + "    return handle(x)\n\n\ndef _twice(x: int) -> int:\n    return 2 * x\n",
+        encoding="utf-8",
+    )
+    (project / "src/mini/api.py").write_text(
+        "from mini.core import _twice, double\n\n\ndef handle(x: int) -> int:\n"
+        + "    return double(_twice(x))\n",
+        encoding="utf-8",
+    )
+    (project / "tests/test_core.py").write_text(
+        "from mini.core import _twice\n\n\ndef test_twice() -> None:\n"
+        + "    assert _twice(1) == 2\n    assert _twice(2) == 4\n",
+        encoding="utf-8",
+    )
+    out = tmp_path / "metrics.json"
+
+    result = _measure("--root", str(project), "--out", str(out), cwd=tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    snapshot = json.loads(out.read_text(encoding="utf-8"))
+    graph, seams = snapshot["graph"], snapshot["seams"]
+    assert graph["module_cycles"] == [["mini.api", "mini.core"]]
+    assert graph["module_cycle_imports"] == [["mini.api -> mini.core", "mini.core -> mini.api"]]
+    # Every reach, uncapped, under the module it reaches into (an import counts once).
+    assert seams["cross_module_private_reaches"] == [
+        {"from": "mini.api", "into": "mini.core", "name": "mini.core._twice", "count": 1}
+    ]
+    assert seams["cross_module_private_refs"] == 1
+    assert seams["tests_private_reaches"] == [
+        {"from": "tests/test_core.py", "into": "mini.core", "name": "mini.core._twice", "count": 1}
+    ]
+    assert seams["tests_private_imports"] == 1
+
+
 def test_measures_a_revision_not_the_working_tree(tmp_path: Path) -> None:
     pytest.importorskip("grimp")
     project = _write_project(tmp_path / "project")

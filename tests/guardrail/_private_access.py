@@ -387,6 +387,20 @@ def _details(pairs: Counter[tuple[str, str]]) -> list[str]:
     return [text for _, text in sorted(entries, key=lambda e: (-e[0], e[1]))][:DETAIL_CAP]
 
 
+def _reaches(pairs: Counter[tuple[str, str]], internal: set[str]) -> list[dict[str, Any]]:
+    """Every reach in full, by the module reached into.
+
+    The detail lists are capped and worded for a reader. This one is for
+    whoever groups reaches into decisions: all the tests that import one
+    module's private names are one question about that module's interface.
+    """
+    rows = [
+        {"from": importer, "into": _owner(target, internal), "name": target, "count": n}
+        for (importer, target), n in pairs.items()
+    ]
+    return sorted(rows, key=lambda row: (row["into"], row["from"], row["name"]))
+
+
 def _test_files() -> list[pathlib.Path]:
     """Test sources scanned for private src imports.
 
@@ -446,11 +460,13 @@ def seams_metrics() -> dict[str, Any]:
     zeroed = {
         "cross_module_private_refs": 0,
         "cross_module_private_detail": [],
+        "cross_module_private_reaches": [],
         "internal_private_refs": 0,
         "internal_private_detail": [],
         "module_errors": [],
         "tests_private_imports": 0,
         "tests_private_detail": [],
+        "tests_private_reaches": [],
     }
     if LANGUAGE != "python":
         return zeroed
@@ -480,9 +496,11 @@ def seams_metrics() -> dict[str, Any]:
     return {
         "cross_module_private_refs": sum(src_pairs.values()),
         "cross_module_private_detail": _details(src_pairs),
+        "cross_module_private_reaches": _reaches(src_pairs, internal),
         "internal_private_refs": sum(shared.values()),
         "internal_private_detail": _details(shared),
         "module_errors": declaration_errors(internal, declared),
         "tests_private_imports": sum(test_pairs.values()),
         "tests_private_detail": _details(test_pairs),
+        "tests_private_reaches": _reaches(test_pairs, internal),
     }

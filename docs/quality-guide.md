@@ -329,6 +329,66 @@ Across a whole repository most judged functions have one caller; that is what
 ordinary decomposition looks like. The totals are there to trend, not to
 minimise.
 
+## Per-function test coverage
+
+Whether the tests run a function decides how safe it is to refactor. A project
+that already measures coverage with coverage.py can keep that answer per
+function, without committing anything. It takes coverage.py 7.6 or newer;
+7.13.1 adds the line each function starts on, and 7.18 reports a name defined
+more than once in a file (overloads, a property and its setter) one definition
+at a time. The hub quotes a repeated name's figures only when it can tell the
+definitions apart by line, so with an older version those have none:
+
+```bash
+coverage run --branch -m pytest
+coverage json -o .guardrail/coverage-report.json
+python scripts/coverage_evidence.py normalize .guardrail/coverage-report.json
+python scripts/coverage_evidence.py show src/<package>/<file>.py
+```
+
+`normalize` keeps covered and total lines and branches for each file and
+function under the source root, in `.guardrail/coverage.json` (never
+committed). `show` prints them. Set `relative_files = true` under
+`[tool.coverage.run]`, and name the package in `source` so that a file the
+tests never load is reported with zeroes instead of being left out.
+
+To see what a change did, keep the counts from before and compare:
+
+```bash
+python scripts/coverage_evidence.py compare --base before.json
+python scripts/coverage_evidence.py compare --base-rev origin/main --fetch origin
+```
+
+It lists the functions whose counts moved: edited, new, or newly run. This is
+context for a reviewer. It never fails, and no threshold reads these numbers.
+
+### Publishing it for the hub
+
+The hub never runs a project's tests, so it knows a function's coverage only
+if the project's CI says so. On each push to the default branch, after the
+tests, CI attaches the counts to that commit as a git note:
+
+```bash
+python scripts/coverage_evidence.py publish
+```
+
+The note goes on `refs/notes/guardrail/coverage` (in a monorepo, one ref per
+kit instance: `refs/notes/guardrail/in/<subdirectory>/coverage`). The tree is
+not touched, so no pull request edits a shared file and a commit's measurement
+stays a function of its tree. The job needs permission to push that ref
+(`contents: write` on GitHub Actions); give it to a job that only publishes,
+and pass the file from the test job as an artifact. `--fetch origin` on `show`
+and `compare` reads the notes back; a plain `git fetch` does not bring them.
+
+The hub quotes a note's figures for a file only while the file is unchanged
+since the commit the tests ran on. Otherwise it reports the coverage as stale
+and gives no number. Another tool can publish the same evidence: a JSON object
+with `"format": 1`, a `tool` name, and `files`, each path (relative to the kit
+instance) holding `lines` and optionally `branches` as `[covered, total]`, and
+`functions` by name with the same two pairs and, where known, the `line` each
+starts on. `lines` is required on every file and function. A second
+definition of a name is keyed `name@<line>`.
+
 ## Optional test-effectiveness evidence
 
 Test/source line ratio is a volume statistic; the kit's own test tooling is

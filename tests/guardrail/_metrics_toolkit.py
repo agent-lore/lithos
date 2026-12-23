@@ -156,6 +156,12 @@ def _graph_metrics(components: dict[str, list[str]], tiers: dict[str, list[str]]
         "cross_component_module_edges": len(crossing),
         "longest_component_chain": longest_chain,
         "module_cycle_count": len(module_cycles),
+        # The imports inside each cycle, in the order of ``module_cycles``:
+        # breaking one of them is how the cycle is broken.
+        "module_cycle_imports": [
+            sorted({f"{m} -> {i}" for m, i in module_edges if m in scc and i in scc})
+            for scc in module_cycles
+        ],
         "module_cycles": module_cycles,
         "tier_skipping_edges": len(tier_skipping),
         "tier_skipping": [f"{src} -> {dst}" for src, dst in tier_skipping],
@@ -503,6 +509,7 @@ def _mcp_metrics() -> dict[str, Any]:
 # The kit's own script tests, installed next to a project's tests: tooling,
 # not the project's test suite (mirrored in _measurement's scope record).
 _KIT_TEST_FILES = {
+    "test_coverage_evidence.py",
     "test_measure.py",
     "test_metrics_diff.py",
     "test_metrics_history.py",
