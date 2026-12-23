@@ -7,13 +7,15 @@ disagree. Neither is committed: see ``scripts/measure.py``.
 
 Determinism contract (what makes the CI drift gate meaningful):
 
-* everything derives from the working tree only — no timestamps or commit shas; analyzer/tool versions
+* everything derives from the working tree only — no timestamps or commit shas;
+  analyzer/tool versions
   identify the measurement rules;
 * every list is explicitly sorted before it reaches the dict;
 * ratios are rounded to two decimals.
 
 Budgets and policy classifications live in ``docs/architecture.toml``;
-``test_metrics_budgets.py`` enforces invariants and the PR report flags review thresholds.
+``test_metrics_budgets.py`` enforces invariants and the PR report
+flags review thresholds.
 """
 
 from __future__ import annotations
@@ -24,10 +26,10 @@ import pathlib
 from typing import Any
 
 import networkx as nx
-from scripts.quality import policy_config
+from scripts.quality import BUDGET_ACTUALS, budget_actual, policy_config
 
 from tests.guardrail import _diagram_toolkit as dt
-from tests.guardrail import _measurement, _private_access
+from tests.guardrail import _measurement, _private_access, _shape
 from tests.guardrail._common import (
     CPP_SUFFIXES,
     LANGUAGE,
@@ -154,6 +156,12 @@ def _graph_metrics(components: dict[str, list[str]], tiers: dict[str, list[str]]
         "cross_component_module_edges": len(crossing),
         "longest_component_chain": longest_chain,
         "module_cycle_count": len(module_cycles),
+        # The imports inside each cycle, in the order of ``module_cycles``:
+        # breaking one of them is how the cycle is broken.
+        "module_cycle_imports": [
+            sorted({f"{m} -> {i}" for m, i in module_edges if m in scc and i in scc})
+            for scc in module_cycles
+        ],
         "module_cycles": module_cycles,
         "tier_skipping_edges": len(tier_skipping),
         "tier_skipping": [f"{src} -> {dst}" for src, dst in tier_skipping],
@@ -312,34 +320,56 @@ def _function_complexities(tree: ast.Module, module: str) -> list[tuple[str, int
     return results
 
 
-def _cpp_function_complexities(
-    module: str, paths: list[pathlib.Path]
-) -> list[tuple[str, int, int]]:
-    """(qualname, CCN, physical length) per C++ function definition, via lizard.
+def _cpp_definitions(paths: list[pathlib.Path]) -> list[tuple[pathlib.Path, Any]]:
+    """Every C++ function definition in *paths*, with the file it is in, via lizard.
 
     lizard needs no compiler or build flags, keeping the cpp instance a pure
-    text scan; its counting rules differ from the Python AST visitor above, so
-    compare complexity trends within a language, not across languages. Pin the
-    lizard version — the committed snapshot embeds its counting rules. Length
-    is the physical span (``end_line - start_line + 1``), matching the Python
-    definition.
+    text scan. Pin the lizard version: the snapshot embeds its counting rules.
     """
     # Only cpp instances need lizard installed (short import line so 88-width
     # reflow can't strand the ignore comment).
     import lizard  # pyright: ignore
 
-    results: list[tuple[str, int, int]] = []
-    for path in paths:
-        analysis = lizard.analyze_file(str(path))
-        results.extend(
-            (
-                f"{module}.{fn.long_name}",
-                int(fn.cyclomatic_complexity),
-                int(fn.end_line - fn.start_line + 1),
-            )
-            for fn in analysis.function_list
+    return [(path, fn) for path in paths for fn in lizard.analyze_file(str(path)).function_list]
+
+
+Place = tuple[str, int]
+
+
+def _cpp_function_complexities(
+    module: str, paths: list[pathlib.Path]
+) -> tuple[list[tuple[str, int, int]], list[Place]]:
+    """(qualname, CCN, physical length) per C++ function definition, and where
+    each one is written: the file (of the module's several) and its first line.
+
+    lizard's counting rules differ from the Python AST visitor above, so
+    compare complexity trends within a language, not across languages. Length
+    is the physical span (``end_line - start_line + 1``), matching the Python
+    definition.
+    """
+    rows = sorted(
+        (
+            f"{module}.{fn.long_name}",
+            int(fn.cyclomatic_complexity),
+            int(fn.end_line - fn.start_line + 1),
+            path.relative_to(REPO_ROOT).as_posix(),
+            int(fn.start_line),
         )
-    return sorted(results)
+        for path, fn in _cpp_definitions(paths)
+    )
+    return [row[:3] for row in rows], [row[3:] for row in rows]
+
+
+def cpp_function_spans() -> dict[str, list[tuple[str, int, int]]]:
+    """Per C++ source file (named from the repo root): each function's name as
+    written, with its first and last line. What a line-by-line coverage report
+    is cut into functions by (``scripts/coverage_evidence.py``)."""
+    spans: dict[str, list[tuple[str, int, int]]] = {}
+    for _module, paths in sorted(module_paths().items()):
+        for path, fn in _cpp_definitions(paths):
+            span = (str(fn.long_name), int(fn.start_line), int(fn.end_line))
+            spans.setdefault(path.relative_to(REPO_ROOT).as_posix(), []).append(span)
+    return spans
 
 
 def _accumulate_complexity(stats: dict[str, Any], complexities: list[tuple[str, int, int]]) -> None:
@@ -362,8 +392,8 @@ def _merge_module_complexity(
             entry["max_complexity"] = score
 
 
-def _record_functions(details, functions, module, paths):
-    for name, score, length in functions:
+def _record_functions(details, functions, module, paths, places=None):
+    for index, (name, score, length) in enumerate(functions):
         identity = name
         occurrence = 1
         while identity in details:
@@ -376,6 +406,9 @@ def _record_functions(details, functions, module, paths):
             "path": paths[0].relative_to(REPO_ROOT).as_posix(),
             "paths": [p.relative_to(REPO_ROOT).as_posix() for p in paths],
         }
+        if places is not None:
+            # A module of several files: which one the function is written in.
+            details[identity]["file"], details[identity]["line"] = places[index]
 
 
 def _complexity_metrics(components: dict[str, list[str]]) -> dict[str, Any]:
@@ -401,8 +434,8 @@ def _complexity_metrics(components: dict[str, list[str]]) -> dict[str, Any]:
     else:
         for module, paths in sorted(module_paths().items()):
             comp = component_of(module, components)
-            complexities = _cpp_function_complexities(module, paths)
-            _record_functions(details, complexities, module, paths)
+            complexities, places = _cpp_function_complexities(module, paths)
+            _record_functions(details, complexities, module, paths, places)
             all_functions.extend(complexities)
             _merge_module_complexity(per_module, module, complexities)
             if comp is not None:
@@ -501,6 +534,7 @@ def _mcp_metrics() -> dict[str, Any]:
 # The kit's own script tests, installed next to a project's tests: tooling,
 # not the project's test suite (mirrored in _measurement's scope record).
 _KIT_TEST_FILES = {
+    "test_coverage_evidence.py",
     "test_measure.py",
     "test_metrics_diff.py",
     "test_metrics_history.py",
@@ -529,6 +563,38 @@ def _test_metrics(src_lines: int) -> dict[str, Any]:
 
 
 # --------------------------------------------------------------------------- #
+# Shape: what the size thresholds cannot see (context only, see _shape)
+# --------------------------------------------------------------------------- #
+def _attach_shape(
+    functions: dict[str, dict[str, Any]], modules: dict[str, dict[str, Any]]
+) -> dict[str, Any]:
+    """Add each function's and module's shape to its row; return the totals."""
+    if LANGUAGE == "python":
+        sources = {
+            module: (
+                ast.parse(paths[0].read_text(encoding="utf-8"), filename=str(paths[0])),
+                paths[0].name == "__init__.py",
+            )
+            for module, paths in module_paths().items()
+        }
+        shapes = _shape.function_shapes(sources)
+        for identity, stats in functions.items():
+            # A second definition of a name is recorded as ``name#2``.
+            name, _, occurrence = identity.partition("#")
+            rows = shapes.get(name, [])
+            index = int(occurrence or 1) - 1
+            if index < len(rows):
+                stats.update(rows[index])
+    imported_by = _shape.importers(_module_edges())
+    for module, stats in modules.items():
+        by = imported_by.get(module, [])
+        stats["importers"] = len(by)
+        if len(by) == 1:
+            stats["importer"] = by[0]
+    return _shape.summary(functions, modules)
+
+
+# --------------------------------------------------------------------------- #
 def compute_metrics() -> dict[str, Any]:
     arch = load_architecture()
     components: dict[str, list[str]] = arch["components"]
@@ -551,6 +617,8 @@ def compute_metrics() -> dict[str, Any]:
         }
         for module, stats in size_per_module.items()
     }
+    functions = complexity.pop("functions")
+    shape = _attach_shape(functions, modules)
     provenance = _measurement.measurement()
     domain = _domain_metrics()
     result = {
@@ -564,7 +632,7 @@ def compute_metrics() -> dict[str, Any]:
             }
             for name, prefixes in components.items()
         },
-        "functions": complexity.pop("functions"),
+        "functions": functions,
         "complexity": complexity,
         "domain_models": domain.pop("details"),
         "domain": domain,
@@ -573,6 +641,7 @@ def compute_metrics() -> dict[str, Any]:
         "modules": modules,
         "schema": _SCHEMA_VERSION,
         "seams": _private_access.seams_metrics(),
+        "shape": shape,
         "size": size,
         "tests": _test_metrics(size["total_lines"]),
     }
@@ -585,27 +654,3 @@ def compute_metrics() -> dict[str, Any]:
         )
     }
     return result
-
-
-# One entry per declarable [budgets] key. Module-level so the hub (and any
-# other reader) can cross-check its own mirror of this map against the kit's.
-BUDGET_ACTUALS: dict[str, Any] = {
-    "complexity_p90": lambda m: m["complexity"]["p90"],
-    "component_cycles": lambda m: len(m["graph"]["component_cycles"]),
-    "cross_component_edges": lambda m: m["graph"]["cross_component_edges"],
-    "cross_component_module_edges": lambda m: m["graph"]["cross_component_module_edges"],
-    "cross_module_private_refs": lambda m: m["seams"]["cross_module_private_refs"],
-    "functions_over_10": lambda m: m["complexity"]["functions_over_10"],
-    "functions_over_75_lines": lambda m: m["complexity"]["function_lengths"]["over_75"],
-    "max_function_complexity": lambda m: m["complexity"]["max"],
-    "max_module_lines": lambda m: m["size"]["max_module_lines"],
-    "module_cycles": lambda m: m["graph"]["module_cycle_count"],
-    "modules_over_800_lines": lambda m: len(m["size"]["modules_over_800"]),
-    "tests_private_imports": lambda m: m["seams"]["tests_private_imports"],
-    "tier_skipping_edges": lambda m: m["graph"]["tier_skipping_edges"],
-}
-
-
-def budget_actual(metrics: dict[str, Any], key: str) -> int:
-    """Measured value for a ``[budgets]`` key. Raises KeyError for unknown keys."""
-    return int(BUDGET_ACTUALS[key](metrics))
