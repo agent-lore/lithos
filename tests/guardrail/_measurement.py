@@ -10,6 +10,7 @@ from typing import Any
 from scripts.measure import kit_version
 
 from tests.guardrail._common import LANGUAGE, REPO_ROOT, SRC_ROOT, load_architecture, source_files
+from tests.guardrail._suppressions import UNSUPPORTED
 
 
 def digest(value: Any) -> str:
@@ -27,7 +28,7 @@ def measurement() -> dict:
     tools = ["grimp", "networkx"] if LANGUAGE == "python" else ["lizard", "networkx"]
     return {
         "analyzer_version": kit_version(),
-        "definitions": {"structure": 1, "complexity": 1, "test_volume": 3},
+        "definitions": {"structure": 1, "complexity": 1, "suppressions": 1, "test_volume": 3},
         "language": LANGUAGE,
         "config_hash": digest(arch),
         "source_hash": digest(sources),
@@ -59,6 +60,8 @@ def measurement() -> dict:
             "domain": "measured" if LANGUAGE == "python" else "unsupported",
             "seams": "measured" if LANGUAGE == "python" else "unsupported",
             "mcp": "measured" if arch.get("tool_catalog") else "unsupported",
+            "suppressions": "measured",
+            **{f"suppressions.{kind}": "unsupported" for kind in UNSUPPORTED},
             **{
                 f"size.components.{comp}.{field}": "unsupported"
                 for comp in arch["components"]

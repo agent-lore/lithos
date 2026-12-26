@@ -36,14 +36,21 @@ SHAPE_DETAIL_CAP = 8
 # by one: [review] sees a dependency appear, never an existing one deepen.
 # ``tier_skipping_edges`` and ``complexity_p90`` are a property of the whole
 # graph and a statistic; neither has an entity an exception could name.
+# The suppression counts (checks switched off in place, and tests that never
+# run) are debts nothing else reviews: each is small, and only the total says
+# whether they are piling up.
 BUDGET_ACTUALS: dict[str, Any] = {
     "complexity_p90": lambda m: m["complexity"]["p90"],
     "component_cycles": lambda m: len(m["graph"]["component_cycles"]),
     "cross_component_module_edges": lambda m: m["graph"]["cross_component_module_edges"],
     "cross_module_private_refs": lambda m: m["seams"]["cross_module_private_refs"],
+    "lint_suppressions": lambda m: m["suppressions"]["lint_suppressions"],
     "module_cycles": lambda m: m["graph"]["module_cycle_count"],
+    "no_cover_pragmas": lambda m: m["suppressions"]["no_cover_pragmas"],
+    "skipped_tests": lambda m: m["suppressions"]["skipped_tests"],
     "tests_private_imports": lambda m: m["seams"]["tests_private_imports"],
     "tier_skipping_edges": lambda m: m["graph"]["tier_skipping_edges"],
+    "type_ignores": lambda m: m["suppressions"]["type_ignores"],
 }
 # Budgets that are gone, and the [review] metric that judges each one instead.
 # Each was one number for several entities: it ignored the exception files that

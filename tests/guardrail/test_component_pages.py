@@ -27,7 +27,7 @@ def test_component_names_are_safe_ids() -> None:
     bad = sorted(c for c in load_architecture()["components"] if not _SAFE_COMPONENT.match(c))
     assert not bad, (
         "component names are emitted verbatim as Mermaid node ids and "
-        f"components/<name>.md paths; these are not identifier/path-safe: {bad}"
+        + f"components/<name>.md paths; these are not identifier/path-safe: {bad}"
     )
 
 

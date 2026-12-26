@@ -111,8 +111,9 @@ def test_importlinter_contracts_cover_architecture_tiers() -> None:
     ]
     assert not gaps, (
         "[tiers] in docs/architecture.toml implies downward-only rules that no "
-        "[tool.importlinter] forbidden contract enforces — add the missing "
-        "source/forbidden entries (or fix the tier map):\n  " + "\n  ".join(gaps)
+        + "[tool.importlinter] forbidden contract enforces — add the missing "
+        + "source/forbidden entries (or fix the tier map):\n  "
+        + "\n  ".join(gaps)
     )
 
 

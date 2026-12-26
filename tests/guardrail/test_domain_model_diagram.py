@@ -48,8 +48,9 @@ def test_every_model_is_scanned_or_excluded() -> None:
     )
     assert not offenders, (
         "public models in modules neither included nor excluded in "
-        "docs/architecture.toml [domain] (add the module to include_modules to "
-        f"diagram them, or exclude_modules if they are not domain entities): {offenders}"
+        + "docs/architecture.toml [domain] (add the module to include_modules to "
+        + "diagram them, or exclude_modules if they are not domain entities): "
+        + f"{offenders}"
     )
 
 
@@ -58,8 +59,8 @@ def test_no_duplicate_model_names() -> None:
     dupes = dt.duplicate_model_names(dt.domain_files())
     assert not dupes, (
         "public model class names defined in more than one module would collapse "
-        "in the domain diagram and share a Mermaid id — rename one, or exclude its "
-        f"module in docs/architecture.toml [domain]: {dupes}"
+        + "in the domain diagram and share a Mermaid id — rename one, or exclude its "
+        + f"module in docs/architecture.toml [domain]: {dupes}"
     )
 
 

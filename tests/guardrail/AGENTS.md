@@ -82,7 +82,7 @@ component, store, or tool means editing the toml.
 
 Config sections: `[project]`, `[components]`, `[tiers]`, `[domain]`,
 `[tool_catalog]`, `[containers]`, `[cpp]`, `[budgets]`, `[component_docs]`,
-`[seams]`.
+`[seams]`, `[conventions]`.
 
 For C++ projects, `[cpp] virtual_includes` maps generated include-path prefixes
 (e.g. protobuf headers emitted into the build dir) to synthetic modules so a
@@ -93,6 +93,16 @@ are optional adapters: their driver tests skip and their artifacts are omitted
 when the section is absent, and their Lithos-specific bits (tool prefix, tool
 floor, closure var, the `StorageConfig` anchor) are config, not code. The other
 views run from `[project]` + `[components]`/`[tiers]` + `[domain]` alone.
+
+`test_agent_instructions` is the one check here that is not about the code,
+and it generates nothing. At the repository root (the nearest directory at or
+above this instance that holds `.git`) `AGENTS.md` holds the agent
+instructions and `CLAUDE.md` is the one line `@AGENTS.md`, because Codex does
+not follow an `@` import. They are two files: a pair where one is a link to
+the other is refused, and so are a link to nothing and an `AGENTS.md` that
+is only imports. It is skipped where there is no `.git`, and
+`[conventions] agent_instructions = false` turns it off. See
+`docs/quality-guide.md`.
 
 ## The registry is the manifest
 
@@ -181,8 +191,11 @@ catches a typo'd key so a budget can't be silently disabled.
 ### A budget is a ratchet
 
 `[budgets]` is for repository-wide counts that no per-entity check covers:
-cycles (`component_cycles`, `module_cycles`) and private reaches across seams
-(`cross_module_private_refs`, `tests_private_imports`). Set one to today's
+cycles (`component_cycles`, `module_cycles`), private reaches across seams
+(`cross_module_private_refs`, `tests_private_imports`) and checks switched off
+in place (`type_ignores`, `lint_suppressions`, `no_cover_pragmas`,
+`skipped_tests`: opt-in, and a count that should fall, not a rule that a
+suppression is wrong). Set one to today's
 count and lower it as the count falls. `held` at the measured value is where a
 budget belongs; when the count drops below it (`slack`) the report names the
 new value; an increase breaks it, which is the point. The line is edited only
@@ -211,7 +224,7 @@ only where its gate is on, so check the gates the report names and get the
 decision made explicitly. The keys that remain are
 the cycle counts, the two private-reach counts, `cross_component_module_edges`
 (an existing dependency deepening, which no per-entity check sees),
-`tier_skipping_edges` and `complexity_p90`.
+`tier_skipping_edges`, `complexity_p90` and the four suppression counts.
 
 Accept a finding by adding **one file** under `docs/architecture-exceptions/`
 (any name, `.toml`): `metric`, `target`, `reason`, `review`, plus `limit` for
@@ -228,12 +241,13 @@ things never touch the same lines. Do not stack rationale comments above
 | `_metrics_toolkit.py` / `_metrics_render.py` | compute metrics / render the snapshot as JSON + Markdown (written to `.guardrail/`, never committed) |
 | `_private_access.py` | `seams` metrics: cross-module `_private` reaches in src + tests importing src privates (python-only; optional budgets `cross_module_private_refs`, `tests_private_imports`); private names shared inside a `[seams.modules]` entry are reported, not counted |
 | `_shape.py` | `shape` metrics, context only: each function's start line, parameter count, whether it only forwards, and how many places in the source name it (python-only, and only where every caller can be seen); each module's importers. Never a finding or a budget |
+| `_suppressions.py` | `suppressions` metrics: type, lint and coverage suppressions per module (from comments) and tests switched off (from decorators); skips that depend on the run are context. No tool is run. Optional budgets `type_ignores`, `lint_suppressions`, `no_cover_pragmas`, `skipped_tests` |
 | `_tool_catalog.py` | `tool_catalog.md` (AST scan of `@*.tool()`-decorated handlers) |
 | `_containers.py` | `containers.md` (data stores, declared but anchored to `StorageConfig`) |
 | `_cpp_graph.py` | quoted-`#include` graph for `language = "cpp"` (grimp duck-type) |
 | `_component_pages.py` | `components/<Component>.md` drill-down pages |
 | `_index.py` | artifact registry + `README.md` index |
-| `test_*.py` | one driver per artifact, plus manifest + budget guards |
+| `test_*.py` | one driver per artifact, plus manifest + budget guards, and `test_agent_instructions.py` (the repository's `CLAUDE.md` is the one line `@AGENTS.md`) |
 
 For the project-level view of this system (the CI gate, when to edit the toml),
 see the "Architecture guardrails & generated docs" section of the repo-root

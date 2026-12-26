@@ -10,7 +10,8 @@ under ``.guardrail/history/<kit version>/`` (uncommitted), so only new commits
 cost anything on later runs.
 
 Usage:
-    python scripts/metrics_history.py [--format csv|mermaid] [--keys k1,k2,...] [--limit N]
+    python scripts/metrics_history.py [--format csv|mermaid] [--keys k1,k2,...]
+                                      [--limit N]
 
 Keys are dotted paths into the snapshot; a list-valued path is summarized by
 appending ``.count`` (same convention as scripts/metrics_diff.py).
@@ -48,6 +49,10 @@ DEFAULT_KEYS = [
     "complexity.max",
     "seams.cross_module_private_refs",
     "seams.tests_private_imports",
+    "suppressions.type_ignores",
+    "suppressions.lint_suppressions",
+    "suppressions.no_cover_pragmas",
+    "suppressions.skipped_tests",
     "quality.branch_coverage.value",
     "quality.mutation.value",
 ]
@@ -151,7 +156,8 @@ def emit_mermaid(snapshots: list[tuple[str, str, dict]], keys: list[str]) -> str
         values = [extract(m, key) for _, _, m in snapshots]
         if any(v is None for v in values):
             blocks.append(
-                f"## {key}\n\nChart omitted: missing or unsupported measurements; see CSV for gaps."
+                f"## {key}\n\nChart omitted: missing or unsupported measurements; "
+                + "see CSV for gaps."
             )
             continue
         points = ", ".join(str(v) for v in values)

@@ -208,6 +208,44 @@ def _shape_section(metrics: dict[str, Any]) -> list[str]:
     return lines
 
 
+_SUPPRESSION_LABELS = {
+    "type_ignores": "Type checks switched off (`type: ignore`, `pyright: ignore`)",
+    "lint_suppressions": "Lint checks switched off (`noqa`, `NOLINT`)",
+    "no_cover_pragmas": "Coverage exclusions (`pragma: no cover`)",
+    "skipped_tests": "Tests that never run or are expected to fail",
+    "conditional_skips": "Skips that depend on the run (context, not a budget)",
+}
+# How many modules the section names, heaviest first.
+SUPPRESSION_DETAIL_CAP = 5
+
+
+def _suppressions_section(metrics: dict[str, Any]) -> list[str]:
+    s = metrics["suppressions"]
+    lines = [
+        "## Suppressions",
+        "",
+        "Checks switched off in place, counted from comments and decorators. One is",
+        "often right; the total is what nothing else reviews. Each count but the",
+        "last can be held as a `[budgets]` ratchet under its own name.",
+        "",
+    ]
+    for kind, label in _SUPPRESSION_LABELS.items():
+        value = f"**{s[kind]}**" if kind in s else "not measured for this language"
+        lines.append(f"- {label}: {value}")
+    if s.get("unreadable_files"):
+        lines.append(
+            "- Files whose markers could not be read, left out of the counts above: "
+            + f"**{s['unreadable_files']}**"
+        )
+    heaviest = sorted(s["modules"].items(), key=lambda item: (-sum(item[1].values()), item[0]))
+    if heaviest:
+        lines += ["", "Modules holding the most:", ""]
+    for module, kinds in heaviest[:SUPPRESSION_DETAIL_CAP]:
+        detail = ", ".join(f"{count} {kind}" for kind, count in sorted(kinds.items()))
+        lines.append(f"- `{module}`: {detail}")
+    return lines
+
+
 def _summary_section(metrics: dict[str, Any]) -> list[str]:
     d, m, t = metrics["domain"], metrics["mcp"], metrics["tests"]
     # Optional surfaces: report the MCP tool catalog only when this project
@@ -270,6 +308,7 @@ def render_metrics_md(metrics: dict[str, Any], budgets: dict[str, int]) -> str:
         _complexity_section(metrics),
         _seams_section(metrics),
         _shape_section(metrics),
+        _suppressions_section(metrics),
         _summary_section(metrics),
     ]
     body = "\n\n".join("\n".join(section) for section in sections)

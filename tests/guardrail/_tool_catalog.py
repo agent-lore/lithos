@@ -131,9 +131,9 @@ def render_tool_catalog() -> str:
         "# MCP tool catalog",
         "",
         f"{len(tools)} tools exposed by the server, grouped by source module. "
-        '"Touches" lists the core components each handler reaches (via '
-        f"`{closure_var}.<attr>`). Generated from the code — see `docs/architecture.toml` "
-        "`[tool_catalog]`.",
+        + '"Touches" lists the core components each handler reaches (via '
+        + f"`{closure_var}.<attr>`). Generated from the code — see "
+        + "`docs/architecture.toml` `[tool_catalog]`.",
     ]
 
     modules = sorted({t.module for t in tools})

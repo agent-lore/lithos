@@ -573,10 +573,68 @@ def test_the_counts_review_judges_per_entity_are_no_longer_budgets() -> None:
         "component_cycles",
         "cross_component_module_edges",
         "cross_module_private_refs",
+        "lint_suppressions",
         "module_cycles",
+        "no_cover_pragmas",
+        "skipped_tests",
         "tests_private_imports",
         "tier_skipping_edges",
+        "type_ignores",
     }
+
+
+SUPPRESSIONS = {
+    "conditional_skips": 4,
+    "lint_suppressions": 2,
+    "no_cover_pragmas": 1,
+    "skipped_tests": 0,
+    "type_ignores": 7,
+    "unreadable_files": 0,
+    "modules": {},
+    "test_files": {},
+}
+
+
+def _suppressing(budgets: dict[str, int], actuals: dict[str, int]) -> dict:
+    new = snapshot(3)
+    new["suppressions"] = dict(SUPPRESSIONS)
+    new["review"] = policy_config({"budgets": budgets}) | {"actuals": actuals}
+    return new
+
+
+def test_each_suppression_count_is_a_budget_read_from_the_snapshot() -> None:
+    measured = _suppressing({}, {})
+
+    counts = {key: BUDGET_ACTUALS[key](measured) for key in SUPPRESSIONS if key in BUDGET_ACTUALS}
+
+    # A skip that depends on the run is context: nothing ratchets it.
+    assert counts == {
+        "lint_suppressions": 2,
+        "no_cover_pragmas": 1,
+        "skipped_tests": 0,
+        "type_ignores": 7,
+    }
+    assert "conditional_skips" not in BUDGET_ACTUALS
+
+
+def test_a_repo_that_declares_no_suppression_budget_is_told_nothing() -> None:
+    result = report(snapshot(3), _suppressing({}, {}))
+
+    assert (result["budgets"], result["warnings"], result["suggestions"]) == ([], [], [])
+    assert not result["blocked"]
+
+
+def test_a_suppression_budget_is_a_review_ratchet_that_never_blocks_by_default() -> None:
+    over = report(
+        snapshot(3), _suppressing({"type_ignores": 5, "skipped_tests": 2}, {"type_ignores": 7})
+    )
+    rows = {row["key"]: (row["state"], row["policy"]) for row in over["budgets"]}
+
+    assert rows["type_ignores"] == ("breach", "review")
+    assert not over["blocked"]  # reported for review; only an invariant blocks
+    # No actual: this language has no such count (C++ and type suppressions).
+    assert rows["skipped_tests"] == ("unmeasured", "review")
+    assert "Budget skipped_tests has no supported measurement." in over["warnings"]
 
 
 def test_a_custom_threshold_warns_that_the_summary_counts_ignore_it() -> None:
