@@ -29,7 +29,7 @@ import networkx as nx
 from scripts.quality import BUDGET_ACTUALS, budget_actual, policy_config
 
 from tests.guardrail import _diagram_toolkit as dt
-from tests.guardrail import _measurement, _private_access, _shape
+from tests.guardrail import _measurement, _private_access, _shape, _suppressions
 from tests.guardrail._common import (
     CPP_SUFFIXES,
     LANGUAGE,
@@ -542,19 +542,23 @@ _KIT_TEST_FILES = {
 }
 
 
-def _test_metrics(src_lines: int) -> dict[str, Any]:
+def _test_files() -> list[pathlib.Path]:
+    """The project's own test files, in the project language (a C++ project's
+    Python guardrail files under tests/ are tooling, not its test suite)."""
     tests_root = REPO_ROOT / "tests"
-    # Count the tests written in the project language (a C++ project's Python
-    # guardrail files under tests/ are tooling, not its test suite).
     suffixes = CPP_SUFFIXES if LANGUAGE == "cpp" else (".py",)
-    test_lines = sum(
-        _physical_lines(p.read_text(encoding="utf-8"))
+    return [
+        p
         for p in sorted(tests_root.rglob("*"))
         if p.is_file()
         and p.suffix in suffixes
         and not p.relative_to(tests_root).as_posix().startswith("guardrail/")
         and p.relative_to(tests_root).as_posix() not in _KIT_TEST_FILES
-    )
+    ]
+
+
+def _test_metrics(src_lines: int) -> dict[str, Any]:
+    test_lines = sum(_physical_lines(p.read_text(encoding="utf-8")) for p in _test_files())
     return {
         "ratio": round(test_lines / src_lines, 2) if src_lines else 0.0,
         "src_lines": src_lines,
@@ -643,14 +647,17 @@ def compute_metrics() -> dict[str, Any]:
         "seams": _private_access.seams_metrics(),
         "shape": shape,
         "size": size,
+        "suppressions": _suppressions.suppression_metrics(module_paths(), _test_files()),
         "tests": _test_metrics(size["total_lines"]),
     }
+    # A count this language cannot measure has no actual: the report says
+    # unmeasured, never zero.
+    unmeasured = set(_suppressions.UNSUPPORTED)
+    if LANGUAGE == "cpp":
+        unmeasured |= {"cross_module_private_refs", "tests_private_imports"}
     result["review"]["actuals"] = {
         key: budget_actual(result, key)
         for key in arch.get("budgets", {})
-        if key in BUDGET_ACTUALS
-        and not (
-            LANGUAGE == "cpp" and key in {"cross_module_private_refs", "tests_private_imports"}
-        )
+        if key in BUDGET_ACTUALS and key not in unmeasured
     }
     return result

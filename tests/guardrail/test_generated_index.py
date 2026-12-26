@@ -22,7 +22,7 @@ def test_index_links_resolve() -> None:
     for artifact in _index.artifacts():
         assert (GENERATED_DIR / artifact.path).exists(), (
             f"registered artifact {artifact.path} is missing from docs/generated/ — "
-            "did its generator run?"
+            + "did its generator run?"
         )
 
 

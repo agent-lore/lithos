@@ -106,6 +106,43 @@ def test_measures_a_foreign_tree_without_touching_it(tmp_path: Path) -> None:
     assert sorted(p.relative_to(project) for p in project.rglob("*")) == before
 
 
+def test_suppressions_are_counted_in_the_source_and_skips_in_the_tests(tmp_path: Path) -> None:
+    pytest.importorskip("grimp")
+    project = _write_project(tmp_path / "project")
+    (project / "src/mini/core.py").write_text(
+        "import os  # noqa: F401\n\n\n"
+        + "def double(x: int) -> int:  # pragma: no cover\n"
+        + "    return 2 * x  # type: ignore[operator]\n",
+        encoding="utf-8",
+    )
+    (project / "tests/test_core.py").write_text(
+        "import pytest  # type: ignore\n\n\n"
+        + "@pytest.mark.skip(reason='later')\n"
+        + "def test_nothing() -> None:\n    assert True\n",
+        encoding="utf-8",
+    )
+
+    result = _measure("--root", str(project), cwd=tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    snapshot = json.loads(result.stdout)
+    # The comment in the test file is outside the measured source.
+    assert snapshot["suppressions"] == {
+        "conditional_skips": 0,
+        "lint_suppressions": 1,
+        "no_cover_pragmas": 1,
+        "skipped_tests": 1,
+        "type_ignores": 1,
+        "unreadable_files": 0,
+        "modules": {
+            "mini.core": {"lint_suppressions": 1, "no_cover_pragmas": 1, "type_ignores": 1}
+        },
+        "test_files": {"tests/test_core.py": {"skipped_tests": 1}},
+    }
+    # No budget is declared for them, so none is reported.
+    assert snapshot["review"]["actuals"] == {"component_cycles": 0}
+
+
 def test_measured_tree_is_located_never_imported_and_cannot_shadow_the_kit(
     tmp_path: Path,
 ) -> None:

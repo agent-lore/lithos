@@ -43,9 +43,9 @@ def render_container_diagram() -> str:
         "# Data stores",
         "",
         "On-disk stores and external engines, with the component that owns each. "
-        "The corpus is the source of truth; derived views are rebuilt from it "
-        "(dashed = derived / reconciled); agent & coordination state stands "
-        f"alone. Declared in `docs/architecture.toml` `[containers]`, {anchored}.",
+        + "The corpus is the source of truth; derived views are rebuilt from it "
+        + "(dashed = derived / reconciled); agent & coordination state stands "
+        + f"alone. Declared in `docs/architecture.toml` `[containers]`, {anchored}.",
         "",
         "```mermaid",
         "graph LR",

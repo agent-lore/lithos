@@ -18,7 +18,7 @@ def test_generated_dir_matches_registry() -> None:
     missing = sorted(expected - actual)
     assert not unregistered and not missing, (
         "docs/generated/ disagrees with the artifact registry "
-        "(tests/guardrail/_index.py).\n"
+        + "(tests/guardrail/_index.py).\n"
         + (
             "Files present but not registered (register or delete them):\n"
             + "\n".join(f"  {p}" for p in unregistered)

@@ -66,6 +66,6 @@ def test_all_touched_server_attrs_are_classified() -> None:
             unclassified[tool.name] = extra
     assert not unclassified, (
         "server attributes touched by tools but not classified in "
-        "docs/architecture.toml [tool_catalog] (map to a component, or add to "
-        f"ignore_attrs): {unclassified}"
+        + "docs/architecture.toml [tool_catalog] (map to a component, or add to "
+        + f"ignore_attrs): {unclassified}"
     )

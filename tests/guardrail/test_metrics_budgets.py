@@ -32,36 +32,28 @@ def test_budgets_are_declared() -> None:
     assert _BUDGETS, "docs/architecture.toml is missing its [budgets] section"
 
 
-def test_budget_keys_are_known(metrics: dict) -> None:
+def test_budget_keys_are_known() -> None:
     """A typo in a budget key must fail loudly, not silently disable the ratchet."""
     config = policy_config(load_architecture())
     removed = [note for key in _BUDGETS if (note := removed_budget_note(key, config))]
     assert not removed, "\n".join(removed)
-    unknown = [key for key in _BUDGETS if not _is_known(metrics, key)]
+    unknown = [key for key in _BUDGETS if key not in mt.BUDGET_ACTUALS]
     assert not unknown, (
         f"Unknown [budgets] keys in docs/architecture.toml: {unknown}. "
         + "Known keys are defined in scripts/quality.py::BUDGET_ACTUALS."
     )
 
 
-def _is_known(metrics: dict, key: str) -> bool:
-    try:
-        mt.budget_actual(metrics, key)
-    except KeyError:
-        return False
-    return True
-
-
 @pytest.mark.parametrize("key", sorted(_BUDGETS))
 def test_budgets_hold(metrics: dict, key: str) -> None:
     if removed_budget_note(key):
         return  # test_budget_keys_are_known says what to do about it
-    actual = mt.budget_actual(metrics, key)
     budget = _BUDGETS[key]
     config = policy_config(load_architecture())
     if policy_mode(config, key) != "invariant":
         return  # review/context budgets are reported, not hard gates
     assert key in metrics["review"]["actuals"], f"Invariant {key} is unsupported for this language"
+    actual = metrics["review"]["actuals"][key]
     assert actual <= budget, (
         f"Architecture budget breached: {key} = {actual}, budget = {budget}.\n"
         + "This budget is an architectural invariant: preserve the rule, or revise\n"

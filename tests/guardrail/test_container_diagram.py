@@ -61,10 +61,10 @@ def test_declared_stores_match_config() -> None:
     stale = sorted({s["config_property"] for s in stores} - actual)
     assert not undocumented, (
         "StorageConfig path properties missing from docs/architecture.toml "
-        f"[containers] (add a store or ignore_properties): {undocumented}"
+        + f"[containers] (add a store or ignore_properties): {undocumented}"
     )
     assert not stale, (
-        f"[containers] stores reference StorageConfig properties that no longer exist: {stale}"
+        "[containers] stores reference StorageConfig properties that no longer " + f"exist: {stale}"
     )
 
 
