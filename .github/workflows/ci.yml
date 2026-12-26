@@ -17,10 +17,8 @@ jobs:
         uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "latest"
-          enable-cache: true
-          # The torch and CUDA wheels would fill the 10 GB Actions cache.
-          prune-cache: true
-          cache-dependency-glob: "uv.lock"
+          # A 2.7 GB uv cache would evict the Docker layers from the 10 GB limit.
+          enable-cache: false
           python-version: "3.12"
 
       - name: Install dependencies
@@ -39,10 +37,8 @@ jobs:
         uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "latest"
-          enable-cache: true
-          # The torch and CUDA wheels would fill the 10 GB Actions cache.
-          prune-cache: true
-          cache-dependency-glob: "uv.lock"
+          # A 2.7 GB uv cache would evict the Docker layers from the 10 GB limit.
+          enable-cache: false
           python-version: "3.12"
 
       - name: Install dependencies
@@ -82,10 +78,8 @@ jobs:
         uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "latest"
-          enable-cache: true
-          # The torch and CUDA wheels would fill the 10 GB Actions cache.
-          prune-cache: true
-          cache-dependency-glob: "uv.lock"
+          # A 2.7 GB uv cache would evict the Docker layers from the 10 GB limit.
+          enable-cache: false
           python-version: "3.12"
 
       - name: Install dependencies
@@ -199,10 +193,8 @@ jobs:
         uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "latest"
-          enable-cache: true
-          # The torch and CUDA wheels would fill the 10 GB Actions cache.
-          prune-cache: true
-          cache-dependency-glob: "uv.lock"
+          # A 2.7 GB uv cache would evict the Docker layers from the 10 GB limit.
+          enable-cache: false
           python-version: "3.12"
 
       - name: Install integration test dependencies

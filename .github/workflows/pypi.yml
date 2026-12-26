@@ -28,6 +28,7 @@ jobs:
         uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "latest"
+          enable-cache: false
           python-version: "3.12"
 
       - name: Extract version
@@ -65,6 +66,7 @@ jobs:
         uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "latest"
+          enable-cache: false
           python-version: "3.12"
 
       - name: Install dependencies
