@@ -117,6 +117,7 @@ component_cycles       = 0    # frontmatter_codec keeps Graph/Provenance/Search 
 module_cycles          = 1    # server <-> tools; goal: 0
 cross_module_private_refs = 20  # server._config x4, findings_stats cached counters, lcma internals; goal: 0
 tests_private_imports     = 89  # test_telemetry alone is 46; direction: down
+skipped_tests             = 0  # no test is switched off today; keep it that way
 
 # MCP tool surface: modules scanned for @…tool()-decorated handlers (counted in
 # the metrics snapshot; catalogued in docs/generated/tool_catalog.md). Omit the
