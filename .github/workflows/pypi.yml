@@ -22,12 +22,13 @@ jobs:
       version: ${{ steps.version.outputs.version }}
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v4
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "latest"
+          enable-cache: false
           python-version: "3.12"
 
       - name: Extract version
@@ -47,7 +48,7 @@ jobs:
           ls dist/
 
       - name: Upload distribution artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: python-package-distributions
           path: dist/
@@ -59,19 +60,20 @@ jobs:
     needs: build
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v4
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "latest"
+          enable-cache: false
           python-version: "3.12"
 
       - name: Install dependencies
         run: uv sync
 
       - name: Download distribution artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: python-package-distributions
           path: dist/
@@ -100,7 +102,7 @@ jobs:
 
     steps:
       - name: Download distribution artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: python-package-distributions
           path: dist/
@@ -127,7 +129,7 @@ jobs:
 
     steps:
       - name: Download distribution artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: python-package-distributions
           path: dist/
@@ -139,7 +141,7 @@ jobs:
           print-hash: true
 
       - name: Update GitHub release with PyPI info
-        uses: actions/github-script@v6
+        uses: actions/github-script@v9
         with:
           script: |
             const version = "${{ needs.build.outputs.version }}";
@@ -172,7 +174,7 @@ jobs:
 
     steps:
       - name: Create issue on failure
-        uses: actions/github-script@v6
+        uses: actions/github-script@v9
         with:
           script: |
             const title = "PyPI Publication Failed";
