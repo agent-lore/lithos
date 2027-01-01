@@ -106,6 +106,54 @@ def test_measures_a_foreign_tree_without_touching_it(tmp_path: Path) -> None:
     assert sorted(p.relative_to(project) for p in project.rglob("*")) == before
 
 
+FACTORY = """\
+def register(app):
+    @app.tool(
+        name="first",
+    )
+    def first(x):
+        if x:
+            return 1
+        return 2
+
+    class Local:
+        def method(self):
+            return 3
+
+    async def second():
+        return 4
+
+    return app
+"""
+
+
+def test_a_line_counts_once_in_the_innermost_function_that_holds_it(tmp_path: Path) -> None:
+    pytest.importorskip("grimp")
+    project = _write_project(tmp_path / "project")
+    (project / "src/mini/core.py").write_text(FACTORY, encoding="utf-8")
+
+    result = _measure("--root", str(project), cwd=tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    snapshot = json.loads(result.stdout)
+    lengths = {
+        name.removeprefix("mini.core."): stats["length"]
+        for name, stats in snapshot["functions"].items()
+        if stats["module"] == "mini.core"
+    }
+    # The factory keeps its wiring: its own statements, the decorator of a
+    # handler, the blank lines between them and the header of a local class.
+    assert lengths == {
+        "register": 9,
+        "register.first": 4,
+        "register.Local.method": 2,
+        "register.second": 2,
+    }
+    assert sum(lengths.values()) == len(FACTORY.splitlines())
+    assert snapshot["complexity"]["function_lengths"]["max_function"] == "mini.core.register"
+    assert snapshot["measurement"]["definitions"]["complexity"] == 2
+
+
 def test_suppressions_are_counted_in_the_source_and_skips_in_the_tests(tmp_path: Path) -> None:
     pytest.importorskip("grimp")
     project = _write_project(tmp_path / "project")

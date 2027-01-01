@@ -296,11 +296,30 @@ def _cyclomatic(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> int:
     return score
 
 
-def _function_complexities(tree: ast.Module, module: str) -> list[tuple[str, int, int]]:
-    """(qualname, complexity, physical length) for every function/method in *module*.
+def _own_lines(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> int:
+    """How many lines of *fn* are in no function defined inside it.
 
-    Length is the physical line span (``end_lineno - lineno + 1``), so a
-    closure-heavy factory reports its full span including nested defs.
+    Each line counts once, in the innermost function that holds it, as each
+    branch does for complexity: a closure factory is as long as its wiring,
+    and each handler it defines is measured on its own. The decorators of a
+    nested function are lines of the function around it.
+    """
+    lines = set(range(fn.lineno, (fn.end_lineno or fn.lineno) + 1))
+    stack = list(ast.iter_child_nodes(fn))
+    while stack:
+        node = stack.pop()
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+            lines.difference_update(range(node.lineno, (node.end_lineno or node.lineno) + 1))
+        else:
+            stack.extend(ast.iter_child_nodes(node))
+    return len(lines)
+
+
+def _function_complexities(tree: ast.Module, module: str) -> list[tuple[str, int, int]]:
+    """(qualname, complexity, length) for every function/method in *module*.
+
+    Length is the function's own lines (``_own_lines``): a function defined
+    inside another is measured here too, under the outer one's name.
     """
     results: list[tuple[str, int, int]] = []
 
@@ -308,8 +327,7 @@ def _function_complexities(tree: ast.Module, module: str) -> list[tuple[str, int
         for child in ast.iter_child_nodes(node):
             if isinstance(child, ast.FunctionDef | ast.AsyncFunctionDef):
                 qualname = f"{prefix}.{child.name}"
-                length = (child.end_lineno or child.lineno) - child.lineno + 1
-                results.append((qualname, _cyclomatic(child), length))
+                results.append((qualname, _cyclomatic(child), _own_lines(child)))
                 visit(child, qualname)
             elif isinstance(child, ast.ClassDef):
                 visit(child, f"{prefix}.{child.name}")
@@ -344,8 +362,8 @@ def _cpp_function_complexities(
 
     lizard's counting rules differ from the Python AST visitor above, so
     compare complexity trends within a language, not across languages. Length
-    is the physical span (``end_line - start_line + 1``), matching the Python
-    definition.
+    is the physical span (``end_line - start_line + 1``): the Python measure
+    also leaves out the functions defined inside one.
     """
     rows = sorted(
         (

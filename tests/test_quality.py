@@ -768,6 +768,74 @@ def test_a_split_that_resolves_a_finding_shows_where_the_code_went() -> None:
     assert not result["blocked"]
 
 
+def _nested(**stats: int) -> dict:
+    """A function defined inside another: nothing counts its callers."""
+    return {"module": "pkg", **stats}
+
+
+def test_lines_moved_into_functions_defined_inside_the_target_are_shown_too() -> None:
+    old = _shaped({"pkg.work": {"length": 90, "callers": 2, "module": "pkg"}})
+    new = _shaped(
+        {
+            "pkg.work": {"length": 30, "callers": 2, "module": "pkg"},
+            "pkg.work.first_half": _nested(),
+            "pkg.work.Local.second_half": _nested(),  # a method of a local class
+        }
+    )
+
+    result = report(old, new)
+    text = render_report(result)
+
+    assert [(row["status"], row["after"]) for row in result["violations"]] == [("resolved", 30)]
+    (relieved,) = result["shape"]["relieved"]
+    assert relieved["added"] == ["pkg.work.Local.second_half", "pkg.work.first_half"]
+    assert result["shape"]["single_caller"] == []  # a nested function is not a counted helper
+    assert "function_length went from 90 to 30, and 2 new functions are defined inside it" in text
+
+
+def test_helpers_called_from_the_target_and_defined_inside_it_are_one_line() -> None:
+    old = _shaped({"pkg.work": {"length": 90, "callers": 2, "module": "pkg"}})
+    new = _shaped(
+        {
+            "pkg.work": {"length": 30, "callers": 2, "module": "pkg"},
+            "pkg.work.inner": _nested(),
+            "pkg._load": {**_helper("pkg.work.inner"), "module": "pkg"},
+        }
+    )
+
+    text = render_report(report(old, new))
+
+    assert (
+        "2 new functions are called only from it or defined inside it: "
+        + "`pkg._load`, `pkg.work.inner`"
+        in text
+    )
+
+
+def test_a_method_or_a_function_nested_in_a_function_that_stayed_is_not_paired() -> None:
+    old = _shaped(
+        {
+            "pkg.work": {"length": 90, "callers": 2, "module": "pkg"},
+            "pkg.other": {"callers": 2, "module": "pkg"},
+        }
+    )
+    new = _shaped(
+        {
+            "pkg.work": {"length": 30, "callers": 2, "module": "pkg"},
+            "pkg.other": {"callers": 2, "module": "pkg"},
+            "pkg.other.inner": _nested(),  # its function's finding stayed
+            "pkg.Store.save": _nested(),  # a method: its class is not a function
+            # A module named as the function is: nothing in it is inside the function.
+            "pkg.work.fresh": {"module": "pkg.work"},
+        }
+    )
+
+    result = report(old, new)
+
+    assert result["shape"]["relieved"] == []
+    assert "What this change adds" not in render_report(result)
+
+
 def test_a_change_that_adds_no_helper_gets_no_context_section() -> None:
     old = _shaped({"pkg.work": {"callers": 2}})
     new = _shaped({"pkg.work": {"callers": 2}, "pkg.also": {"callers": 3, "params": 9}})
