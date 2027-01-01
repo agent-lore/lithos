@@ -1,0 +1,12198 @@
+{
+ "files": {
+  "src/lithos/__init__.py": {
+   "branches": [
+    0,
+    0
+   ],
+   "functions": {},
+   "lines": [
+    0,
+    0
+   ]
+  },
+  "src/lithos/_merge.py": {
+   "branches": [
+    4,
+    4
+   ],
+   "functions": {
+    "merge_metadata": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 11,
+     "lines": [
+      6,
+      6
+     ]
+    }
+   },
+   "lines": [
+    8,
+    8
+   ]
+  },
+  "src/lithos/agent_registry.py": {
+   "branches": [
+    37,
+    38
+   ],
+   "functions": {
+    "AgentRegistry.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 121,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "AgentRegistry._check_new_id": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 200,
+     "lines": [
+      14,
+      14
+     ]
+    },
+    "AgentRegistry._migrate_agents_add_archived_at": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 142,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "AgentRegistry._not_registered": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 243,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "AgentRegistry._row_to_agent": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 427,
+     "lines": [
+      3,
+      5
+     ]
+    },
+    "AgentRegistry.archive_agent": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 377,
+     "lines": [
+      12,
+      12
+     ]
+    },
+    "AgentRegistry.db_path": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 130,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "AgentRegistry.ensure_agent_known": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 157,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "AgentRegistry.ensure_schema": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 134,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "AgentRegistry.ensure_system_agents": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 186,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "AgentRegistry.find_name_collisions": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 416,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "AgentRegistry.get_agent": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 330,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "AgentRegistry.list_agents": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 344,
+     "lines": [
+      16,
+      16
+     ]
+    },
+    "AgentRegistry.register_agent": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 261,
+     "lines": [
+      16,
+      16
+     ]
+    },
+    "is_valid_agent_id": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 76,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "suggest_agent_id": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 81,
+     "lines": [
+      2,
+      2
+     ]
+    }
+   },
+   "lines": [
+    160,
+    162
+   ]
+  },
+  "src/lithos/async_sqlite_store.py": {
+   "branches": [
+    17,
+    30
+   ],
+   "functions": {
+    "AsyncSqliteStore.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 45,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "AsyncSqliteStore._conn": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 156,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "AsyncSqliteStore._ensure_open": {
+     "branches": [
+      1,
+      4
+     ],
+     "line": 123,
+     "lines": [
+      2,
+      7
+     ]
+    },
+    "AsyncSqliteStore._is_recoverable_connection_error": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 168,
+     "lines": [
+      3,
+      4
+     ]
+    },
+    "AsyncSqliteStore._logger": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 58,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "AsyncSqliteStore._operation_mutex": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 161,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "AsyncSqliteStore._probe": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 259,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "AsyncSqliteStore._quarantine": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 269,
+     "lines": [
+      7,
+      9
+     ]
+    },
+    "AsyncSqliteStore._reconnect_after_error": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 184,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "AsyncSqliteStore._run_migrations": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 72,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "AsyncSqliteStore._session": {
+     "branches": [
+      3,
+      10
+     ],
+     "line": 195,
+     "lines": [
+      19,
+      36
+     ]
+    },
+    "AsyncSqliteStore.close": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 116,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "AsyncSqliteStore.config": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 54,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "AsyncSqliteStore.db_path": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 69,
+     "lines": [
+      0,
+      0
+     ]
+    },
+    "AsyncSqliteStore.open": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 80,
+     "lines": [
+      15,
+      15
+     ]
+    },
+    "AsyncSqliteStore.reconnect": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 151,
+     "lines": [
+      0,
+      2
+     ]
+    }
+   },
+   "lines": [
+    111,
+    138
+   ]
+  },
+  "src/lithos/cli.py": {
+   "branches": [
+    79,
+    150
+   ],
+   "functions": {
+    "_LithosGroup.invoke": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 23,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "_echo_salience_distribution": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 277,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_llm_config_for_eval": {
+     "branches": [
+      9,
+      14
+     ],
+     "line": 1009,
+     "lines": [
+      18,
+      23
+     ]
+    },
+    "_parse_since": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 932,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "audit": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 893,
+     "lines": [
+      0,
+      5
+     ]
+    },
+    "audit.run": {
+     "branches": [
+      0,
+      4
+     ],
+     "line": 907,
+     "lines": [
+      0,
+      11
+     ]
+    },
+    "cli": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 50,
+     "lines": [
+      10,
+      13
+     ]
+    },
+    "eval_compare": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1188,
+     "lines": [
+      6,
+      8
+     ]
+    },
+    "eval_export": {
+     "branches": [
+      4,
+      6
+     ],
+     "line": 957,
+     "lines": [
+      12,
+      14
+     ]
+    },
+    "eval_group": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 941,
+     "lines": [
+      0,
+      0
+     ]
+    },
+    "eval_log_report": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 996,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "eval_retrieve_pool": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 1225,
+     "lines": [
+      0,
+      11
+     ]
+    },
+    "eval_retrieve_pool.run": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1241,
+     "lines": [
+      0,
+      7
+     ]
+    },
+    "eval_retrieve_score": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1302,
+     "lines": [
+      0,
+      8
+     ]
+    },
+    "eval_run": {
+     "branches": [
+      5,
+      6
+     ],
+     "line": 1104,
+     "lines": [
+      15,
+      17
+     ]
+    },
+    "eval_run.progress": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1150,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "extract_entities_cmd": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 614,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "extract_entities_cmd._extract": {
+     "branches": [
+      16,
+      20
+     ],
+     "line": 647,
+     "lines": [
+      32,
+      38
+     ]
+    },
+    "extract_entities_cmd.run": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 634,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "inspect": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 717,
+     "lines": [
+      0,
+      0
+     ]
+    },
+    "inspect_agents": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 754,
+     "lines": [
+      0,
+      4
+     ]
+    },
+    "inspect_agents.run": {
+     "branches": [
+      0,
+      6
+     ],
+     "line": 760,
+     "lines": [
+      0,
+      15
+     ]
+    },
+    "inspect_doc": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 822,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "inspect_doc.run": {
+     "branches": [
+      2,
+      6
+     ],
+     "line": 828,
+     "lines": [
+      16,
+      25
+     ]
+    },
+    "inspect_health": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 723,
+     "lines": [
+      0,
+      13
+     ]
+    },
+    "inspect_health.probe": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 729,
+     "lines": [
+      0,
+      2
+     ]
+    },
+    "inspect_tasks": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 789,
+     "lines": [
+      0,
+      4
+     ]
+    },
+    "inspect_tasks.run": {
+     "branches": [
+      0,
+      8
+     ],
+     "line": 795,
+     "lines": [
+      0,
+      15
+     ]
+    },
+    "main": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1329,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "recalibrate_salience": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 298,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "recalibrate_salience.do_recalibrate": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 313,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "reconcile": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 552,
+     "lines": [
+      0,
+      6
+     ]
+    },
+    "reconcile.run": {
+     "branches": [
+      0,
+      10
+     ],
+     "line": 565,
+     "lines": [
+      0,
+      20
+     ]
+    },
+    "reindex": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 208,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "reindex.do_reindex": {
+     "branches": [
+      6,
+      8
+     ],
+     "line": 215,
+     "lines": [
+      27,
+      27
+     ]
+    },
+    "search": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 503,
+     "lines": [
+      0,
+      6
+     ]
+    },
+    "search.run": {
+     "branches": [
+      0,
+      6
+     ],
+     "line": 509,
+     "lines": [
+      0,
+      16
+     ]
+    },
+    "serve": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 115,
+     "lines": [
+      0,
+      11
+     ]
+    },
+    "serve.run_server": {
+     "branches": [
+      0,
+      4
+     ],
+     "line": 129,
+     "lines": [
+      0,
+      18
+     ]
+    },
+    "stats": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 447,
+     "lines": [
+      0,
+      10
+     ]
+    },
+    "stats.show_stats": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 460,
+     "lines": [
+      0,
+      19
+     ]
+    },
+    "validate": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 338,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "validate._fix_issues": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 419,
+     "lines": [
+      8,
+      10
+     ]
+    },
+    "validate.do_validate": {
+     "branches": [
+      20,
+      26
+     ],
+     "line": 351,
+     "lines": [
+      36,
+      43
+     ]
+    }
+   },
+   "lines": [
+    391,
+    633
+   ]
+  },
+  "src/lithos/cli_reconcile.py": {
+   "branches": [
+    50,
+    58
+   ],
+   "functions": {
+    "_action_to_dict": {
+     "branches": [
+      8,
+      10
+     ],
+     "line": 118,
+     "lines": [
+      10,
+      12
+     ]
+    },
+    "_aggregate_status": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 96,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "_edge_action_dict": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 138,
+     "lines": [
+      3,
+      4
+     ]
+    },
+    "_finish_graph": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 214,
+     "lines": [
+      22,
+      22
+     ]
+    },
+    "_finish_indices": {
+     "branches": [
+      5,
+      8
+     ],
+     "line": 153,
+     "lines": [
+      20,
+      23
+     ]
+    },
+    "_finish_provenance": {
+     "branches": [
+      5,
+      6
+     ],
+     "line": 269,
+     "lines": [
+      22,
+      23
+     ]
+    },
+    "_internal_error": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 108,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_make_result": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 64,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_not_enabled": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 338,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_plan_and_apply": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 349,
+     "lines": [
+      37,
+      37
+     ]
+    },
+    "_run_slices": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 432,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "reconcile": {
+     "branches": [
+      7,
+      8
+     ],
+     "line": 459,
+     "lines": [
+      20,
+      21
+     ]
+    }
+   },
+   "lines": [
+    177,
+    185
+   ]
+  },
+  "src/lithos/cognitive_memory.py": {
+   "branches": [
+    145,
+    162
+   ],
+   "functions": {
+    "CognitiveMemory.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 259,
+     "lines": [
+      11,
+      11
+     ]
+    },
+    "CognitiveMemory._cache_lookup_candidates": {
+     "branches": [
+      7,
+      8
+     ],
+     "line": 1135,
+     "lines": [
+      9,
+      10
+     ]
+    },
+    "CognitiveMemory._emit": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1042,
+     "lines": [
+      2,
+      4
+     ]
+    },
+    "CognitiveMemory._evaluate_cache_candidates": {
+     "branches": [
+      6,
+      8
+     ],
+     "line": 1167,
+     "lines": [
+      18,
+      21
+     ]
+    },
+    "CognitiveMemory.apply_task_feedback": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 483,
+     "lines": [
+      12,
+      12
+     ]
+    },
+    "CognitiveMemory.attach_coordination": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 316,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CognitiveMemory.cache_lookup": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 1049,
+     "lines": [
+      32,
+      32
+     ]
+    },
+    "CognitiveMemory.complete_task": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 506,
+     "lines": [
+      13,
+      13
+     ]
+    },
+    "CognitiveMemory.conflict_resolve": {
+     "branches": [
+      16,
+      16
+     ],
+     "line": 1208,
+     "lines": [
+      29,
+      29
+     ]
+    },
+    "CognitiveMemory.create": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 288,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CognitiveMemory.edge_delete": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 806,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CognitiveMemory.edge_list": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 773,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CognitiveMemory.edge_upsert": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 737,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "CognitiveMemory.get_cached_coactivation_pairs": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 600,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "CognitiveMemory.get_cached_enrich_queue_depth": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 590,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "CognitiveMemory.get_cached_working_memory_active_tasks": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 604,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "CognitiveMemory.get_edge": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 797,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CognitiveMemory.get_latest_receipt": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 393,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CognitiveMemory.get_receipt": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 385,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CognitiveMemory.node_stats": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 700,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "CognitiveMemory.refresh_cached_counts": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 581,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CognitiveMemory.reinforce_between": {
+     "branches": [
+      10,
+      12
+     ],
+     "line": 892,
+     "lines": [
+      20,
+      22
+     ]
+    },
+    "CognitiveMemory.reinforce_cited": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 829,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "CognitiveMemory.reinforce_ignored": {
+     "branches": [
+      5,
+      6
+     ],
+     "line": 854,
+     "lines": [
+      14,
+      14
+     ]
+    },
+    "CognitiveMemory.reinforce_misleading": {
+     "branches": [
+      11,
+      12
+     ],
+     "line": 967,
+     "lines": [
+      26,
+      26
+     ]
+    },
+    "CognitiveMemory.retrieve": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 620,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "CognitiveMemory.run_schema_migrations": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 367,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "CognitiveMemory.start": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 327,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "CognitiveMemory.stop": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 608,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "CognitiveMemory.validate_task_feedback": {
+     "branches": [
+      23,
+      24
+     ],
+     "line": 400,
+     "lines": [
+      34,
+      34
+     ]
+    },
+    "_as_float": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 154,
+     "lines": [
+      2,
+      3
+     ]
+    },
+    "_as_int": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 147,
+     "lines": [
+      2,
+      3
+     ]
+    },
+    "_as_optional_str": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 161,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_cache_document": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 222,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "_cache_envelope": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 204,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_lithos_version": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1490,
+     "lines": [
+      0,
+      4
+     ]
+    },
+    "_record_cache_lookup": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 236,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "_validate_cache_lookup": {
+     "branches": [
+      12,
+      12
+     ],
+     "line": 178,
+     "lines": [
+      13,
+      13
+     ]
+    },
+    "compare_llm_eval_runs": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 1467,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "export_llm_calls": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1365,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "llm_call_log_report": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1389,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "pool_retrieval_eval": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1497,
+     "lines": [
+      0,
+      7
+     ]
+    },
+    "pool_retrieval_eval.retrieve": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1523,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "recalibrate_salience": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1328,
+     "lines": [
+      11,
+      11
+     ]
+    },
+    "run_llm_eval": {
+     "branches": [
+      5,
+      12
+     ],
+     "line": 1403,
+     "lines": [
+      15,
+      20
+     ]
+    },
+    "score_retrieval_eval": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1556,
+     "lines": [
+      8,
+      8
+     ]
+    }
+   },
+   "lines": [
+    453,
+    483
+   ]
+  },
+  "src/lithos/config.py": {
+   "branches": [
+    55,
+    60
+   ],
+   "functions": {
+    "LcmaConfig._fill_and_renormalize_rerank_weights": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 440,
+     "lines": [
+      15,
+      15
+     ]
+    },
+    "LcmaConfig._fill_and_validate_note_type_priors": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 466,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "LithosConfig._apply_backward_compat_env_overrides": {
+     "branches": [
+      12,
+      12
+     ],
+     "line": 505,
+     "lines": [
+      22,
+      22
+     ]
+    },
+    "LithosConfig.ensure_directories": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 577,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "LithosConfig.from_yaml": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 561,
+     "lines": [
+      5,
+      7
+     ]
+    },
+    "LlmConfig._check_api_key_header_safe": {
+     "branches": [
+      9,
+      10
+     ],
+     "line": 311,
+     "lines": [
+      11,
+      12
+     ]
+    },
+    "LlmConfig._check_attribution_header_safe": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 355,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "LlmConfig._check_base_url_scheme": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 304,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "LlmConfig._check_extra_body_keys": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 288,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "LlmConfig._check_model_present_when_enabled": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 346,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "LlmConfig._check_similarity_band": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 370,
+     "lines": [
+      3,
+      4
+     ]
+    },
+    "LlmConfig._normalize_base_url": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 296,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "LlmConfig._normalize_reasoning_effort": {
+     "branches": [
+      5,
+      6
+     ],
+     "line": 274,
+     "lines": [
+      7,
+      8
+     ]
+    },
+    "LlmConfig.enabled": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 264,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "LlmConfig.reasoning_on": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 268,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "StorageConfig.chroma_path": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 86,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "StorageConfig.coordination_db_path": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 101,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "StorageConfig.edges_db_path": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 106,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "StorageConfig.graph_path": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 91,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "StorageConfig.knowledge_path": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 76,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "StorageConfig.lithos_store_path": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 96,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "StorageConfig.stats_db_path": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 111,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "StorageConfig.tantivy_path": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 81,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_reset_config": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 623,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "get_config": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 607,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "load_config": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 590,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "set_config": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 615,
+     "lines": [
+      2,
+      3
+     ]
+    }
+   },
+   "lines": [
+    281,
+    287
+   ]
+  },
+  "src/lithos/coordination.py": {
+   "branches": [
+    280,
+    302
+   ],
+   "functions": {
+    "Claim.is_expired": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 262,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "CoordinationService.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 474,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "CoordinationService._apply_tags_and_limit": {
+     "branches": [
+      7,
+      8
+     ],
+     "line": 2456,
+     "lines": [
+      10,
+      11
+     ]
+    },
+    "CoordinationService._apply_task_update": {
+     "branches": [
+      14,
+      14
+     ],
+     "line": 1207,
+     "lines": [
+      45,
+      45
+     ]
+    },
+    "CoordinationService._backfill_task_edges_from_metadata": {
+     "branches": [
+      11,
+      12
+     ],
+     "line": 719,
+     "lines": [
+      23,
+      24
+     ]
+    },
+    "CoordinationService._check_expected_updated_at": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1195,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "CoordinationService._compute_blockers": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 2480,
+     "lines": [
+      21,
+      21
+     ]
+    },
+    "CoordinationService._edge_row_to_dict": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 2232,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CoordinationService._fetch_active_claims_for": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 1643,
+     "lines": [
+      10,
+      11
+     ]
+    },
+    "CoordinationService._find_edge_path": {
+     "branches": [
+      11,
+      12
+     ],
+     "line": 2244,
+     "lines": [
+      26,
+      27
+     ]
+    },
+    "CoordinationService._frontier_rows": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 2413,
+     "lines": [
+      16,
+      16
+     ]
+    },
+    "CoordinationService._get_db": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 772,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "CoordinationService._is_task_ready": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 2334,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "CoordinationService._migrate_tasks_add_metadata": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 630,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "CoordinationService._migrate_tasks_add_outcome": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 528,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "CoordinationService._migrate_tasks_add_task_type": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 639,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "CoordinationService._migrate_tasks_add_updated_at": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 663,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "CoordinationService._migrate_tasks_ensure_resolved_at": {
+     "branches": [
+      8,
+      10
+     ],
+     "line": 537,
+     "lines": [
+      20,
+      22
+     ]
+    },
+    "CoordinationService._migrate_tasks_normalize_updated_at": {
+     "branches": [
+      7,
+      8
+     ],
+     "line": 681,
+     "lines": [
+      12,
+      13
+     ]
+    },
+    "CoordinationService._now_iso": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 2298,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CoordinationService._unsatisfied_blocker_sql": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 2304,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "CoordinationService._version_conflict": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1181,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CoordinationService.archive_agent": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 813,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CoordinationService.cancel_task": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1396,
+     "lines": [
+      17,
+      21
+     ]
+    },
+    "CoordinationService.claim_task": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 1776,
+     "lines": [
+      18,
+      18
+     ]
+    },
+    "CoordinationService.complete_task": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1315,
+     "lines": [
+      17,
+      21
+     ]
+    },
+    "CoordinationService.config": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 490,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CoordinationService.create_task": {
+     "branches": [
+      14,
+      14
+     ],
+     "line": 825,
+     "lines": [
+      33,
+      33
+     ]
+    },
+    "CoordinationService.db_path": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 494,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "CoordinationService.delete_task_edge": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 2157,
+     "lines": [
+      11,
+      11
+     ]
+    },
+    "CoordinationService.ensure_agent_known": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 781,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CoordinationService.find_agent_name_collisions": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 818,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CoordinationService.get_agent": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 797,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CoordinationService.get_audit_log": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 2756,
+     "lines": [
+      19,
+      22
+     ]
+    },
+    "CoordinationService.get_retrieval_count": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 2814,
+     "lines": [
+      5,
+      8
+     ]
+    },
+    "CoordinationService.get_stats": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 2835,
+     "lines": [
+      15,
+      15
+     ]
+    },
+    "CoordinationService.get_task": {
+     "branches": [
+      5,
+      6
+     ],
+     "line": 1030,
+     "lines": [
+      18,
+      18
+     ]
+    },
+    "CoordinationService.get_task_status": {
+     "branches": [
+      12,
+      12
+     ],
+     "line": 1682,
+     "lines": [
+      30,
+      30
+     ]
+    },
+    "CoordinationService.initialize": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 500,
+     "lines": [
+      15,
+      17
+     ]
+    },
+    "CoordinationService.list_agents": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 801,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CoordinationService.list_blocked": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 2386,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "CoordinationService.list_children": {
+     "branches": [
+      9,
+      10
+     ],
+     "line": 2581,
+     "lines": [
+      19,
+      20
+     ]
+    },
+    "CoordinationService.list_findings": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1993,
+     "lines": [
+      11,
+      11
+     ]
+    },
+    "CoordinationService.list_ready": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 2351,
+     "lines": [
+      11,
+      11
+     ]
+    },
+    "CoordinationService.list_task_edges": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 2196,
+     "lines": [
+      16,
+      16
+     ]
+    },
+    "CoordinationService.list_tasks": {
+     "branches": [
+      18,
+      18
+     ],
+     "line": 1554,
+     "lines": [
+      36,
+      36
+     ]
+    },
+    "CoordinationService.log_access": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 2695,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "CoordinationService.log_access_batch": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 2722,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "CoordinationService.newly_reblocked_by": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 1518,
+     "lines": [
+      14,
+      14
+     ]
+    },
+    "CoordinationService.newly_unblocked_by": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 2561,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "CoordinationService.post_finding": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1956,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "CoordinationService.register_agent": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 785,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CoordinationService.release_claim": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1913,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "CoordinationService.renew_claim": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 1850,
+     "lines": [
+      16,
+      18
+     ]
+    },
+    "CoordinationService.reopen_task": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 1459,
+     "lines": [
+      22,
+      22
+     ]
+    },
+    "CoordinationService.resolve_task_id": {
+     "branches": [
+      9,
+      10
+     ],
+     "line": 963,
+     "lines": [
+      19,
+      20
+     ]
+    },
+    "CoordinationService.resolve_task_id_lenient": {
+     "branches": [
+      1,
+      6
+     ],
+     "line": 1003,
+     "lines": [
+      2,
+      13
+     ]
+    },
+    "CoordinationService.spawn_task": {
+     "branches": [
+      11,
+      12
+     ],
+     "line": 2625,
+     "lines": [
+      19,
+      19
+     ]
+    },
+    "CoordinationService.update_task": {
+     "branches": [
+      10,
+      10
+     ],
+     "line": 1076,
+     "lines": [
+      22,
+      22
+     ]
+    },
+    "CoordinationService.upsert_task_edge": {
+     "branches": [
+      18,
+      18
+     ],
+     "line": 2028,
+     "lines": [
+      33,
+      33
+     ]
+    },
+    "_advance_stamp": {
+     "branches": [
+      6,
+      8
+     ],
+     "line": 317,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "_decode_metadata": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 371,
+     "lines": [
+      12,
+      15
+     ]
+    },
+    "_json_path_for_key": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 343,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "_json_type_label": {
+     "branches": [
+      5,
+      6
+     ],
+     "line": 355,
+     "lines": [
+      6,
+      7
+     ]
+    },
+    "_metadata_match_clause": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 443,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "_reject_scheduling_metadata": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 92,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "_task_row_to_dict": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 410,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "_validate_gate_metadata": {
+     "branches": [
+      7,
+      8
+     ],
+     "line": 111,
+     "lines": [
+      12,
+      13
+     ]
+    }
+   },
+   "lines": [
+    986,
+    1031
+   ]
+  },
+  "src/lithos/corpus_index.py": {
+   "branches": [
+    144,
+    166
+   ],
+   "functions": {
+    "CachedMeta.from_frontmatter": {
+     "branches": [
+      6,
+      8
+     ],
+     "line": 112,
+     "lines": [
+      21,
+      25
+     ]
+    },
+    "CachedMeta.from_metadata": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 86,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 197,
+     "lines": [
+      19,
+      19
+     ]
+    },
+    "CorpusIndex._auto_resolve": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 388,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "CorpusIndex._classify_and_log": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 371,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "CorpusIndex._classify_provenance": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 352,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "CorpusIndex.add_document": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 437,
+     "lines": [
+      12,
+      12
+     ]
+    },
+    "CorpusIndex.all_slugs": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 689,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "CorpusIndex.all_tags": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 794,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "CorpusIndex.candidate_ids": {
+     "branches": [
+      27,
+      28
+     ],
+     "line": 279,
+     "lines": [
+      28,
+      29
+     ]
+    },
+    "CorpusIndex.clear_source_urls_for": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 544,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "CorpusIndex.deindex_doc": {
+     "branches": [
+      11,
+      12
+     ],
+     "line": 249,
+     "lines": [
+      17,
+      18
+     ]
+    },
+    "CorpusIndex.deindex_doc._discard": {
+     "branches": [
+      5,
+      6
+     ],
+     "line": 252,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "CorpusIndex.derived_docs": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 725,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.doc_sources": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 717,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.document_count": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 663,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.entities_candidate_ids": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 342,
+     "lines": [
+      2,
+      3
+     ]
+    },
+    "CorpusIndex.get_cached_meta": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 654,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.has_document": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 697,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.has_unresolved_source": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 738,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.id_by_relpath": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 681,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.id_by_slug": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 677,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.id_by_source_url": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 709,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.index_doc": {
+     "branches": [
+      12,
+      12
+     ],
+     "line": 230,
+     "lines": [
+      15,
+      15
+     ]
+    },
+    "CorpusIndex.iter_cached_meta": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 658,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.iter_doc_ids": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 701,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.iter_doc_sources": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 721,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.iter_source_urls": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 713,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.match_id_prefix": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 705,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.metadata_candidate_ids": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 334,
+     "lines": [
+      2,
+      3
+     ]
+    },
+    "CorpusIndex.next_seq": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 223,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "CorpusIndex.provenance_neighbours": {
+     "branches": [
+      22,
+      24
+     ],
+     "line": 742,
+     "lines": [
+      29,
+      29
+     ]
+    },
+    "CorpusIndex.rebuild": {
+     "branches": [
+      17,
+      18
+     ],
+     "line": 553,
+     "lines": [
+      56,
+      58
+     ]
+    },
+    "CorpusIndex.reindex_document": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 467,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "CorpusIndex.relpath_of": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 685,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.remove_document": {
+     "branches": [
+      4,
+      6
+     ],
+     "line": 479,
+     "lines": [
+      14,
+      14
+     ]
+    },
+    "CorpusIndex.remove_provenance": {
+     "branches": [
+      5,
+      10
+     ],
+     "line": 394,
+     "lines": [
+      7,
+      10
+     ]
+    },
+    "CorpusIndex.remove_source_url": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 539,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "CorpusIndex.replace_provenance": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 412,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "CorpusIndex.reroute_slug": {
+     "branches": [
+      2,
+      4
+     ],
+     "line": 528,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "CorpusIndex.reroute_slug_for": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 517,
+     "lines": [
+      3,
+      4
+     ]
+    },
+    "CorpusIndex.set_path": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 505,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "CorpusIndex.set_source_url": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 535,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.set_title": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 501,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.source_url_owner": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 549,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.stale_document_count": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 668,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "CorpusIndex.sync_provenance": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 421,
+     "lines": [
+      4,
+      6
+     ]
+    },
+    "CorpusIndex.title_by_id": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 693,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIndex.unresolved_sources": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 729,
+     "lines": [
+      2,
+      2
+     ]
+    }
+   },
+   "lines": [
+    395,
+    412
+   ]
+  },
+  "src/lithos/edge_store.py": {
+   "branches": [
+    30,
+    30
+   ],
+   "functions": {
+    "EdgeStore.adjust_weight": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 413,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "EdgeStore.count": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 381,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "EdgeStore.db_path": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 66,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "EdgeStore.delete_edges": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 394,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "EdgeStore.get_edge": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 283,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "EdgeStore.list_edges": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 331,
+     "lines": [
+      21,
+      21
+     ]
+    },
+    "EdgeStore.list_edges_between": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 436,
+     "lines": [
+      17,
+      17
+     ]
+    },
+    "EdgeStore.retract_inferred": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 250,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "EdgeStore.update_conflict_resolution": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 311,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "EdgeStore.upsert": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 73,
+     "lines": [
+      12,
+      12
+     ]
+    },
+    "EdgeStore.upsert_inferred": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 181,
+     "lines": [
+      14,
+      14
+     ]
+    },
+    "_generate_edge_id": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 28,
+     "lines": [
+      1,
+      1
+     ]
+    }
+   },
+   "lines": [
+    132,
+    132
+   ]
+  },
+  "src/lithos/envelopes.py": {
+   "branches": [
+    2,
+    2
+   ],
+   "functions": {
+    "coordination_error_envelope": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 58,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "error_envelope": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 35,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "invalid_input_envelope": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 47,
+     "lines": [
+      1,
+      1
+     ]
+    }
+   },
+   "lines": [
+    13,
+    13
+   ]
+  },
+  "src/lithos/errors.py": {
+   "branches": [
+    0,
+    0
+   ],
+   "functions": {
+    "AgentIdError.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 174,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "AmbiguousIdPrefixError.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 205,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "CoordinationError.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 153,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "CorpusScanError.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 134,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "EmbeddingModelMismatchError.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 100,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "IndexingError.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 78,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "IndexingError.__str__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 82,
+     "lines": [
+      0,
+      2
+     ]
+    },
+    "ScoutFailure.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 248,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "SearchBackendError.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 44,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "SearchBackendError.__str__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 48,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "SlugCollisionError.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 61,
+     "lines": [
+      3,
+      3
+     ]
+    }
+   },
+   "lines": [
+    63,
+    65
+   ]
+  },
+  "src/lithos/events.py": {
+   "branches": [
+    24,
+    26
+   ],
+   "functions": {
+    "EventBus.__init__": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 159,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "EventBus._get_subscriber_id": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 293,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "EventBus._matches": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 347,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "EventBus.active_subscriber_count": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 342,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "EventBus.emit": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 177,
+     "lines": [
+      19,
+      24
+     ]
+    },
+    "EventBus.enabled": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 174,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "EventBus.get_buffer_utilisation": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 300,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "EventBus.get_buffered_since": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 312,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "EventBus.get_drop_count": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 286,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "EventBus.subscribe": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 237,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "EventBus.unsubscribe": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 275,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "make_edge_upserted_event": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 95,
+     "lines": [
+      1,
+      1
+     ]
+    }
+   },
+   "lines": [
+    128,
+    135
+   ]
+  },
+  "src/lithos/frontmatter_codec.py": {
+   "branches": [
+    127,
+    154
+   ],
+   "functions": {
+    "KnowledgeDocument.full_content": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 760,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeDocument.slug": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 755,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "KnowledgeMetadata.from_dict": {
+     "branches": [
+      16,
+      20
+     ],
+     "line": 662,
+     "lines": [
+      38,
+      39
+     ]
+    },
+    "KnowledgeMetadata.is_stale": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 605,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "KnowledgeMetadata.to_dict": {
+     "branches": [
+      25,
+      26
+     ],
+     "line": 611,
+     "lines": [
+      28,
+      28
+     ]
+    },
+    "WikiLink.display_text": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 461,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "_parse_confidence": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 151,
+     "lines": [
+      16,
+      16
+     ]
+    },
+    "_parse_version": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 102,
+     "lines": [
+      4,
+      9
+     ]
+    },
+    "apply_lcma_defaults": {
+     "branches": [
+      10,
+      10
+     ],
+     "line": 765,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "canonical_metadata_value": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 370,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "decode": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 798,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "derive_namespace": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 553,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "encode": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 849,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "extract_extra": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 340,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "extract_title_from_content": {
+     "branches": [
+      4,
+      6
+     ],
+     "line": 477,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "normalize_datetime": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 86,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "normalize_derived_from_ids_lenient": {
+     "branches": [
+      10,
+      10
+     ],
+     "line": 191,
+     "lines": [
+      25,
+      25
+     ]
+    },
+    "normalize_url": {
+     "branches": [
+      10,
+      10
+     ],
+     "line": 399,
+     "lines": [
+      21,
+      21
+     ]
+    },
+    "normalize_yaml_dates": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 349,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "normalize_yaml_dates._norm": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 360,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "parse_str_list": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 121,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "parse_wiki_links": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 466,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "path_derived_id": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 789,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "slugify": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 538,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "truncate_content": {
+     "branches": [
+      4,
+      12
+     ],
+     "line": 499,
+     "lines": [
+      10,
+      18
+     ]
+    },
+    "validate_confidence": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 261,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "validate_derived_from_ids": {
+     "branches": [
+      9,
+      10
+     ],
+     "line": 280,
+     "lines": [
+      17,
+      18
+     ]
+    },
+    "validate_extra_metadata": {
+     "branches": [
+      4,
+      6
+     ],
+     "line": 236,
+     "lines": [
+      5,
+      7
+     ]
+    },
+    "validate_metadata_match": {
+     "branches": [
+      0,
+      8
+     ],
+     "line": 317,
+     "lines": [
+      0,
+      7
+     ]
+    }
+   },
+   "lines": [
+    342,
+    368
+   ]
+  },
+  "src/lithos/graph.py": {
+   "branches": [
+    126,
+    156
+   ],
+   "functions": {
+    "GraphReconcilePlan.is_noop": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 84,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "GraphReconcilePlan.needs_rebuild": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 89,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeGraph.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 117,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "KnowledgeGraph._apply_reconcile": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 852,
+     "lines": [
+      13,
+      13
+     ]
+    },
+    "KnowledgeGraph._get_reachable_nodes": {
+     "branches": [
+      13,
+      16
+     ],
+     "line": 474,
+     "lines": [
+      30,
+      35
+     ]
+    },
+    "KnowledgeGraph._maybe_flush": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 230,
+     "lines": [
+      4,
+      5
+     ]
+    },
+    "KnowledgeGraph._plan_reconcile_to": {
+     "branches": [
+      18,
+      20
+     ],
+     "line": 759,
+     "lines": [
+      29,
+      31
+     ]
+    },
+    "KnowledgeGraph._remove_node_lookups": {
+     "branches": [
+      11,
+      18
+     ],
+     "line": 309,
+     "lines": [
+      15,
+      17
+     ]
+    },
+    "KnowledgeGraph._resolve_pending_links": {
+     "branches": [
+      10,
+      10
+     ],
+     "line": 332,
+     "lines": [
+      17,
+      17
+     ]
+    },
+    "KnowledgeGraph.add_document": {
+     "branches": [
+      12,
+      18
+     ],
+     "line": 245,
+     "lines": [
+      30,
+      32
+     ]
+    },
+    "KnowledgeGraph.clear": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 580,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "KnowledgeGraph.config": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 135,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeGraph.edge_count": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 599,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeGraph.find_orphans": {
+     "branches": [
+      5,
+      6
+     ],
+     "line": 659,
+     "lines": [
+      8,
+      9
+     ]
+    },
+    "KnowledgeGraph.find_path": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 644,
+     "lines": [
+      6,
+      7
+     ]
+    },
+    "KnowledgeGraph.get_ambiguous_links": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 565,
+     "lines": [
+      4,
+      6
+     ]
+    },
+    "KnowledgeGraph.get_broken_links": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 540,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "KnowledgeGraph.get_doc_ids": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 591,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeGraph.get_incoming_links": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 620,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "KnowledgeGraph.get_links": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 446,
+     "lines": [
+      11,
+      11
+     ]
+    },
+    "KnowledgeGraph.get_most_linked": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 692,
+     "lines": [
+      8,
+      9
+     ]
+    },
+    "KnowledgeGraph.get_neighbors": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 629,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "KnowledgeGraph.get_node_data": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 732,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeGraph.get_outgoing_links": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 611,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "KnowledgeGraph.get_stats": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 679,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "KnowledgeGraph.get_subgraph": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 717,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeGraph.get_unresolved_links": {
+     "branches": [
+      7,
+      8
+     ],
+     "line": 740,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "KnowledgeGraph.graph": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 144,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "KnowledgeGraph.graph_cache_path": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 139,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeGraph.has_edge": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 607,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeGraph.has_node": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 603,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeGraph.load_cache": {
+     "branches": [
+      4,
+      6
+     ],
+     "line": 151,
+     "lines": [
+      18,
+      23
+     ]
+    },
+    "KnowledgeGraph.node_count": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 595,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeGraph.remove_document": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 373,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "KnowledgeGraph.resolve_link": {
+     "branches": [
+      11,
+      14
+     ],
+     "line": 387,
+     "lines": [
+      23,
+      29
+     ]
+    },
+    "KnowledgeGraph.save_cache": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 193,
+     "lines": [
+      12,
+      16
+     ]
+    }
+   },
+   "lines": [
+    395,
+    427
+   ]
+  },
+  "src/lithos/id_resolution.py": {
+   "branches": [
+    19,
+    20
+   ],
+   "functions": {
+    "PathPrefixIndex.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 95,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "PathPrefixIndex._ensure_sorted": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 99,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "PathPrefixIndex.add": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 104,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "PathPrefixIndex.clear": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 115,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "PathPrefixIndex.discard": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 109,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "PathPrefixIndex.match": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 119,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "PrefixIndex.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 54,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "PrefixIndex.__len__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 57,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "PrefixIndex.add": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 60,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "PrefixIndex.discard": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 66,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "PrefixIndex.match": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 76,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "PrefixIndex.rebuild": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 72,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "prefix_upper_bound": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 28,
+     "lines": [
+      8,
+      8
+     ]
+    }
+   },
+   "lines": [
+    66,
+    66
+   ]
+  },
+  "src/lithos/intake.py": {
+   "branches": [
+    13,
+    16
+   ],
+   "functions": {
+    "CorpusIntake.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 206,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "CorpusIntake._emit": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 706,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "CorpusIntake.assert_edge": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 561,
+     "lines": [
+      13,
+      13
+     ]
+    },
+    "CorpusIntake.assert_inferred_edge": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 624,
+     "lines": [
+      16,
+      16
+     ]
+    },
+    "CorpusIntake.delete": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 233,
+     "lines": [
+      13,
+      13
+     ]
+    },
+    "CorpusIntake.edge_store": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 223,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CorpusIntake.note_update": {
+     "branches": [
+      2,
+      4
+     ],
+     "line": 457,
+     "lines": [
+      20,
+      26
+     ]
+    },
+    "CorpusIntake.retract_inferred_edges": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 677,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "CorpusIntake.write": {
+     "branches": [
+      7,
+      8
+     ],
+     "line": 273,
+     "lines": [
+      44,
+      45
+     ]
+    }
+   },
+   "lines": [
+    215,
+    222
+   ]
+  },
+  "src/lithos/knowledge.py": {
+   "branches": [
+    187,
+    210
+   ],
+   "functions": {
+    "KnowledgeManager.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 275,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "KnowledgeManager._release_previous_identity": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1213,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "KnowledgeManager._resolve_safe_path": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 339,
+     "lines": [
+      6,
+      7
+     ]
+    },
+    "KnowledgeManager._resolve_url_ownership": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 351,
+     "lines": [
+      7,
+      10
+     ]
+    },
+    "KnowledgeManager._scan_existing": {
+     "branches": [
+      7,
+      8
+     ],
+     "line": 298,
+     "lines": [
+      17,
+      20
+     ]
+    },
+    "KnowledgeManager._sync_from_disk_unlocked": {
+     "branches": [
+      7,
+      8
+     ],
+     "line": 1148,
+     "lines": [
+      29,
+      32
+     ]
+    },
+    "KnowledgeManager.apply_reconcile": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 247,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "KnowledgeManager.create": {
+     "branches": [
+      18,
+      18
+     ],
+     "line": 388,
+     "lines": [
+      53,
+      53
+     ]
+    },
+    "KnowledgeManager.delete": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 916,
+     "lines": [
+      20,
+      22
+     ]
+    },
+    "KnowledgeManager.document_count": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1381,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeManager.duplicate_url_count": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 294,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeManager.entities_candidate_ids": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1067,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "KnowledgeManager.find_by_source_url": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1105,
+     "lines": [
+      10,
+      12
+     ]
+    },
+    "KnowledgeManager.get_all_slugs": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1262,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "KnowledgeManager.get_all_tags": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1101,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeManager.get_cached_meta": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1366,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeManager.get_derived_docs": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1281,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeManager.get_doc_sources": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1268,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeManager.get_id_by_path": {
+     "branches": [
+      2,
+      4
+     ],
+     "line": 1247,
+     "lines": [
+      4,
+      9
+     ]
+    },
+    "KnowledgeManager.get_id_by_slug": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1243,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeManager.get_title_by_id": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1295,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeManager.get_unresolved_sources": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1285,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "KnowledgeManager.has_document": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1299,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeManager.iter_cached_meta": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1376,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeManager.iter_doc_ids": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1358,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeManager.iter_doc_sources": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1272,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeManager.iter_source_urls": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1362,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeManager.list_all": {
+     "branches": [
+      17,
+      20
+     ],
+     "line": 959,
+     "lines": [
+      33,
+      36
+     ]
+    },
+    "KnowledgeManager.metadata_candidate_ids": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1057,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "KnowledgeManager.plan_reconcile": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 219,
+     "lines": [
+      12,
+      12
+     ]
+    },
+    "KnowledgeManager.provenance_neighbours": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1289,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "KnowledgeManager.read": {
+     "branches": [
+      12,
+      14
+     ],
+     "line": 584,
+     "lines": [
+      19,
+      21
+     ]
+    },
+    "KnowledgeManager.rescan": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1390,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeManager.resolve_id": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 1303,
+     "lines": [
+      11,
+      11
+     ]
+    },
+    "KnowledgeManager.resolve_id_lenient": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 1333,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "KnowledgeManager.scan_corpus": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 198,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "KnowledgeManager.scope_ids": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1077,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeManager.stale_document_count": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1386,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "KnowledgeManager.sync_from_disk": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1126,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "KnowledgeManager.to_indexable": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 175,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "KnowledgeManager.update": {
+     "branches": [
+      78,
+      90
+     ],
+     "line": 633,
+     "lines": [
+      116,
+      126
+     ]
+    },
+    "_UnsetType.__new__": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 139,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_atomic_write": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 71,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "markdown_files": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 84,
+     "lines": [
+      1,
+      1
+     ]
+    }
+   },
+   "lines": [
+    510,
+    549
+   ]
+  },
+  "src/lithos/lcma/__init__.py": {
+   "branches": [
+    0,
+    0
+   ],
+   "functions": {},
+   "lines": [
+    3,
+    3
+   ]
+  },
+  "src/lithos/lcma/call_log.py": {
+   "branches": [
+    18,
+    18
+   ],
+   "functions": {
+    "BlobStore.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 120,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "BlobStore.get": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 153,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "BlobStore.path_for": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 127,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "BlobStore.put": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 130,
+     "lines": [
+      11,
+      15
+     ]
+    },
+    "BlobStore.root": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 124,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "BlobStore.sweep": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 159,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "BlobStore.usage": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 172,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "CallLogWriter.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 187,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "CallLogWriter.blobs": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 197,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CallLogWriter.for_store": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 192,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "CallLogWriter.record": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 200,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "CallLogWriter.sweep": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 215,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "LlmCall.__post_init__": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 79,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "LlmCall.as_row": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 83,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "encode_request": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 112,
+     "lines": [
+      1,
+      1
+     ]
+    }
+   },
+   "lines": [
+    113,
+    118
+   ]
+  },
+  "src/lithos/lcma/edge_inference.py": {
+   "branches": [
+    76,
+    86
+   ],
+   "functions": {
+    "EdgeInferenceEngine.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 403,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "EdgeInferenceEngine._count_call": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 788,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "EdgeInferenceEngine._current_version": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 736,
+     "lines": [
+      3,
+      5
+     ]
+    },
+    "EdgeInferenceEngine._gather_candidates": {
+     "branches": [
+      4,
+      6
+     ],
+     "line": 681,
+     "lines": [
+      10,
+      12
+     ]
+    },
+    "EdgeInferenceEngine._log_call": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 748,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "EdgeInferenceEngine._maybe_infer": {
+     "branches": [
+      20,
+      22
+     ],
+     "line": 452,
+     "lines": [
+      63,
+      66
+     ]
+    },
+    "EdgeInferenceEngine._namespace_of": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 744,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "EdgeInferenceEngine._reconcile_pairs": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 598,
+     "lines": [
+      15,
+      15
+     ]
+    },
+    "EdgeInferenceEngine._skip": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 783,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "EdgeInferenceEngine._with_note": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 728,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "EdgeInferenceEngine._write_edge": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 642,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "EdgeInferenceEngine.call_log": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 427,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "EdgeInferenceEngine.close": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 441,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "EdgeInferenceEngine.maybe_infer": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 444,
+     "lines": [
+      2,
+      4
+     ]
+    },
+    "EdgeInferenceEngine.reset_drain_counter": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 437,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "EdgeInferenceEngine.sweep_call_log": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 430,
+     "lines": [
+      3,
+      4
+     ]
+    },
+    "NeighbourInfo.view": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 172,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "build_adjudication_prompt": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 237,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "edge_endpoints": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 382,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "parse_adjudications": {
+     "branches": [
+      22,
+      24
+     ],
+     "line": 301,
+     "lines": [
+      47,
+      52
+     ]
+    },
+    "prefilter_candidates": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 196,
+     "lines": [
+      12,
+      12
+     ]
+    },
+    "request_payload": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 265,
+     "lines": [
+      1,
+      1
+     ]
+    }
+   },
+   "lines": [
+    276,
+    293
+   ]
+  },
+  "src/lithos/lcma/edge_reinforce.py": {
+   "branches": [
+    2,
+    2
+   ],
+   "functions": {
+    "reinforce_related_edge": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 25,
+     "lines": [
+      7,
+      7
+     ]
+    }
+   },
+   "lines": [
+    11,
+    11
+   ]
+  },
+  "src/lithos/lcma/enrich.py": {
+   "branches": [
+    119,
+    138
+   ],
+   "functions": {
+    "EnrichWorker.__init__": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 135,
+     "lines": [
+      15,
+      15
+     ]
+    },
+    "EnrichWorker._apply_decay": {
+     "branches": [
+      12,
+      16
+     ],
+     "line": 493,
+     "lines": [
+      25,
+      28
+     ]
+    },
+    "EnrichWorker._consolidate_task": {
+     "branches": [
+      18,
+      20
+     ],
+     "line": 720,
+     "lines": [
+      34,
+      35
+     ]
+    },
+    "EnrichWorker._consume_events": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 218,
+     "lines": [
+      9,
+      10
+     ]
+    },
+    "EnrichWorker._drain_loop": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 303,
+     "lines": [
+      6,
+      10
+     ]
+    },
+    "EnrichWorker._emit_salience_distribution": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 553,
+     "lines": [
+      6,
+      9
+     ]
+    },
+    "EnrichWorker._enrich_node": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 438,
+     "lines": [
+      15,
+      15
+     ]
+    },
+    "EnrichWorker._extract_entities": {
+     "branches": [
+      12,
+      12
+     ],
+     "line": 570,
+     "lines": [
+      20,
+      20
+     ]
+    },
+    "EnrichWorker._handle_event": {
+     "branches": [
+      16,
+      18
+     ],
+     "line": 231,
+     "lines": [
+      28,
+      28
+     ]
+    },
+    "EnrichWorker._record_drain_metrics": {
+     "branches": [
+      8,
+      14
+     ],
+     "line": 395,
+     "lines": [
+      19,
+      26
+     ]
+    },
+    "EnrichWorker._sweep_loop": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 635,
+     "lines": [
+      6,
+      12
+     ]
+    },
+    "EnrichWorker._warn_exhausted": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 424,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "EnrichWorker.drain": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 316,
+     "lines": [
+      41,
+      49
+     ]
+    },
+    "EnrichWorker.full_sweep": {
+     "branches": [
+      7,
+      8
+     ],
+     "line": 650,
+     "lines": [
+      27,
+      29
+     ]
+    },
+    "EnrichWorker.start": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 177,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "EnrichWorker.stop": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 193,
+     "lines": [
+      14,
+      14
+     ]
+    },
+    "_resolve_node_id": {
+     "branches": [
+      18,
+      20
+     ],
+     "line": 79,
+     "lines": [
+      25,
+      28
+     ]
+    }
+   },
+   "lines": [
+    340,
+    380
+   ]
+  },
+  "src/lithos/lcma/entities.py": {
+   "branches": [
+    88,
+    92
+   ],
+   "functions": {
+    "_cap_entities": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 393,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "_clean_candidate": {
+     "branches": [
+      14,
+      16
+     ],
+     "line": 227,
+     "lines": [
+      18,
+      20
+     ]
+    },
+    "_download_model": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 158,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "_drop_subsumed_singles": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 374,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "_get_nlp": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 194,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "_heuristic_entities": {
+     "branches": [
+      16,
+      18
+     ],
+     "line": 337,
+     "lines": [
+      22,
+      22
+     ]
+    },
+    "_is_noise_word": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 222,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "_load_model": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 177,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "_mid_sentence_count": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 264,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "_ner_entities": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 312,
+     "lines": [
+      14,
+      14
+     ]
+    },
+    "_ner_entities._heading_to_sentence": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 318,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "_stop_words": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 213,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "_strip_reference_section": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 276,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "_strip_structure": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 306,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "_structural_labels": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 294,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "_wiki_target_is_entity": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 112,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "extract_entities": {
+     "branches": [
+      12,
+      12
+     ],
+     "line": 412,
+     "lines": [
+      26,
+      26
+     ]
+    }
+   },
+   "lines": [
+    215,
+    217
+   ]
+  },
+  "src/lithos/lcma/eval/__init__.py": {
+   "branches": [
+    0,
+    0
+   ],
+   "functions": {},
+   "lines": [
+    0,
+    0
+   ]
+  },
+  "src/lithos/lcma/eval/cases.py": {
+   "branches": [
+    52,
+    54
+   ],
+   "functions": {
+    "Case.focus_view": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 50,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "Case.n_candidates": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 47,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "Case.neighbours": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 54,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "Case.reference_answers": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 70,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "Label.directed": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 104,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "Label.slot": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 100,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_digest": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 187,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_read_jsonl": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 220,
+     "lines": [
+      13,
+      13
+     ]
+    },
+    "case_from_dict": {
+     "branches": [
+      12,
+      12
+     ],
+     "line": 108,
+     "lines": [
+      20,
+      20
+     ]
+    },
+    "cases_fingerprint": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 193,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "check_labels_cover_cases": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 259,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "label_from_dict": {
+     "branches": [
+      15,
+      16
+     ],
+     "line": 148,
+     "lines": [
+      24,
+      25
+     ]
+    },
+    "labels_fingerprint": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 213,
+     "lines": [
+      2,
+      3
+     ]
+    },
+    "load_cases": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 236,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "load_labels": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 246,
+     "lines": [
+      9,
+      9
+     ]
+    }
+   },
+   "lines": [
+    153,
+    155
+   ]
+  },
+  "src/lithos/lcma/eval/compare.py": {
+   "branches": [
+    64,
+    66
+   ],
+   "functions": {
+    "_agreement": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 69,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_clear_gains": {
+     "branches": [
+      7,
+      8
+     ],
+     "line": 159,
+     "lines": [
+      8,
+      9
+     ]
+    },
+    "_fmt": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 212,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "agreement_basis": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 73,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "comparison_rows": {
+     "branches": [
+      10,
+      10
+     ],
+     "line": 264,
+     "lines": [
+      14,
+      14
+     ]
+    },
+    "evidence_mismatch": {
+     "branches": [
+      16,
+      16
+     ],
+     "line": 184,
+     "lines": [
+      19,
+      19
+     ]
+    },
+    "format_comparison": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 300,
+     "lines": [
+      16,
+      16
+     ]
+    },
+    "format_run_summary": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 220,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "format_run_summary.pct": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 226,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "gate": {
+     "branches": [
+      10,
+      10
+     ],
+     "line": 80,
+     "lines": [
+      35,
+      35
+     ]
+    },
+    "gate.pct": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 88,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "load_policy": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 35,
+     "lines": [
+      11,
+      11
+     ]
+    }
+   },
+   "lines": [
+    153,
+    154
+   ]
+  },
+  "src/lithos/lcma/eval/export.py": {
+   "branches": [
+    10,
+    10
+   ],
+   "functions": {
+    "case_from_call": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 25,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "export_cases": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 67,
+     "lines": [
+      20,
+      20
+     ]
+    }
+   },
+   "lines": [
+    40,
+    40
+   ]
+  },
+  "src/lithos/lcma/eval/prices.py": {
+   "branches": [
+    7,
+    8
+   ],
+   "functions": {
+    "cost_per_1k_calls": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 46,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "load_prices": {
+     "branches": [
+      5,
+      6
+     ],
+     "line": 23,
+     "lines": [
+      12,
+      13
+     ]
+    }
+   },
+   "lines": [
+    28,
+    29
+   ]
+  },
+  "src/lithos/lcma/eval/report.py": {
+   "branches": [
+    10,
+    10
+   ],
+   "functions": {
+    "_opt_str": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 71,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "format_report": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 75,
+     "lines": [
+      13,
+      13
+     ]
+    },
+    "summarize_calls": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 19,
+     "lines": [
+      18,
+      18
+     ]
+    }
+   },
+   "lines": [
+    41,
+    41
+   ]
+  },
+  "src/lithos/lcma/eval/retrieval/__init__.py": {
+   "branches": [
+    0,
+    0
+   ],
+   "functions": {},
+   "lines": [
+    0,
+    0
+   ]
+  },
+  "src/lithos/lcma/eval/retrieval/cases.py": {
+   "branches": [
+    48,
+    54
+   ],
+   "functions": {
+    "MethodRun.ids": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 73,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "Query.namespace_filter": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 43,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "Query.path_prefix": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 53,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "Query.tags": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 48,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "RetrievalCase.pooled_ids": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 90,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "RetrievalLabel.gain": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 112,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_digest": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 297,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_ranked_from_dict": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 130,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "case_from_dict": {
+     "branches": [
+      4,
+      6
+     ],
+     "line": 142,
+     "lines": [
+      6,
+      8
+     ]
+    },
+    "case_to_dict": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 170,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "cases_fingerprint": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 303,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "check_labels_cover_cases": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 271,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "label_from_dict": {
+     "branches": [
+      5,
+      6
+     ],
+     "line": 192,
+     "lines": [
+      6,
+      7
+     ]
+    },
+    "labels_fingerprint": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 322,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "load_queries": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 229,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "load_retrieval_cases": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 239,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "load_retrieval_labels": {
+     "branches": [
+      7,
+      8
+     ],
+     "line": 255,
+     "lines": [
+      10,
+      11
+     ]
+    },
+    "query_from_dict": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 116,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "read_jsonl": {
+     "branches": [
+      4,
+      6
+     ],
+     "line": 210,
+     "lines": [
+      7,
+      9
+     ]
+    },
+    "unlabelled_slots": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 285,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "write_jsonl": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 222,
+     "lines": [
+      4,
+      4
+     ]
+    }
+   },
+   "lines": [
+    162,
+    168
+   ]
+  },
+  "src/lithos/lcma/eval/retrieval/pool.py": {
+   "branches": [
+    0,
+    20
+   ],
+   "functions": {
+    "Retriever.__call__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 35,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "_ranked": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 58,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "_ranked_retrieve": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 65,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "_timed": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 78,
+     "lines": [
+      0,
+      3
+     ]
+    },
+    "note_views": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 141,
+     "lines": [
+      0,
+      10
+     ]
+    },
+    "pool_queries": {
+     "branches": [
+      0,
+      8
+     ],
+     "line": 171,
+     "lines": [
+      0,
+      13
+     ]
+    },
+    "run_methods": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 84,
+     "lines": [
+      0,
+      11
+     ]
+    },
+    "run_methods.hybrid": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 101,
+     "lines": [
+      0,
+      4
+     ]
+    },
+    "run_methods.retrieve_": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 121,
+     "lines": [
+      0,
+      3
+     ]
+    },
+    "run_methods.semantic": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 109,
+     "lines": [
+      0,
+      4
+     ]
+    },
+    "snapshot_info": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 162,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "vector_similarity": {
+     "branches": [
+      0,
+      4
+     ],
+     "line": 49,
+     "lines": [
+      0,
+      5
+     ]
+    }
+   },
+   "lines": [
+    21,
+    78
+   ]
+  },
+  "src/lithos/lcma/eval/retrieval/report.py": {
+   "branches": [
+    11,
+    12
+   ],
+   "functions": {
+    "_fmt": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 70,
+     "lines": [
+      4,
+      5
+     ]
+    },
+    "_metrics_table": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 78,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "build_run_document": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 22,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "format_report": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 101,
+     "lines": [
+      12,
+      12
+     ]
+    },
+    "write_run": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 63,
+     "lines": [
+      4,
+      4
+     ]
+    }
+   },
+   "lines": [
+    43,
+    44
+   ]
+  },
+  "src/lithos/lcma/eval/retrieval/scoring.py": {
+   "branches": [
+    34,
+    34
+   ],
+   "functions": {
+    "_rates": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 208,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_split_by_relevance": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 186,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "_supplied": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 203,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "_top": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 168,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "dcg": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 29,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "floor_sweep": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 230,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "grades_for": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 71,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "mean": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 59,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "ndcg_at_k": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 33,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "percentile": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 63,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "precision_at_k": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 42,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "reciprocal_rank": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 49,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "score_cases": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 141,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "score_method": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 93,
+     "lines": [
+      28,
+      28
+     ]
+    }
+   },
+   "lines": [
+    125,
+    125
+   ]
+  },
+  "src/lithos/lcma/eval/runner.py": {
+   "branches": [
+    10,
+    10
+   ],
+   "functions": {
+    "build_run_document": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 156,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "config_summary": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 141,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "load_run": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 199,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "messages_for": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 31,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "result_from_llm": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 44,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "results_from_recorded": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 60,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "run_cases": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 90,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "run_cases.one": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 103,
+     "lines": [
+      11,
+      11
+     ]
+    },
+    "run_slug": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 136,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "write_run": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 192,
+     "lines": [
+      4,
+      4
+     ]
+    }
+   },
+   "lines": [
+    72,
+    72
+   ]
+  },
+  "src/lithos/lcma/eval/scoring.py": {
+   "branches": [
+    29,
+    30
+   ],
+   "functions": {
+    "CaseResult.answers": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 50,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_Agreement.as_dict": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 101,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_compare_slot": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 110,
+     "lines": [
+      13,
+      13
+     ]
+    },
+    "_ratio": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 85,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "classify_completion": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 55,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "compute_metrics": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 197,
+     "lines": [
+      15,
+      15
+     ]
+    },
+    "mean": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 73,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "percentile": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 77,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "score_against_labels": {
+     "branches": [
+      9,
+      10
+     ],
+     "line": 138,
+     "lines": [
+      20,
+      20
+     ]
+    },
+    "score_against_reference": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 179,
+     "lines": [
+      14,
+      14
+     ]
+    }
+   },
+   "lines": [
+    119,
+    119
+   ]
+  },
+  "src/lithos/lcma/llm.py": {
+   "branches": [
+    38,
+    40
+   ],
+   "functions": {
+    "LlmClient.__init__": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 98,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "LlmClient._parse_response": {
+     "branches": [
+      7,
+      8
+     ],
+     "line": 198,
+     "lines": [
+      16,
+      17
+     ]
+    },
+    "LlmClient._post_with_retry": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 164,
+     "lines": [
+      17,
+      17
+     ]
+    },
+    "LlmClient._redact": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 145,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "LlmClient._sanitize_error": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 151,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "LlmClient.chat": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 116,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "LlmClient.close": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 113,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "LlmResult.total_tokens": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 86,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_reasoning_tokens": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 58,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "_usage_int": {
+     "branches": [
+      7,
+      8
+     ],
+     "line": 38,
+     "lines": [
+      8,
+      9
+     ]
+    }
+   },
+   "lines": [
+    106,
+    108
+   ]
+  },
+  "src/lithos/lcma/migrations.py": {
+   "branches": [
+    11,
+    12
+   ],
+   "functions": {
+    "MigrationRegistry.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 42,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "MigrationRegistry._load": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 46,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "MigrationRegistry._save": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 57,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "MigrationRegistry.applied": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 70,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "MigrationRegistry.current_version": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 63,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "MigrationRegistry.has_applied": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 76,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "MigrationRegistry.initialize": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 96,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "MigrationRegistry.record": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 80,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "_v1_to_v2": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 111,
+     "lines": [
+      0,
+      0
+     ]
+    },
+    "run_migrations": {
+     "branches": [
+      5,
+      6
+     ],
+     "line": 126,
+     "lines": [
+      9,
+      11
+     ]
+    }
+   },
+   "lines": [
+    64,
+    66
+   ]
+  },
+  "src/lithos/lcma/note_view.py": {
+   "branches": [
+    47,
+    48
+   ],
+   "functions": {
+    "NoteView.from_dict": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 71,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "NoteView.to_dict": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 67,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_body": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 158,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "_domain": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 267,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "_join": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 176,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_new_material": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 227,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "_optional": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 272,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_prose": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 260,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_section": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 214,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "_subsection": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 170,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_without_empty_headings": {
+     "branches": [
+      12,
+      12
+     ],
+     "line": 239,
+     "lines": [
+      17,
+      17
+     ]
+    },
+    "_without_excluded": {
+     "branches": [
+      12,
+      12
+     ],
+     "line": 180,
+     "lines": [
+      18,
+      18
+     ]
+    },
+    "provenance_line": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 106,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "render_note": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 133,
+     "lines": [
+      11,
+      11
+     ]
+    },
+    "usable_content": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 93,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "view_of": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 81,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "view_sha": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 119,
+     "lines": [
+      3,
+      3
+     ]
+    }
+   },
+   "lines": [
+    136,
+    136
+   ]
+  },
+  "src/lithos/lcma/retrieve.py": {
+   "branches": [
+    61,
+    68
+   ],
+   "functions": {
+    "_days_since": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 135,
+     "lines": [
+      6,
+      9
+     ]
+    },
+    "_dominant_namespace": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 310,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "_jaccard": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 86,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "_log_scout_failure": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 364,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "_mmr_diversify": {
+     "branches": [
+      10,
+      10
+     ],
+     "line": 94,
+     "lines": [
+      20,
+      20
+     ]
+    },
+    "_record_scout_success": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 385,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "_rerank_fast": {
+     "branches": [
+      10,
+      12
+     ],
+     "line": 180,
+     "lines": [
+      32,
+      35
+     ]
+    },
+    "_run_retrieve_impl": {
+     "branches": [
+      22,
+      24
+     ],
+     "line": 410,
+     "lines": [
+      102,
+      112
+     ]
+    },
+    "_title_tokens": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 75,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "_usage_from_stats": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 154,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "compute_temperature": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 340,
+     "lines": [
+      5,
+      5
+     ]
+    }
+   },
+   "lines": [
+    242,
+    260
+   ]
+  },
+  "src/lithos/lcma/salience.py": {
+   "branches": [
+    2,
+    2
+   ],
+   "functions": {
+    "decay_amount": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 29,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "recalibration_eligible": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 53,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "usage_score": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 75,
+     "lines": [
+      7,
+      7
+     ]
+    }
+   },
+   "lines": [
+    18,
+    18
+   ]
+  },
+  "src/lithos/lcma/scouts.py": {
+   "branches": [
+    165,
+    196
+   ],
+   "functions": {
+    "_extract_domain": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 727,
+     "lines": [
+      3,
+      5
+     ]
+    },
+    "_filter_scope": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 164,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_filters": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 960,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_gate": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 126,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "_get_cached_meta": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 893,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_passes_access_scope": {
+     "branches": [
+      9,
+      10
+     ],
+     "line": 71,
+     "lines": [
+      10,
+      11
+     ]
+    },
+    "_passes_namespace_filter": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 62,
+     "lines": [
+      4,
+      5
+     ]
+    },
+    "_passes_path_prefix": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 114,
+     "lines": [
+      4,
+      5
+     ]
+    },
+    "_passes_status_filter": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 883,
+     "lines": [
+      2,
+      3
+     ]
+    },
+    "_passes_tags_filter": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 97,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "scout_coactivation": {
+     "branches": [
+      12,
+      16
+     ],
+     "line": 663,
+     "lines": [
+      17,
+      21
+     ]
+    },
+    "scout_contradictions": {
+     "branches": [
+      11,
+      12
+     ],
+     "line": 810,
+     "lines": [
+      24,
+      25
+     ]
+    },
+    "scout_exact_alias": {
+     "branches": [
+      12,
+      14
+     ],
+     "line": 282,
+     "lines": [
+      19,
+      21
+     ]
+    },
+    "scout_freshness": {
+     "branches": [
+      10,
+      12
+     ],
+     "line": 394,
+     "lines": [
+      17,
+      19
+     ]
+    },
+    "scout_graph": {
+     "branches": [
+      24,
+      28
+     ],
+     "line": 576,
+     "lines": [
+      33,
+      39
+     ]
+    },
+    "scout_graph._track": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 594,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "scout_lexical": {
+     "branches": [
+      5,
+      6
+     ],
+     "line": 232,
+     "lines": [
+      11,
+      12
+     ]
+    },
+    "scout_provenance": {
+     "branches": [
+      14,
+      18
+     ],
+     "line": 445,
+     "lines": [
+      23,
+      25
+     ]
+    },
+    "scout_source_url": {
+     "branches": [
+      19,
+      22
+     ],
+     "line": 736,
+     "lines": [
+      28,
+      30
+     ]
+    },
+    "scout_tags_recency": {
+     "branches": [
+      8,
+      10
+     ],
+     "line": 343,
+     "lines": [
+      16,
+      18
+     ]
+    },
+    "scout_task_context": {
+     "branches": [
+      16,
+      18
+     ],
+     "line": 507,
+     "lines": [
+      20,
+      22
+     ]
+    },
+    "scout_vector": {
+     "branches": [
+      5,
+      6
+     ],
+     "line": 183,
+     "lines": [
+      11,
+      12
+     ]
+    }
+   },
+   "lines": [
+    336,
+    367
+   ]
+  },
+  "src/lithos/lcma/stats.py": {
+   "branches": [
+    83,
+    90
+   ],
+   "functions": {
+    "StatsStore.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 237,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "StatsStore._migrate_add_cited_count": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1383,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "StatsStore._migrate_add_edge_inference_view_sha": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1414,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "StatsStore._migrate_add_enrich_queue_attempts": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1403,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "StatsStore._migrate_add_last_decay_applied_at": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1394,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "StatsStore._run_migrations": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 247,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "StatsStore._salience_percentile": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 961,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "StatsStore.db_path": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 244,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "StatsStore.delete_llm_calls_before": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1264,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "StatsStore.drain_pending_nodes": {
+     "branches": [
+      10,
+      10
+     ],
+     "line": 519,
+     "lines": [
+      29,
+      29
+     ]
+    },
+    "StatsStore.drain_pending_tasks": {
+     "branches": [
+      7,
+      8
+     ],
+     "line": 593,
+     "lines": [
+      21,
+      21
+     ]
+    },
+    "StatsStore.enqueue": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 493,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "StatsStore.evict_working_memory": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 368,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "StatsStore.get_cached_coactivation_pairs": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 819,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "StatsStore.get_cached_enrich_queue_depth": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 815,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "StatsStore.get_cached_working_memory_active_tasks": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 823,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "StatsStore.get_coactivated": {
+     "branches": [
+      10,
+      10
+     ],
+     "line": 427,
+     "lines": [
+      25,
+      25
+     ]
+    },
+    "StatsStore.get_enrich_items_by_ids": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 684,
+     "lines": [
+      7,
+      8
+     ]
+    },
+    "StatsStore.get_exhausted_items": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 667,
+     "lines": [
+      7,
+      8
+     ]
+    },
+    "StatsStore.get_latest_receipt": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1358,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "StatsStore.get_llm_spend": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1110,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "StatsStore.get_node_stats": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 773,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "StatsStore.get_node_stats_batch": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 783,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "StatsStore.get_receipt": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 1339,
+     "lines": [
+      11,
+      11
+     ]
+    },
+    "StatsStore.get_working_memory": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 357,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "StatsStore.has_consolidation_edge_op": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1071,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "StatsStore.has_consolidation_salience_op": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1089,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "StatsStore.has_edge_inference": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1140,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "StatsStore.increment_cited": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 988,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "StatsStore.increment_coactivation": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 406,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "StatsStore.increment_coactivation_batch": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 747,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "StatsStore.increment_ignored": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 977,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "StatsStore.increment_misleading": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 999,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "StatsStore.increment_node_stats": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 706,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "StatsStore.increment_node_stats_batch": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 722,
+     "lines": [
+      5,
+      6
+     ]
+    },
+    "StatsStore.insert_receipt": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 258,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "StatsStore.is_task_consolidated": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1054,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "StatsStore.latest_inferred_view": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1161,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "StatsStore.list_all_node_ids": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 801,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "StatsStore.list_llm_calls": {
+     "branches": [
+      12,
+      12
+     ],
+     "line": 1224,
+     "lines": [
+      25,
+      25
+     ]
+    },
+    "StatsStore.mark_task_consolidated": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1063,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "StatsStore.purge_edge_inference_log": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1287,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "StatsStore.recalibrate_salience_floor": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 875,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "StatsStore.record_consolidation_edge_op": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1080,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "StatsStore.record_consolidation_salience_op": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1098,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "StatsStore.record_edge_inference": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1182,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "StatsStore.record_llm_call": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1209,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "StatsStore.record_llm_spend": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1120,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "StatsStore.referenced_llm_blob_shas": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 1273,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "StatsStore.refresh_cached_counts": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 827,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "StatsStore.requeue_failed": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 644,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "StatsStore.salience_distribution": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 920,
+     "lines": [
+      10,
+      10
+     ]
+    },
+    "StatsStore.update_last_decay_applied_at": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1026,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "StatsStore.update_last_used_at": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1035,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "StatsStore.update_salience": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 852,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "StatsStore.update_salience_and_record_consolidation": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1309,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "StatsStore.update_spaced_rep_strength": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1010,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "StatsStore.upsert_working_memory": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 330,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_generate_receipt_id": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 208,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "extract_final_node_ids": {
+     "branches": [
+      2,
+      4
+     ],
+     "line": 213,
+     "lines": [
+      5,
+      9
+     ]
+    }
+   },
+   "lines": [
+    431,
+    443
+   ]
+  },
+  "src/lithos/lcma/utils.py": {
+   "branches": [
+    17,
+    18
+   ],
+   "functions": {
+    "merge_and_normalize": {
+     "branches": [
+      17,
+      18
+     ],
+     "line": 29,
+     "lines": [
+      28,
+      29
+     ]
+    }
+   },
+   "lines": [
+    37,
+    38
+   ]
+  },
+  "src/lithos/logging_config.py": {
+   "branches": [
+    18,
+    20
+   ],
+   "functions": {
+    "LithosJsonFormatter.add_fields": {
+     "branches": [
+      2,
+      4
+     ],
+     "line": 71,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "setup_logging": {
+     "branches": [
+      16,
+      16
+     ],
+     "line": 96,
+     "lines": [
+      26,
+      26
+     ]
+    }
+   },
+   "lines": [
+    45,
+    45
+   ]
+  },
+  "src/lithos/pipeline.py": {
+   "branches": [
+    18,
+    20
+   ],
+   "functions": {
+    "Pipeline.aclose": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 99,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "Pipeline.rebuild_views": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 63,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "build_pipeline": {
+     "branches": [
+      15,
+      16
+     ],
+     "line": 121,
+     "lines": [
+      25,
+      25
+     ]
+    }
+   },
+   "lines": [
+    61,
+    61
+   ]
+  },
+  "src/lithos/provenance.py": {
+   "branches": [
+    36,
+    38
+   ],
+   "functions": {
+    "ProvenancePlan.is_noop": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 90,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "ProvenanceProjection.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 132,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "ProvenanceProjection._apply_reconcile": {
+     "branches": [
+      11,
+      12
+     ],
+     "line": 338,
+     "lines": [
+      24,
+      26
+     ]
+    },
+    "ProvenanceProjection._has_column_drift": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 324,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "ProvenanceProjection._plan_actions": {
+     "branches": [
+      14,
+      14
+     ],
+     "line": 238,
+     "lines": [
+      27,
+      27
+     ]
+    },
+    "ProvenanceProjection._plan_reconcile_node": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 218,
+     "lines": [
+      4,
+      5
+     ]
+    },
+    "ProvenanceProjection._plan_reconcile_to": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 191,
+     "lines": [
+      12,
+      12
+     ]
+    },
+    "ProvenanceProjection.close": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 166,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "ProvenanceProjection.count": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 453,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "ProvenanceProjection.create": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 148,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "ProvenanceProjection.edge_store": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 177,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "ProvenanceProjection.get_edge": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 450,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "ProvenanceProjection.list_edges": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 435,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "ProvenanceProjection.list_edges_between": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 456,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "ProvenanceProjection.reconcile_corpus": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 414,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "ProvenanceProjection.reconcile_node": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 419,
+     "lines": [
+      2,
+      2
+     ]
+    }
+   },
+   "lines": [
+    146,
+    149
+   ]
+  },
+  "src/lithos/search.py": {
+   "branches": [
+    227,
+    268
+   ],
+   "functions": {
+    "ChromaIndex.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 798,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "ChromaIndex._chunk_doc_id": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1052,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "ChromaIndex._chunk_id": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1047,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "ChromaIndex._collect": {
+     "branches": [
+      16,
+      18
+     ],
+     "line": 1263,
+     "lines": [
+      23,
+      25
+     ]
+    },
+    "ChromaIndex._load_model_sync": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 896,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "ChromaIndex._model_marker_path": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 825,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "ChromaIndex._open_collection": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1041,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "ChromaIndex._query": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1191,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "ChromaIndex._rank_chunks": {
+     "branches": [
+      9,
+      10
+     ],
+     "line": 1203,
+     "lines": [
+      21,
+      22
+     ]
+    },
+    "ChromaIndex._ranked_rows": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1244,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "ChromaIndex._record_model": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 835,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "ChromaIndex.add_document": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 1056,
+     "lines": [
+      9,
+      10
+     ]
+    },
+    "ChromaIndex.adopt_model": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 861,
+     "lines": [
+      11,
+      11
+     ]
+    },
+    "ChromaIndex.check_model": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 843,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "ChromaIndex.clear": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1342,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "ChromaIndex.client": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1025,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "ChromaIndex.collection": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1035,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "ChromaIndex.count_chunks": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1358,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "ChromaIndex.ensure_model_loaded": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 915,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "ChromaIndex.get_indexed_doc_ids": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1329,
+     "lines": [
+      4,
+      7
+     ]
+    },
+    "ChromaIndex.health_check": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 1003,
+     "lines": [
+      3,
+      4
+     ]
+    },
+    "ChromaIndex.model": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 911,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "ChromaIndex.probe_store": {
+     "branches": [
+      1,
+      4
+     ],
+     "line": 924,
+     "lines": [
+      7,
+      16
+     ]
+    },
+    "ChromaIndex.quarantine_store": {
+     "branches": [
+      3,
+      6
+     ],
+     "line": 969,
+     "lines": [
+      13,
+      16
+     ]
+    },
+    "ChromaIndex.recorded_model": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 828,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "ChromaIndex.remove_document": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1113,
+     "lines": [
+      4,
+      6
+     ]
+    },
+    "ChromaIndex.search": {
+     "branches": [
+      13,
+      16
+     ],
+     "line": 1126,
+     "lines": [
+      27,
+      29
+     ]
+    },
+    "IndexableDocument.full_content": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 140,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "SearchEngine.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1366,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "SearchEngine._chroma": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1463,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "SearchEngine._tantivy": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1455,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "SearchEngine.apply_reconcile": {
+     "branches": [
+      7,
+      8
+     ],
+     "line": 2269,
+     "lines": [
+      16,
+      16
+     ]
+    },
+    "SearchEngine.chroma_store_path": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1488,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "SearchEngine.clear_all": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 1930,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "SearchEngine.config": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1451,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "SearchEngine.count_chunks": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 2194,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "SearchEngine.count_documents": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 2190,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "SearchEngine.create": {
+     "branches": [
+      5,
+      6
+     ],
+     "line": 1396,
+     "lines": [
+      11,
+      11
+     ]
+    },
+    "SearchEngine.ensure_semantic_backend_healthy": {
+     "branches": [
+      6,
+      8
+     ],
+     "line": 1506,
+     "lines": [
+      16,
+      18
+     ]
+    },
+    "SearchEngine.full_text_search": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1642,
+     "lines": [
+      13,
+      13
+     ]
+    },
+    "SearchEngine.get_stats": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1937,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "SearchEngine.graph_search": {
+     "branches": [
+      24,
+      28
+     ],
+     "line": 1945,
+     "lines": [
+      64,
+      85
+     ]
+    },
+    "SearchEngine.health": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 2153,
+     "lines": [
+      18,
+      24
+     ]
+    },
+    "SearchEngine.hybrid_search": {
+     "branches": [
+      9,
+      10
+     ],
+     "line": 1786,
+     "lines": [
+      35,
+      49
+     ]
+    },
+    "SearchEngine.index": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 1536,
+     "lines": [
+      19,
+      21
+     ]
+    },
+    "SearchEngine.is_semantic_model_loaded": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1477,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "SearchEngine.mark_needs_rebuild": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1497,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "SearchEngine.needs_initial_rebuild": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 2206,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "SearchEngine.plan_reconcile_to": {
+     "branches": [
+      6,
+      6
+     ],
+     "line": 2216,
+     "lines": [
+      14,
+      20
+     ]
+    },
+    "SearchEngine.remove": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 1598,
+     "lines": [
+      16,
+      18
+     ]
+    },
+    "SearchEngine.semantic_search": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 1706,
+     "lines": [
+      18,
+      18
+     ]
+    },
+    "SearchReconcilePlan.is_noop": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 180,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "TantivyIndex.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 352,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "TantivyIndex._acquire_writer": {
+     "branches": [
+      2,
+      4
+     ],
+     "line": 449,
+     "lines": [
+      9,
+      11
+     ]
+    },
+    "TantivyIndex._build_schema": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 379,
+     "lines": [
+      12,
+      12
+     ]
+    },
+    "TantivyIndex._commit_and_merge": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 468,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "TantivyIndex._generate_snippet": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 650,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "TantivyIndex._read_schema_version": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 368,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "TantivyIndex._schema_version_path": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 365,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "TantivyIndex._write_schema_version": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 375,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "TantivyIndex.add_document": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 479,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "TantivyIndex.clear": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 684,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "TantivyIndex.count_docs": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 654,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "TantivyIndex.get_indexed_doc_ids": {
+     "branches": [
+      5,
+      6
+     ],
+     "line": 659,
+     "lines": [
+      15,
+      18
+     ]
+    },
+    "TantivyIndex.index": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 437,
+     "lines": [
+      2,
+      3
+     ]
+    },
+    "TantivyIndex.open_or_create": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 395,
+     "lines": [
+      15,
+      17
+     ]
+    },
+    "TantivyIndex.rebuild_from_docs": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 505,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "TantivyIndex.remove_document": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 532,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "TantivyIndex.schema": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 444,
+     "lines": [
+      2,
+      3
+     ]
+    },
+    "TantivyIndex.search": {
+     "branches": [
+      16,
+      18
+     ],
+     "line": 541,
+     "lines": [
+      35,
+      38
+     ]
+    },
+    "_chroma_client_settings": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 784,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_compute_is_stale": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 217,
+     "lines": [
+      7,
+      10
+     ]
+    },
+    "_literalize_tantivy_query": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 71,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "_query_rows": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 723,
+     "lines": [
+      5,
+      6
+     ]
+    },
+    "_rows_with_metadata": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 745,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "canonical_model_name": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 765,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "chunk_text": {
+     "branches": [
+      26,
+      30
+     ],
+     "line": 249,
+     "lines": [
+      51,
+      55
+     ]
+    },
+    "generate_snippet": {
+     "branches": [
+      8,
+      10
+     ],
+     "line": 693,
+     "lines": [
+      15,
+      17
+     ]
+    },
+    "reciprocal_rank_fusion": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 232,
+     "lines": [
+      5,
+      5
+     ]
+    }
+   },
+   "lines": [
+    880,
+    979
+   ]
+  },
+  "src/lithos/server.py": {
+   "branches": [
+    34,
+    64
+   ],
+   "functions": {
+    "LithosServer.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 51,
+     "lines": [
+      24,
+      24
+     ]
+    },
+    "LithosServer._audit_endpoint": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 288,
+     "lines": [
+      0,
+      21
+     ]
+    },
+    "LithosServer._coordination_stats_refresh_loop": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 724,
+     "lines": [
+      7,
+      8
+     ]
+    },
+    "LithosServer._get_health": {
+     "branches": [
+      0,
+      4
+     ],
+     "line": 238,
+     "lines": [
+      0,
+      19
+     ]
+    },
+    "LithosServer._health_endpoint": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 276,
+     "lines": [
+      0,
+      4
+     ]
+    },
+    "LithosServer._rebuild_indices": {
+     "branches": [
+      3,
+      6
+     ],
+     "line": 770,
+     "lines": [
+      10,
+      12
+     ]
+    },
+    "LithosServer._refresh_coordination_stats_cache": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 668,
+     "lines": [
+      7,
+      10
+     ]
+    },
+    "LithosServer._safe_chroma_count": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 759,
+     "lines": [
+      0,
+      4
+     ]
+    },
+    "LithosServer._safe_tantivy_count": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 752,
+     "lines": [
+      0,
+      4
+     ]
+    },
+    "LithosServer._sse_active_count": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 509,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "LithosServer._sse_endpoint": {
+     "branches": [
+      8,
+      8
+     ],
+     "line": 367,
+     "lines": [
+      17,
+      17
+     ]
+    },
+    "LithosServer._sse_endpoint._event_stream": {
+     "branches": [
+      10,
+      10
+     ],
+     "line": 432,
+     "lines": [
+      34,
+      37
+     ]
+    },
+    "LithosServer._start_coordination_stats_refresh": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 708,
+     "lines": [
+      6,
+      7
+     ]
+    },
+    "LithosServer._try_acquire_sse_slot": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 496,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "LithosServer.build_http_app": {
+     "branches": [
+      0,
+      6
+     ],
+     "line": 148,
+     "lines": [
+      0,
+      9
+     ]
+    },
+    "LithosServer.config": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 145,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "LithosServer.emit": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 231,
+     "lines": [
+      2,
+      4
+     ]
+    },
+    "LithosServer.initialize": {
+     "branches": [
+      4,
+      10
+     ],
+     "line": 518,
+     "lines": [
+      34,
+      43
+     ]
+    },
+    "LithosServer.serve_http": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 200,
+     "lines": [
+      0,
+      7
+     ]
+    },
+    "LithosServer.shutdown": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 817,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "LithosServer.stop_coordination_stats_refresh": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 740,
+     "lines": [
+      6,
+      7
+     ]
+    },
+    "LithosServer.stop_enrich_worker": {
+     "branches": [
+      2,
+      4
+     ],
+     "line": 802,
+     "lines": [
+      4,
+      4
+     ]
+    },
+    "_format_resync_sse": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 874,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "_format_sse": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 841,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "create_server": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 905,
+     "lines": [
+      0,
+      2
+     ]
+    },
+    "get_server": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 897,
+     "lines": [
+      0,
+      3
+     ]
+    }
+   },
+   "lines": [
+    228,
+    323
+   ]
+  },
+  "src/lithos/sqlite_datetime.py": {
+   "branches": [
+    3,
+    4
+   ],
+   "functions": {
+    "format_datetime": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 38,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "parse_datetime": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 13,
+     "lines": [
+      8,
+      9
+     ]
+    }
+   },
+   "lines": [
+    14,
+    15
+   ]
+  },
+  "src/lithos/telemetry.py": {
+   "branches": [
+    123,
+    160
+   ],
+   "functions": {
+    "_LithosMetrics.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 624,
+     "lines": [
+      36,
+      36
+     ]
+    },
+    "_LithosMetrics.agent_id_refusals": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 842,
+     "lines": [
+      0,
+      3
+     ]
+    },
+    "_LithosMetrics.cache_lookup_duration": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 766,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.cache_lookups": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 757,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.coordination_ops": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 725,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.event_bus_ops": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 734,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.event_bus_subscriber_drops": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 743,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.file_watcher_events": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 799,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.fts_index_dropped": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 707,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.knowledge_ops": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 664,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.knowledge_write_duration": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 673,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_edge_inference_skips": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1081,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_enrich_exhausted": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 901,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_enrich_queue_attempts": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 891,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_enrich_queue_processing_lag": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 876,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_inferred_edges_written": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1092,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_llm_call_duration": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1070,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_llm_calls": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1050,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_llm_tokens": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1060,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_retrieve_candidates_considered": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 922,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_retrieve_duration": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 911,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_retrieve_final_nodes": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 932,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_salience_fraction_below_floor": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1024,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_salience_mean": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1009,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_salience_node_count": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1040,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_salience_updates": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 999,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_scout_candidates": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 967,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_scout_duration": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 952,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_scout_failures": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 981,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.lcma_temperature_cold_start": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 942,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.reconcile_ops": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 775,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.search_duration": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 698,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.search_ops": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 689,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.sse_events_delivered": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 861,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.startup_duration": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 784,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.tool_calls": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 813,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_LithosMetrics.tool_errors": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 827,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "_NoOpCounter.add": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 96,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_NoOpGauge.set": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 110,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_NoOpHistogram.record": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 103,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_NoOpMeter.create_counter": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 117,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_NoOpMeter.create_gauge": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 123,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_NoOpMeter.create_histogram": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 120,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_NoOpMeter.create_observable_gauge": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 129,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_NoOpMeter.create_up_down_counter": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 126,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "_NoOpSpan.__enter__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 79,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_NoOpSpan.__exit__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 82,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_NoOpSpan.record_exception": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 76,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_NoOpSpan.set_attribute": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 70,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_NoOpSpan.set_status": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 73,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "_NoOpTracer.start_as_current_span": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 89,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "_TraceContextFilter.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 325,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "_TraceContextFilter.filter": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 329,
+     "lines": [
+      15,
+      15
+     ]
+    },
+    "_get_package_version": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 368,
+     "lines": [
+      3,
+      5
+     ]
+    },
+    "_inject_trace_context_into_logs": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 350,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "_reset_for_testing": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 1305,
+     "lines": [
+      15,
+      15
+     ]
+    },
+    "_signal_endpoint": {
+     "branches": [
+      0,
+      6
+     ],
+     "line": 378,
+     "lines": [
+      0,
+      8
+     ]
+    },
+    "get_current_span": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 407,
+     "lines": [
+      2,
+      3
+     ]
+    },
+    "get_meter": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 400,
+     "lines": [
+      2,
+      3
+     ]
+    },
+    "get_tracer": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 393,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "register_active_claims_observer": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1102,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "register_event_bus_metrics": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 1203,
+     "lines": [
+      5,
+      8
+     ]
+    },
+    "register_event_bus_metrics._buffer_utilisation_callback": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1230,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "register_lcma_metrics": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 1246,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "register_resource_gauges": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 1139,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "register_sse_active_clients_observer": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 1115,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "setup_telemetry": {
+     "branches": [
+      14,
+      28
+     ],
+     "line": 136,
+     "lines": [
+      29,
+      56
+     ]
+    },
+    "shutdown_telemetry": {
+     "branches": [
+      6,
+      10
+     ],
+     "line": 269,
+     "lines": [
+      13,
+      18
+     ]
+    },
+    "timed_write": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 491,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "timed_write.decorator": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 512,
+     "lines": [
+      13,
+      16
+     ]
+    },
+    "timed_write.decorator.async_wrapper": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 516,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "tool_metrics": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 556,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "tool_metrics.decorator": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 583,
+     "lines": [
+      11,
+      14
+     ]
+    },
+    "tool_metrics.decorator.async_wrapper": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 589,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "traced": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 422,
+     "lines": [
+      2,
+      2
+     ]
+    },
+    "traced.decorator": {
+     "branches": [
+      5,
+      8
+     ],
+     "line": 445,
+     "lines": [
+      18,
+      20
+     ]
+    },
+    "traced.decorator.async_wrapper": {
+     "branches": [
+      2,
+      6
+     ],
+     "line": 451,
+     "lines": [
+      9,
+      12
+     ]
+    }
+   },
+   "lines": [
+    487,
+    557
+   ]
+  },
+  "src/lithos/tools/__init__.py": {
+   "branches": [
+    0,
+    0
+   ],
+   "functions": {
+    "register_all": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 26,
+     "lines": [
+      6,
+      6
+     ]
+    }
+   },
+   "lines": [
+    11,
+    11
+   ]
+  },
+  "src/lithos/tools/_seam.py": {
+   "branches": [
+    8,
+    8
+   ],
+   "functions": {
+    "_NoteResolver.resolve_id": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 38,
+     "lines": [
+      0,
+      0
+     ]
+    },
+    "_Preamble.enter": {
+     "branches": [
+      4,
+      4
+     ],
+     "line": 67,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "_Preamble.for_handler": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 58,
+     "lines": [
+      7,
+      7
+     ]
+    },
+    "_Preamble.refused": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 79,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "_TaskResolver.resolve_task_id": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 42,
+     "lines": [
+      0,
+      0
+     ]
+    },
+    "resolve_note_id": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 179,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "resolve_task_id": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 163,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "tool_span": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 92,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "tool_span.decorator": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 129,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "tool_span.decorator.wrapper": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 134,
+     "lines": [
+      16,
+      16
+     ]
+    }
+   },
+   "lines": [
+    83,
+    83
+   ]
+  },
+  "src/lithos/tools/agents.py": {
+   "branches": [
+    0,
+    10
+   ],
+   "functions": {
+    "register": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 20,
+     "lines": [
+      16,
+      16
+     ]
+    },
+    "register.lithos_agent_archive": {
+     "branches": [
+      0,
+      4
+     ],
+     "line": 93,
+     "lines": [
+      0,
+      10
+     ]
+    },
+    "register.lithos_agent_info": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 146,
+     "lines": [
+      0,
+      6
+     ]
+    },
+    "register.lithos_agent_list": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 176,
+     "lines": [
+      0,
+      10
+     ]
+    },
+    "register.lithos_agent_register": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 27,
+     "lines": [
+      0,
+      10
+     ]
+    }
+   },
+   "lines": [
+    26,
+    62
+   ]
+  },
+  "src/lithos/tools/findings_stats.py": {
+   "branches": [
+    1,
+    6
+   ],
+   "functions": {
+    "register": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 21,
+     "lines": [
+      12,
+      12
+     ]
+    },
+    "register.lithos_finding_list": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 84,
+     "lines": [
+      7,
+      11
+     ]
+    },
+    "register.lithos_finding_post": {
+     "branches": [
+      0,
+      4
+     ],
+     "line": 28,
+     "lines": [
+      0,
+      11
+     ]
+    },
+    "register.lithos_stats": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 129,
+     "lines": [
+      0,
+      18
+     ]
+    },
+    "register.lithos_stats._dir_mtime": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 178,
+     "lines": [
+      0,
+      5
+     ]
+    }
+   },
+   "lines": [
+    30,
+    68
+   ]
+  },
+  "src/lithos/tools/memory_edges.py": {
+   "branches": [
+    4,
+    10
+   ],
+   "functions": {
+    "register": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 19,
+     "lines": [
+      16,
+      16
+     ]
+    },
+    "register.lithos_cache_lookup": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 174,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "register.lithos_conflict_resolve": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 140,
+     "lines": [
+      3,
+      3
+     ]
+    },
+    "register.lithos_edge_list": {
+     "branches": [
+      0,
+      4
+     ],
+     "line": 103,
+     "lines": [
+      0,
+      8
+     ]
+    },
+    "register.lithos_edge_upsert": {
+     "branches": [
+      2,
+      4
+     ],
+     "line": 26,
+     "lines": [
+      8,
+      10
+     ]
+    }
+   },
+   "lines": [
+    36,
+    47
+   ]
+  },
+  "src/lithos/tools/notes.py": {
+   "branches": [
+    23,
+    96
+   ],
+   "functions": {
+    "register": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 30,
+     "lines": [
+      12,
+      12
+     ]
+    },
+    "register.lithos_delete": {
+     "branches": [
+      0,
+      4
+     ],
+     "line": 567,
+     "lines": [
+      0,
+      12
+     ]
+    },
+    "register.lithos_note_update": {
+     "branches": [
+      0,
+      20
+     ],
+     "line": 404,
+     "lines": [
+      0,
+      48
+     ]
+    },
+    "register.lithos_write": {
+     "branches": [
+      23,
+      72
+     ],
+     "line": 36,
+     "lines": [
+      47,
+      126
+     ]
+    }
+   },
+   "lines": [
+    73,
+    212
+   ]
+  },
+  "src/lithos/tools/read_search.py": {
+   "branches": [
+    4,
+    76
+   ],
+   "functions": {
+    "register": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 34,
+     "lines": [
+      28,
+      28
+     ]
+    },
+    "register.lithos_list": {
+     "branches": [
+      0,
+      28
+     ],
+     "line": 390,
+     "lines": [
+      0,
+      59
+     ]
+    },
+    "register.lithos_node_stats": {
+     "branches": [
+      2,
+      2
+     ],
+     "line": 740,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "register.lithos_read": {
+     "branches": [
+      0,
+      6
+     ],
+     "line": 40,
+     "lines": [
+      0,
+      21
+     ]
+    },
+    "register.lithos_related": {
+     "branches": [
+      0,
+      18
+     ],
+     "line": 592,
+     "lines": [
+      0,
+      46
+     ]
+    },
+    "register.lithos_retrieve": {
+     "branches": [
+      2,
+      4
+     ],
+     "line": 299,
+     "lines": [
+      11,
+      13
+     ]
+    },
+    "register.lithos_search": {
+     "branches": [
+      0,
+      16
+     ],
+     "line": 118,
+     "lines": [
+      0,
+      37
+     ]
+    },
+    "register.lithos_search._build_result": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 215,
+     "lines": [
+      0,
+      1
+     ]
+    },
+    "register.lithos_tags": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 719,
+     "lines": [
+      0,
+      6
+     ]
+    }
+   },
+   "lines": [
+    64,
+    236
+   ]
+  },
+  "src/lithos/tools/tasks.py": {
+   "branches": [
+    17,
+    38
+   ],
+   "functions": {
+    "_serialize_task_record": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 29,
+     "lines": [
+      1,
+      1
+     ]
+    },
+    "register": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 57,
+     "lines": [
+      72,
+      72
+     ]
+    },
+    "register.lithos_task_blocked": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 843,
+     "lines": [
+      7,
+      11
+     ]
+    },
+    "register.lithos_task_cancel": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 464,
+     "lines": [
+      0,
+      8
+     ]
+    },
+    "register.lithos_task_children": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 887,
+     "lines": [
+      5,
+      5
+     ]
+    },
+    "register.lithos_task_claim": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 269,
+     "lines": [
+      0,
+      8
+     ]
+    },
+    "register.lithos_task_complete": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 409,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "register.lithos_task_create": {
+     "branches": [
+      6,
+      8
+     ],
+     "line": 63,
+     "lines": [
+      14,
+      16
+     ]
+    },
+    "register.lithos_task_edge_delete": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 703,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "register.lithos_task_edge_list": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 763,
+     "lines": [
+      2,
+      5
+     ]
+    },
+    "register.lithos_task_edge_upsert": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 645,
+     "lines": [
+      6,
+      6
+     ]
+    },
+    "register.lithos_task_get": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 1034,
+     "lines": [
+      4,
+      5
+     ]
+    },
+    "register.lithos_task_list": {
+     "branches": [
+      0,
+      4
+     ],
+     "line": 580,
+     "lines": [
+      0,
+      11
+     ]
+    },
+    "register.lithos_task_ready": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 796,
+     "lines": [
+      7,
+      11
+     ]
+    },
+    "register.lithos_task_release": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 364,
+     "lines": [
+      0,
+      8
+     ]
+    },
+    "register.lithos_task_renew": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 321,
+     "lines": [
+      0,
+      7
+     ]
+    },
+    "register.lithos_task_reopen": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 514,
+     "lines": [
+      11,
+      11
+     ]
+    },
+    "register.lithos_task_spawn": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 921,
+     "lines": [
+      9,
+      9
+     ]
+    },
+    "register.lithos_task_status": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 995,
+     "lines": [
+      0,
+      3
+     ]
+    },
+    "register.lithos_task_update": {
+     "branches": [
+      2,
+      4
+     ],
+     "line": 147,
+     "lines": [
+      8,
+      10
+     ]
+    }
+   },
+   "lines": [
+    173,
+    234
+   ]
+  },
+  "src/lithos/watch_intake.py": {
+   "branches": [
+    8,
+    36
+   ],
+   "functions": {
+    "WatchIntake._FileChangeHandler.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 392,
+     "lines": [
+      0,
+      2
+     ]
+    },
+    "WatchIntake._FileChangeHandler._log_future_exception": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 447,
+     "lines": [
+      0,
+      6
+     ]
+    },
+    "WatchIntake._FileChangeHandler._schedule_rename": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 436,
+     "lines": [
+      0,
+      5
+     ]
+    },
+    "WatchIntake._FileChangeHandler._schedule_update": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 424,
+     "lines": [
+      0,
+      6
+     ]
+    },
+    "WatchIntake._FileChangeHandler.on_created": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 396,
+     "lines": [
+      0,
+      2
+     ]
+    },
+    "WatchIntake._FileChangeHandler.on_deleted": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 404,
+     "lines": [
+      0,
+      2
+     ]
+    },
+    "WatchIntake._FileChangeHandler.on_modified": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 400,
+     "lines": [
+      0,
+      2
+     ]
+    },
+    "WatchIntake._FileChangeHandler.on_moved": {
+     "branches": [
+      0,
+      4
+     ],
+     "line": 408,
+     "lines": [
+      0,
+      6
+     ]
+    },
+    "WatchIntake.__init__": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 84,
+     "lines": [
+      8,
+      8
+     ]
+    },
+    "WatchIntake._emit": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 371,
+     "lines": [
+      2,
+      4
+     ]
+    },
+    "WatchIntake._remove_released_from_views": {
+     "branches": [
+      3,
+      4
+     ],
+     "line": 342,
+     "lines": [
+      2,
+      5
+     ]
+    },
+    "WatchIntake.delete_from_disk": {
+     "branches": [
+      3,
+      6
+     ],
+     "line": 182,
+     "lines": [
+      16,
+      25
+     ]
+    },
+    "WatchIntake.rename_on_disk": {
+     "branches": [
+      0,
+      8
+     ],
+     "line": 246,
+     "lines": [
+      0,
+      35
+     ]
+    },
+    "WatchIntake.rename_on_disk._relative_or_none": {
+     "branches": [
+      0,
+      0
+     ],
+     "line": 270,
+     "lines": [
+      0,
+      4
+     ]
+    },
+    "WatchIntake.start": {
+     "branches": [
+      0,
+      2
+     ],
+     "line": 101,
+     "lines": [
+      0,
+      8
+     ]
+    },
+    "WatchIntake.stop": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 118,
+     "lines": [
+      2,
+      6
+     ]
+    },
+    "WatchIntake.upsert_from_disk": {
+     "branches": [
+      1,
+      2
+     ],
+     "line": 132,
+     "lines": [
+      18,
+      23
+     ]
+    }
+   },
+   "lines": [
+    81,
+    182
+   ]
+  }
+ },
+ "format": 1,
+ "tests": "pytest tests/ -m \"not integration\"",
+ "tool": "coverage.py 7.13.3"
+}
