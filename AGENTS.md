@@ -90,8 +90,16 @@ Single-context — one `CONTEXT.md` + `docs/adr/` at the repo root (created lazi
 Guardrails support maintainability; passing a metric alone is not evidence of
 good design. Dependency restrictions, cycle limits, and private-access contracts
 are architectural invariants. Size, complexity, and dependency counts are review
-thresholds: do not split cohesive code or add forwarding layers just to meet a
-number. Refactor when a clean seam improves clarity, cohesion, or testability.
+thresholds: do not split cohesive code, extract a helper, or add a forwarding
+layer just to meet a number. Refactor when the result is a deeper module: more
+behaviour behind a smaller interface, which callers and tests use without knowing
+what is inside. That can mean extracting a piece with its own name and its own
+reason to change, or merging small modules that only make sense read together.
+Imagine deleting the new piece: if its code would simply move back into its one
+caller, nothing was separated. Do not extract a function only so that a test can
+reach it: test through the interface. The thresholds only say "too big", so a
+change that adds modules, functions and dependencies while moving no number is
+not an improvement.
 
 `[policies]` classifies the accepted budgets; `[review]` holds per-entity thresholds
 and optional gates on new/worsened findings and new cross-component dependencies,
@@ -103,3 +111,10 @@ that no per-entity check covers (cycles, private reaches across seams), set to
 today's count and lowered as it falls. What `[review]` judges per function,
 module or dependency is not a budget. Never automatically raise budgets or bypass
 an invariant. See `docs/quality-guide.md` for the migration and evidence contracts.
+
+A module that passed a threshold because shallow ones were merged into it is
+accepted the same way, and the merge is the reason. An exception file is a
+decision already made, as an architecture decision record is: an architecture
+review reads `docs/architecture-exceptions/` and the components and tiers in
+`docs/architecture.toml` before proposing a change, and reopens a decision only
+by saying what has changed. `tests/guardrail/AGENTS.md` has the full policy.
