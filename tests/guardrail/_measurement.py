@@ -28,7 +28,7 @@ def measurement() -> dict:
     tools = ["grimp", "networkx"] if LANGUAGE == "python" else ["lizard", "networkx"]
     return {
         "analyzer_version": kit_version(),
-        "definitions": {"structure": 1, "complexity": 1, "suppressions": 1, "test_volume": 3},
+        "definitions": {"structure": 1, "complexity": 2, "suppressions": 1, "test_volume": 3},
         "language": LANGUAGE,
         "config_hash": digest(arch),
         "source_hash": digest(sources),

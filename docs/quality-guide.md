@@ -84,6 +84,18 @@ review = "PR #123"
 Inline tables and files are merged; the same `(metric, target)` in both is an
 error, and so is a file that does not parse. The file name is free.
 
+### What function length counts
+
+`function_length` is a function's own lines: its span, less the lines of any
+function defined inside it, which is measured under its own name. Each line
+counts once, in the innermost function that holds it, as each branch does for
+`function_complexity`. A factory that defines its handlers inside it is then as
+long as its wiring, and a file full of handlers is still judged by
+`module_lines`. A C++ function's length is its span.
+
+Kits before 1.9.11 counted the whole span. An exception written to accept a
+factory's span reads `retired` after the upgrade: remove it.
+
 ### A budget is a ratchet
 
 `[budgets]` is for repository-wide counts that no per-entity check covers:
@@ -351,8 +363,9 @@ module one other module imports. The comparison shows that under **What this
 change adds**:
 
 - Where a finding got smaller, the new functions only its target calls (directly
-  or through another new helper), or the new modules only that module imports.
-  The number moved; this is where the code went.
+  or through another new helper), the new functions defined inside it, or the
+  new modules only that module imports. The number moved; this is where the
+  code went.
 - Other new functions with one caller, new functions that only forward, and new
   modules with one importer, in one line.
 - The longest parameter list among the new functions.
